@@ -3,89 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#1d5aa5">
 <title>Os jogos · UNDERGROUND TIPO MAGMA</title>
-<meta name="description" content="Oito jogos de navegador para o EP UNDERGROUND TIPO MAGMA, de FLVXL. Rap político periférico, de Caxias à Maré.">
+<meta name="description" content="Oito jogos de navegador para o EP UNDERGROUND TIPO MAGMA, de FLVXL. Tudo de graça, na lona.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: contracapa de CD caseiro, direta, de quebrada.
-   IDEA: a página é a lista de faixas do EP; embaixo de cada faixa, os jogos que tocam com ela.
-   PICTURE: a tracklist gigante, numerada, com o magma subindo pela borda.
-   COLOUR and TYPE: preto, papel cru, magma laranja. Anton + Old Standard TT + Space Mono, como nos jogos.
-   LAYOUT: uma coluna; faixa como título, jogos como linhas tocáveis. */
-:root{--paper:#0b0b0b;--ink:#efe9dc;--dim:#8d877b;--magma:#ff4d12;--magma2:#ffb02e;--line:#2a2826;
-  --marker:'Anton',Impact,'Arial Narrow Bold',sans-serif;--serif:'Old Standard TT',Georgia,serif;--mono:'Space Mono',ui-monospace,monospace;color-scheme:dark}
+/* VOICE: camelô de calçada, direto, generoso, sem pedir licença.
+   IDEA: a lona azul estendida no chão com os CDs "piratas" do EP; cada CD é um jogo.
+   PICTURE: caixinhas de CD com capas desenhadas em código, etiquetas de fita crepe, preço R$ 0.
+   COLOUR and TYPE: lona azul de feira, papelão, fita crepe, adesivo laranja. Permanent Marker + Space Mono + Anton.
+   LAYOUT: placa de papelão no topo, faixas do EP como plaquinhas, CDs em grade, o camelô sentado no pé da lona. */
+:root{--lona:#1d5aa5;--lona2:#174b8c;--papelao:#c9a06b;--crepe:#efe3bf;--ink:#1a1712;--laranja:#ff6a1a;
+  --marker:'Permanent Marker','Comic Sans MS',cursive;--mono:'Space Mono',ui-monospace,monospace;--anton:'Anton',Impact,sans-serif;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--serif);overflow-x:clip}
+html{background:var(--lona2);overflow-x:clip}
+body{min-height:100vh;color:var(--ink);font:16px/1.45 var(--mono);overflow-x:clip;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 178px,rgba(0,0,0,.16) 178px 180px,rgba(255,255,255,.10) 180px 183px,transparent 183px 360px),
+    repeating-linear-gradient(0deg,transparent 0 238px,rgba(0,0,0,.14) 238px 240px,rgba(255,255,255,.09) 240px 243px,transparent 243px 480px),
+    linear-gradient(118deg,rgba(255,255,255,.10),transparent 22%,rgba(0,0,0,.14) 38%,transparent 52%,rgba(255,255,255,.08) 70%,transparent 86%),
+    radial-gradient(130% 70% at 30% 0%,#2a6fc0,var(--lona) 55%,var(--lona2));
+  background-attachment:scroll}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 a{color:inherit}
-.wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px max(36px,env(safe-area-inset-bottom));position:relative}
-.edge{position:fixed;left:0;top:0;bottom:0;width:8px;background:linear-gradient(0deg,var(--magma),var(--magma2) 40%,transparent 85%)}
-.tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-h1{font-family:var(--marker);font-weight:400;text-transform:uppercase;line-height:.9;font-size:clamp(54px,15vw,104px);margin:10px 0 0}
-h1 span{color:var(--magma)}
-.lede{font-size:19px;line-height:1.4;margin:14px 0 6px;max-width:34ch}
-.lede i{color:var(--magma2)}
-.track{margin-top:34px;border-top:2px solid var(--ink);padding-top:10px}
-.track header{display:flex;align-items:baseline;gap:12px}
-.track .n{font-family:var(--marker);font-size:56px;line-height:.9;color:var(--magma)}
-.track h2{font-family:var(--marker);font-weight:400;text-transform:uppercase;font-size:30px;line-height:1}
-.track h2 small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim);margin-top:4px}
-.game{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:12px;padding:14px 14px 14px 16px;text-decoration:none;outline:1.5px solid var(--line);outline-offset:-1.5px;transition:background .2s,outline-color .2s}
-.game:hover,.game:focus-visible{background:#161514;outline-color:var(--ink)}
-.game:active{background:#1d1b19}
-.game b{display:block;font-family:var(--marker);font-weight:400;font-size:24px;text-transform:uppercase;line-height:1}
-.game p{font-size:15.5px;line-height:1.38;color:#cfc8ba;margin-top:5px}
-.game .go{flex:none;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;padding:9px 10px;background:var(--ink);color:#0b0b0b;white-space:nowrap}
-.inst{margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
-footer{margin-top:40px;border-top:1px dashed var(--dim);padding-top:16px}
-footer a.ig{font-family:var(--marker);font-size:34px;color:var(--magma);text-decoration:none}
-footer p{font-family:var(--mono);font-size:10.5px;line-height:1.7;color:var(--dim);margin-top:10px}
-@media (prefers-reduced-motion:no-preference){.edge{animation:sobe 6s ease-in-out infinite alternate}@keyframes sobe{from{opacity:.75}to{opacity:1}}}
+.wrap{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 14px max(30px,env(safe-area-inset-bottom));position:relative}
+.ilhos{position:absolute;top:8px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#0e2c52 35%,#c9ccd2 40% 62%,#7d838c 66%)}
+/* papelão */
+.papelao{position:relative;background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),
+    linear-gradient(170deg,#d6b07b,var(--papelao) 60%,#b88d58);
+  box-shadow:0 6px 0 rgba(0,0,0,.18),0 12px 24px rgba(0,0,0,.25)}
+.fita{position:absolute;width:64px;height:20px;background:rgba(239,227,191,.88);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.placa{margin:22px 4px 8px;padding:20px 18px 18px;transform:rotate(-1.6deg);text-align:center}
+.placa .fita{top:-9px}.placa .f1{left:14px;transform:rotate(-8deg)}.placa .f2{right:14px;transform:rotate(6deg)}
+.placa h1{font:400 clamp(30px,9.4vw,54px)/.98 var(--marker);letter-spacing:.01em}
+.placa h1 span{color:#b3260e}
+.placa p{font:400 clamp(17px,4.6vw,22px)/1.2 var(--marker);margin-top:8px}
+.placa small{display:block;font:700 11px/1.5 var(--mono);letter-spacing:.06em;margin-top:8px;text-transform:uppercase;opacity:.75}
+/* faixas */
+.faixa{margin-top:30px}
+.tag{display:inline-block;padding:7px 12px 6px;font:400 17px/1.1 var(--marker);transform:rotate(-1deg)}
+.tag b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;display:block;margin-bottom:2px}
+.faixa:nth-of-type(even) .tag{transform:rotate(1.2deg)}
+.cds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 16px;margin-top:14px}
+/* CD */
+.cd{display:block;text-decoration:none;position:relative;-webkit-tap-highlight-color:transparent}
+.cd:focus-visible{outline:3px solid #fff;outline-offset:6px}
+.caixa{display:block;position:relative;aspect-ratio:1;border-radius:3px;background:#dfe3e8;padding:5px 5px 5px 13px;
+  box-shadow:0 2px 0 rgba(0,0,0,.25),0 10px 18px rgba(0,0,0,.35);transform:rotate(var(--r,0deg));transition:transform .25s}
+.caixa::before{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,#9aa1aa,#d8dce1 60%,#a9afb7);border-radius:3px 0 0 3px}
+.caixa::after{content:'';position:absolute;inset:0;border-radius:3px;pointer-events:none;
+  background:linear-gradient(125deg,rgba(255,255,255,.55),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,rgba(255,255,255,.22) 80%,rgba(255,255,255,0))}
+.disco{position:absolute;top:7%;left:12%;width:86%;aspect-ratio:1;border-radius:50%;z-index:0;
+  background:radial-gradient(circle,#0000 0 9%,#d9dde3 9.5% 15%,#0000 15.5%),conic-gradient(from 20deg,#c7ccd4,#f4f6f8,#aab1bb,#e9ecf0,#b7bec8,#f4f6f8,#c7ccd4);
+  -webkit-mask:radial-gradient(circle,#0000 0 7%,#000 7.5%);mask:radial-gradient(circle,#0000 0 7%,#000 7.5%);transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.capa{position:relative;z-index:1;width:100%;height:100%;display:block;border-radius:1px;overflow:hidden}
+.capa svg{display:block;width:100%;height:100%}
+.preco{position:absolute;z-index:3;right:-8px;top:-10px;width:50px;height:50px;border-radius:50%;background:var(--laranja);color:#fff;
+  display:grid;place-items:center;text-align:center;font:700 10px/1 var(--mono);transform:rotate(12deg);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.preco big{display:block;font:400 17px/1 var(--anton)}
+.crepe{display:block;margin:12px 4px 0;padding:7px 9px 6px;background:var(--crepe);transform:rotate(var(--rt,-1deg));box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.crepe strong{display:block;font:400 18px/1.08 var(--marker)}
+.crepe em{display:block;font:400 11.5px/1.35 var(--mono);font-style:normal;margin-top:3px;color:#4a4232}
+.cd:hover .caixa{transform:rotate(var(--r,0deg)) translateY(-3px)}
+.cd.abre .disco{transform:translateX(46%) rotate(140deg)}
+.cd.abre .caixa{transform:rotate(0) scale(1.04)}
+/* camelô */
+.banca{display:flex;align-items:flex-end;gap:10px;margin-top:40px}
+.vendedor{position:relative;flex:none;width:118px}
+.vendedor img{display:block;width:100%;height:auto;position:relative;z-index:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.vendedor svg{display:block;width:92px;margin:-26px auto 0}
+.fala{flex:1;padding:14px 14px 12px;margin-bottom:62px;transform:rotate(1.5deg);font:400 clamp(17px,4.8vw,21px)/1.2 var(--marker)}
+.fala small{display:block;font:400 11.5px/1.45 var(--mono);margin-top:6px}
+footer{margin-top:28px;padding:16px;transform:rotate(-.8deg)}
+footer a{font:400 30px/1 var(--marker);text-decoration:none;color:#b3260e}
+footer p{font:700 10.5px/1.7 var(--mono);letter-spacing:.04em;margin-top:8px;text-transform:uppercase}
+@media (min-width:760px){#lona{display:flex;flex-wrap:wrap;gap:0 40px;align-items:flex-start}.cds{display:flex;gap:18px}.cd{width:170px}}
+@media (prefers-reduced-motion:reduce){.disco,.caixa{transition:none}}
 </style>
 </head>
 <body>
-<div class="edge" aria-hidden="true"></div>
 <main class="wrap">
-  <div class="tag">FLVXL · Coletivo Muntu · Hell de Janeiro, Zona Norte</div>
-  <h1>Underground<br><span>tipo magma</span></h1>
-  <p class="lede">Oito jogos de navegador, cada um tocando uma faixa do EP. Rap político periférico, feito em casa, <i>de Caxias à Maré</i>.</p>
-  <p class="tag">Joga no celular · liga o som</p>
+  <span class="ilhos" style="left:6px" aria-hidden="true"></span><span class="ilhos" style="right:6px" aria-hidden="true"></span>
 
-  <section class="track">
-    <header><span class="n">01</span><h2>Intro<small>instrumental</small></h2></header>
-    <a class="game" href="nosso-chao/"><span><b>Nosso Chão</b><p>Ligue cada ideia a uma laje da quebrada e emende a linha até o trilho, de Caxias à Maré.</p></span><span class="go">JOGAR</span></a>
-  </section>
+  <header class="papelao placa">
+    <span class="fita f1" aria-hidden="true"></span><span class="fita f2" aria-hidden="true"></span>
+    <h1>Underground<br><span>tipo magma</span></h1>
+    <p>8 jogos · tudo R$ 0 · leva</p>
+    <small>FLVXL · Coletivo Muntu · de Caxias à Maré · liga o som</small>
+  </header>
 
-  <section class="track">
-    <header><span class="n">02</span><h2>Não adianta concorrente<small>NAC</small></h2></header>
-    <a class="game" href="na-neblina/"><span><b>Na Neblina</b><p>Guie a canoa no rio. O farol só acende no grave do beat, e cada garrafa guarda um verso da letra.</p></span><span class="go">JOGAR</span></a>
-  </section>
+  <div id="lona"></div>
 
-  <section class="track">
-    <header><span class="n">03</span><h2>Galactus</h2></header>
-    <a class="game" href="nao-foge-da-encruza/"><span><b>Não Foge da Encruza</b><p>Sete encruzilhadas no tempo do beat. Cada caminho te dá um verso, e no fim eles viram a sua rima.</p></span><span class="go">JOGAR</span></a>
-    <a class="game" href="cade-a-master/"><span><b>Cadê a Master?</b><p>Roubaram a master do EP. Siga o rastro pelo mundo e traga o som de volta pra quebrada.</p></span><span class="go">JOGAR</span></a>
-    <a class="game" href="mandar-obedecendo/"><span><b>Mandar Obedecendo</b><p>Você não é o herói: é a coordenação de um coletivo. Ouça a assembleia e decida carta por carta.</p></span><span class="go">JOGAR</span></a>
-  </section>
+  <div class="banca">
+    <div class="vendedor" aria-hidden="true">
+      <img src="img/eu.png" alt="" width="253" height="420">
+      <svg viewBox="0 0 92 60"><rect x="6" y="2" width="80" height="12" rx="3" fill="#d23c1f" stroke="#1a1712" stroke-width="2.5"/>
+        <path d="M18 14 L10 58 M74 14 L82 58 M46 14 L46 58 M14 40 H78" stroke="#1a1712" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div class="papelao fala">Escolhe aí, freguês! Aqui não tem concorrente.
+      <small>Pirataria autorizada: joga, printa e passa adiante.</small></div>
+  </div>
 
-  <section class="track">
-    <header><span class="n">04</span><h2>Underground tipo magma<small>faixa-título</small></h2></header>
-    <a class="game" href="utm-o-jogo/"><span><b>UTM: O Jogo</b><p>A Enlatados Records quer engolir a cultura da quebrada. Quem segura a onda são os ativistas.</p></span><span class="go">JOGAR</span></a>
-    <a class="game" href="tipo-magma/"><span><b>Tipo Magma</b><p>Terra parada, prédio vazio. O magma sobe por baixo e ocupa, no tempo da faixa.</p></span><span class="go">JOGAR</span></a>
-  </section>
-
-  <section class="track">
-    <header><span class="n">06</span><h2>Irmandade de mutantes</h2></header>
-    <a class="game" href="modo-superacao/"><span><b>Modo Superação</b><p>O rio tá cheio de rejeito. Sozinho ninguém atravessa: junte a irmandade e desvie do cifrão.</p></span><span class="go">JOGAR</span></a>
-  </section>
-
-  <footer>
-    <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
-    <p>UNDERGROUND TIPO MAGMA — FLVXL · LUTARMADA · COLETIVO MUNTU<br>Masterização: Dabliueme<br>Fortaleça a arte independente · passe adiante</p>
+  <footer class="papelao">
+    <a href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
+    <p>Underground tipo magma — FLVXL · Lutarmada · Coletivo Muntu<br>Masterização: Dabliueme · Hell de Janeiro, Zona Norte</p>
   </footer>
 </main>
+
+<script>
+{
+const FAIXAS = [
+  { n:'01', t:'Intro', jogos:['nosso-chao'] },
+  { n:'02', t:'Não Adianta Concorrente', jogos:['na-neblina'] },
+  { n:'03', t:'Galactus', jogos:['nao-foge-da-encruza','cade-a-master','mandar-obedecendo'] },
+  { n:'04', t:'Underground Tipo Magma', jogos:['utm-o-jogo','tipo-magma'] },
+  { n:'06', t:'Irmandade de Mutantes', jogos:['modo-superacao'] },
+];
+const S = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"';
+const JOGOS = {
+  'nosso-chao': { nome:'Nosso Chão', linha:'ligue ideias às lajes da quebrada', capa:`<svg ${S}><rect width="100" height="100" fill="#ece2c8"/>
+    <g fill="none" stroke-width="7"><path d="M50 18 C10 10 10 42 50 34" stroke="#c9463a"/><path d="M50 40 C92 32 92 66 50 58" stroke="#4f938f"/><path d="M50 64 C12 58 14 90 50 84" stroke="#93ab68"/></g>
+    <path d="M50 -2 C62 20 38 34 50 52 C62 70 38 82 50 102" fill="none" stroke="#2b241b" stroke-width="9"/><path d="M50 -2 C62 20 38 34 50 52 C62 70 38 82 50 102" fill="none" stroke="#f6efdc" stroke-width="6.5"/>
+    <path d="M50 -2 C62 20 38 34 50 52 C62 70 38 82 50 102" fill="none" stroke="#2b241b" stroke-width="3" stroke-dasharray="1 3"/></svg>` },
+  'na-neblina': { nome:'Na Neblina', linha:'guie a canoa no grave do beat', capa:`<svg ${S}><defs><linearGradient id="nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3540"/><stop offset="1" stop-color="#8d98a3"/></linearGradient></defs>
+    <rect width="100" height="100" fill="url(#nb)"/><path d="M22 40 L100 22 L100 58 Z" fill="#ffd34d" opacity=".55"/><rect x="16" y="34" width="10" height="40" fill="#e8e3d6"/><rect x="16" y="44" width="10" height="5" fill="#c9463a"/><rect x="14" y="30" width="14" height="6" fill="#ffd34d"/>
+    <g fill="#e9edf1" opacity=".55"><ellipse cx="30" cy="70" rx="45" ry="7"/><ellipse cx="80" cy="82" rx="40" ry="6"/><ellipse cx="50" cy="94" rx="60" ry="7"/></g><path d="M58 76 Q70 82 84 76 L80 80 Q70 84 62 80 Z" fill="#1a1712"/></svg>` },
+  'nao-foge-da-encruza': { nome:'Não Foge da Encruza', linha:'7 encruzilhadas, uma rima sua', capa:`<svg ${S}><rect width="100" height="100" fill="#141210"/>
+    <path d="M-5 5 L105 95 M105 5 L-5 95" stroke="#d23c1f" stroke-width="16"/><path d="M-5 5 L105 95 M105 5 L-5 95" stroke="#141210" stroke-width="2" stroke-dasharray="6 5"/>
+    <circle cx="50" cy="50" r="13" fill="#141210" stroke="#efe9dc" stroke-width="3"/><text x="50" y="57" text-anchor="middle" font-family="Anton,Impact" font-size="20" fill="#efe9dc">7</text></svg>` },
+  'cade-a-master': { nome:'Cadê a Master?', linha:'siga o rastro da master roubada', capa:`<svg ${S}><rect width="100" height="100" fill="#ff6a1a"/>
+    <path d="M8 86 C30 60 20 40 48 34 S80 20 92 10" fill="none" stroke="#1a1712" stroke-width="2.5" stroke-dasharray="4 4"/>
+    <rect x="28" y="46" width="44" height="32" rx="4" fill="#1a1712"/><path d="M40 46 V40 H60 V46" fill="none" stroke="#1a1712" stroke-width="5"/>
+    <text x="50" y="72" text-anchor="middle" font-family="Anton,Impact" font-size="26" fill="#ff6a1a">?</text></svg>` },
+  'mandar-obedecendo': { nome:'Mandar Obedecendo', linha:'decida junto com a assembleia', capa:`<svg ${S}><rect width="100" height="100" fill="#2f5d3a"/>
+    <g stroke="#1a1712" stroke-width="1.5"><rect x="22" y="26" width="36" height="52" rx="3" fill="#efe9dc" transform="rotate(-16 40 52)"/><rect x="34" y="22" width="36" height="52" rx="3" fill="#f2d16b" transform="rotate(2 52 48)"/><rect x="44" y="26" width="36" height="52" rx="3" fill="#efe9dc" transform="rotate(16 62 52)"/></g>
+    <path d="M56 46 l6 6 l10 -12" fill="none" stroke="#c9463a" stroke-width="4" stroke-linecap="round" transform="rotate(16 62 52)"/></svg>` },
+  'utm-o-jogo': { nome:'UTM: O Jogo', linha:'a quebrada contra a Enlatados', capa:`<svg ${S}><rect width="100" height="100" fill="#141210"/>
+    <path d="M0 62 Q14 48 26 60 T52 54 T78 58 T100 50 V100 H0 Z" fill="#d23c1f"/><path d="M0 74 Q18 64 34 72 T66 68 T100 66 V100 H0 Z" fill="#ff8a1f"/><path d="M0 88 Q22 82 44 88 T100 84 V100 H0 Z" fill="#ffd34d"/>
+    <path d="M30 0 L36 22 L28 34 L40 50 M70 0 L64 18 L74 30 L66 46" fill="none" stroke="#ff6a1a" stroke-width="1.6"/></svg>` },
+  'tipo-magma': { nome:'Tipo Magma', linha:'o magma sobe e ocupa', capa:`<svg ${S} shape-rendering="crispEdges"><rect width="100" height="100" fill="#26303b"/>
+    <path d="M0 100 V60 H20 V50 H40 V60 H50 V40 H70 V50 H80 V30 H100 V100 Z" fill="#ff6a1a"/><path d="M0 100 V80 H30 V70 H60 V76 H100 V100 Z" fill="#ffd34d"/>
+    <g fill="#efe9dc"><rect x="50" y="20" width="10" height="10"/><rect x="20" y="30" width="10" height="10" opacity=".5"/></g><path d="M0 0 H100 M0 10 H100 M0 20 H100" stroke="#33404d" stroke-width="1"/></svg>` },
+  'modo-superacao': { nome:'Modo Superação', linha:'junte a irmandade e atravesse', capa:`<svg ${S}><rect width="100" height="100" fill="#6b4f2a"/>
+    <g fill="none" stroke-width="6"><path d="M-5 30 Q20 22 45 30 T105 30" stroke="#8a6a3a"/><path d="M-5 50 Q20 42 45 50 T105 50" stroke="#a4823f"/><path d="M-5 70 Q20 62 45 70 T105 70" stroke="#8a6a3a"/></g>
+    <g fill="#6be0a0" stroke="#1a1712" stroke-width="2"><circle cx="30" cy="56" r="7"/><circle cx="48" cy="52" r="7"/><circle cx="66" cy="56" r="7"/></g><path d="M37 55 H41 M55 55 H59" stroke="#1a1712" stroke-width="2.5"/>
+    <text x="84" y="24" text-anchor="middle" font-family="Anton,Impact" font-size="16" fill="#ffd34d">$</text><path d="M76 12 L92 30 M92 12 L76 30" stroke="#d23c1f" stroke-width="3"/></svg>` },
+};
+const giro = i => [-2.5, 1.8, -1.2, 2.4, -1.8, 1.1, -2.2, 1.5][i % 8];
+let k = 0;
+document.getElementById('lona').innerHTML = FAIXAS.map(f => `
+  <section class="faixa">
+    <div class="tag papelao"><b>FAIXA ${f.n}</b>${f.t}</div>
+    <div class="cds">${f.jogos.map(id => { const j = JOGOS[id], i = k++; return `
+      <a class="cd" href="${id}/" style="--r:${giro(i)}deg;--rt:${-giro(i + 3) * .6}deg">
+        <span class="caixa"><span class="disco" aria-hidden="true"></span><span class="capa" aria-hidden="true">${j.capa}</span>
+          <span class="preco" aria-hidden="true"><span><big>R$ 0</big>LEVA</span></span></span>
+        <span class="crepe"><strong>${j.nome}</strong><em>${j.linha}</em></span>
+      </a>`; }).join('')}</div>
+  </section>`).join('');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('.cd').forEach(a => a.addEventListener('click', e => {
+  if (calmo || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); a.classList.add('abre');
+  setTimeout(() => { location.href = a.getAttribute('href'); }, 560);
+}));
+addEventListener('pageshow', () => document.querySelectorAll('.cd.abre').forEach(a => a.classList.remove('abre')));
+}
+</script>
 <script src="contador.js" defer></script>
 </body>
 </html>
