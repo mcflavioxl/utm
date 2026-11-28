@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0b">
+<title>Os jogos · UNDERGROUND TIPO MAGMA</title>
+<meta name="description" content="Sete jogos de navegador para o EP UNDERGROUND TIPO MAGMA, de FLVXL. Rap político periférico, de Caxias à Maré.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: contracapa de CD caseiro, direta, de quebrada.
+   IDEA: a página é a lista de faixas do EP; embaixo de cada faixa, os jogos que tocam com ela.
+   PICTURE: a tracklist gigante, numerada, com o magma subindo pela borda.
+   COLOUR and TYPE: preto, papel cru, magma laranja. Anton + Old Standard TT + Space Mono, como nos jogos.
+   LAYOUT: uma coluna; faixa como título, jogos como linhas tocáveis. */
+:root{--paper:#0b0b0b;--ink:#efe9dc;--dim:#8d877b;--magma:#ff4d12;--magma2:#ffb02e;--line:#2a2826;
+  --marker:'Anton',Impact,'Arial Narrow Bold',sans-serif;--serif:'Old Standard TT',Georgia,serif;--mono:'Space Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--serif);overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px max(36px,env(safe-area-inset-bottom));position:relative}
+.edge{position:fixed;left:0;top:0;bottom:0;width:8px;background:linear-gradient(0deg,var(--magma),var(--magma2) 40%,transparent 85%)}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+h1{font-family:var(--marker);font-weight:400;text-transform:uppercase;line-height:.9;font-size:clamp(54px,15vw,104px);margin:10px 0 0}
+h1 span{color:var(--magma)}
+.lede{font-size:19px;line-height:1.4;margin:14px 0 6px;max-width:34ch}
+.lede i{color:var(--magma2)}
+.track{margin-top:34px;border-top:2px solid var(--ink);padding-top:10px}
+.track header{display:flex;align-items:baseline;gap:12px}
+.track .n{font-family:var(--marker);font-size:56px;line-height:.9;color:var(--magma)}
+.track h2{font-family:var(--marker);font-weight:400;text-transform:uppercase;font-size:30px;line-height:1}
+.track h2 small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim);margin-top:4px}
+.game{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:12px;padding:14px 14px 14px 16px;text-decoration:none;outline:1.5px solid var(--line);outline-offset:-1.5px;transition:background .2s,outline-color .2s}
+.game:hover,.game:focus-visible{background:#161514;outline-color:var(--ink)}
+.game:active{background:#1d1b19}
+.game b{display:block;font-family:var(--marker);font-weight:400;font-size:24px;text-transform:uppercase;line-height:1}
+.game p{font-size:15.5px;line-height:1.38;color:#cfc8ba;margin-top:5px}
+.game .go{flex:none;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;padding:9px 10px;background:var(--ink);color:#0b0b0b;white-space:nowrap}
+.inst{margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+footer{margin-top:40px;border-top:1px dashed var(--dim);padding-top:16px}
+footer a.ig{font-family:var(--marker);font-size:34px;color:var(--magma);text-decoration:none}
+footer p{font-family:var(--mono);font-size:10.5px;line-height:1.7;color:var(--dim);margin-top:10px}
+@media (prefers-reduced-motion:no-preference){.edge{animation:sobe 6s ease-in-out infinite alternate}@keyframes sobe{from{opacity:.75}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="edge" aria-hidden="true"></div>
+<main class="wrap">
+  <div class="tag">FLVXL · Coletivo Muntu · Hell de Janeiro, Zona Norte</div>
+  <h1>Underground<br><span>tipo magma</span></h1>
+  <p class="lede">Sete jogos de navegador, cada um tocando uma faixa do EP. Rap político periférico, feito em casa, <i>de Caxias à Maré</i>.</p>
+  <p class="tag">Joga no celular · liga o som</p>
+
+  <section class="track">
+    <header><span class="n">01</span><h2>Intro<small>instrumental</small></h2></header>
+    <a class="game" href="nosso-chao/"><span><b>Nosso Chão</b><p>Ligue cada ideia a uma laje da quebrada e emende a linha até o trilho, de Caxias à Maré.</p></span><span class="go">JOGAR</span></a>
+  </section>
+
+  <section class="track">
+    <header><span class="n">03</span><h2>Galactus</h2></header>
+    <a class="game" href="nao-foge-da-encruza/"><span><b>Não Foge da Encruza</b><p>Sete encruzilhadas no tempo do beat. Cada caminho te dá um verso, e no fim eles viram a sua rima.</p></span><span class="go">JOGAR</span></a>
+    <a class="game" href="cade-a-master/"><span><b>Cadê a Master?</b><p>Roubaram a master do EP. Siga o rastro pelo mundo e traga o som de volta pra quebrada.</p></span><span class="go">JOGAR</span></a>
+    <a class="game" href="mandar-obedecendo/"><span><b>Mandar Obedecendo</b><p>Você não é o herói: é a coordenação de um coletivo. Ouça a assembleia e decida carta por carta.</p></span><span class="go">JOGAR</span></a>
+  </section>
+
+  <section class="track">
+    <header><span class="n">04</span><h2>Underground tipo magma<small>faixa-título</small></h2></header>
+    <a class="game" href="utm-o-jogo/"><span><b>UTM: O Jogo</b><p>A Enlatados Records quer engolir a cultura da quebrada. Quem segura a onda são os ativistas.</p></span><span class="go">JOGAR</span></a>
+    <a class="game" href="tipo-magma/"><span><b>Tipo Magma</b><p>Terra parada, prédio vazio. O magma sobe por baixo e ocupa, no tempo da faixa.</p></span><span class="go">JOGAR</span></a>
+  </section>
+
+  <section class="track">
+    <header><span class="n">06</span><h2>Irmandade de mutantes</h2></header>
+    <a class="game" href="modo-superacao/"><span><b>Modo Superação</b><p>O rio tá cheio de rejeito. Sozinho ninguém atravessa: junte a irmandade e desvie do cifrão.</p></span><span class="go">JOGAR</span></a>
+  </section>
+
+  <footer>
+    <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
+    <p>UNDERGROUND TIPO MAGMA — FLVXL · LUTARMADA · COLETIVO MUNTU<br>Masterização: Dabliueme<br>Fortaleça a arte independente · passe adiante</p>
+  </footer>
+</main>
+<script src="contador.js" defer></script>
+</body>
+</html>

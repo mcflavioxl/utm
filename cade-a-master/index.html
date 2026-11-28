@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0b0b">
+<title>Cadê a Master? · UNDERGROUND TIPO MAGMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#0b0b0b; --ink:#efe9dc; --dim:#8d877b; --magma:#ff4d12; --magma2:#ffb02e; --line:#2a2826;
+  --marker:'Anton', Impact, 'Arial Narrow Bold', sans-serif;
+  --serif:'Old Standard TT', Georgia, serif;
+  --mono:'Space Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink)}
+body{font-family:var(--serif);-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit}
+#grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:80;opacity:.12;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,3%)}100%{transform:translate(0,0)}}
+
+.screen{position:fixed;inset:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .4s;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen.on{opacity:1;pointer-events:auto}
+.wrap{width:100%;max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.marker{font-family:var(--marker);text-transform:uppercase;line-height:.92}
+.btn{display:block;width:100%;font-family:var(--marker);font-size:21px;text-transform:uppercase;letter-spacing:.03em;text-align:center;
+  padding:15px 16px;background:var(--ink);color:#0b0b0b;clip-path:polygon(3% 0,97% 0,100% 100%,0 100%)}
+.btn:active{transform:scale(.98)}
+.btn.hot{background:var(--magma)}
+.btn.ghost{background:transparent;color:var(--ink);outline:2px solid var(--ink);outline-offset:-2px;clip-path:none;font-size:18px;padding:13px}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+/* ===== INTRO ===== */
+#intro h1{font-size:clamp(76px,23vw,120px);margin-top:10px}
+#intro h1 span{color:var(--magma)}
+.zap{margin:20px 0;background:#161514;border-left:4px solid var(--magma);padding:14px 14px 12px}
+.zap .from{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--magma);margin-bottom:6px}
+.zap p{font-size:16.5px;line-height:1.42}
+.zap p + p{margin-top:8px}
+#intro .how{font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--dim);margin:6px 0 20px}
+#intro .how b{color:var(--ink)}
+
+/* ===== CIDADE ===== */
+#hud{position:sticky;top:0;z-index:10;background:linear-gradient(var(--paper) 82%,transparent);padding:max(12px,env(safe-area-inset-top)) 18px 12px;max-width:480px;margin:0 auto}
+#hud .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#clock{font-family:var(--marker);font-size:26px;letter-spacing:.02em}
+#clock small{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim);display:block;margin-top:2px}
+#mute{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:6px 8px;outline:1px solid var(--dim)}
+#timebar{height:6px;background:var(--line);margin-top:10px}
+#timebar i{display:block;height:100%;background:var(--magma);transition:width .6s}
+#stamps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;min-height:24px}
+.stamp{font-family:var(--mono);font-size:9px;letter-spacing:.08em;padding:3px 6px;outline:1.5px solid var(--dim);color:var(--dim);transform:rotate(-3deg)}
+.stamp:nth-child(even){transform:rotate(2deg)}
+.stamp.now{outline-color:var(--magma);color:var(--magma)}
+#city .wrap{padding-top:4px}
+#cName{font-size:clamp(46px,14vw,66px);margin-top:4px}
+#cPlace{margin-top:6px}
+#cText{font-size:17px;line-height:1.42;margin-top:12px}
+.spots{display:grid;gap:10px;margin:22px 0 14px}
+.spot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;outline:2px solid var(--ink);outline-offset:-2px}
+.spot .l{font-family:var(--marker);font-size:21px;text-transform:uppercase}
+.spot .c{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim)}
+.spot.seen{outline-color:#3a3632}
+.spot.seen .l{color:var(--dim)}
+.spot:active{background:#1d1b19}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#notes{margin-top:22px;padding-top:14px;border-top:1px dashed #3a3632}
+#notes ol{list-style:none;display:grid;gap:8px;margin-top:8px}
+#notes li{font-size:14.5px;line-height:1.38;color:#cfc8ba}
+#notes li b{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--dim);font-weight:400;display:block}
+
+/* ===== OVERLAYS ===== */
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet.on{opacity:1;pointer-events:auto}
+.panel{width:100%;max-width:480px;margin:0 auto;background:var(--paper);border-top:3px solid var(--ink);max-height:92vh;overflow-y:auto;
+  padding:18px 18px max(22px,env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .35s}
+.sheet.on .panel{transform:none}
+.close{float:right;font-family:var(--mono);font-size:11px;letter-spacing:.1em;padding:6px 8px;outline:1px solid var(--dim)}
+.panel h4{font-size:34px;margin-top:6px;clear:both}
+.witness .who{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--magma);margin-top:14px;text-transform:uppercase}
+.witness .say{font-size:21px;line-height:1.35;font-style:italic;margin:10px 0 20px}
+.witness .note{font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:16px;line-height:1.5}
+.tickets{display:grid;gap:10px;margin-top:14px}
+.ticket{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--ink);color:#0b0b0b;
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 9px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.ticket .t{font-family:var(--marker);font-size:23px;text-transform:uppercase;line-height:1}
+.ticket .s{font-family:var(--mono);font-size:10px;letter-spacing:.08em;margin-top:4px}
+.ticket .h{font-family:var(--mono);font-size:11px;font-weight:700;border-left:2px dashed #0b0b0b;padding-left:12px}
+.ticket:active{background:var(--magma2)}
+.ticket.back{background:transparent;color:var(--ink);outline:2px dashed var(--ink);outline-offset:-2px;-webkit-mask:none;mask:none}
+.ticket.back .h{border-color:var(--ink)}
+/* dossiê */
+.trait{margin-top:16px}
+.trait .tag{color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:8px 10px;outline:1.5px solid var(--dim);outline-offset:-1.5px}
+.chip.on{background:var(--magma);color:#0b0b0b;outline-color:var(--magma)}
+.suspects{display:grid;gap:8px;margin-top:20px}
+.sus{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;outline:1.5px solid var(--ink);outline-offset:-1.5px;transition:opacity .25s}
+.sus .n{font-family:var(--marker);font-size:19px;text-transform:uppercase}
+.sus .d{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--dim);margin-top:3px}
+.sus.out{opacity:.18}
+.sus .ok{font-family:var(--mono);font-size:10px;color:var(--magma);align-self:center}
+#dosMsg{font-family:var(--mono);font-size:12px;line-height:1.5;margin:16px 0 12px;color:var(--magma2)}
+
+/* ===== FIM ===== */
+#end h2{font-size:clamp(54px,16vw,84px);margin-top:14px}
+#end h2 span{color:var(--magma)}
+#end .lede{font-size:19px;line-height:1.38;margin-top:12px}
+#end .lede i{color:var(--magma2)}
+#end .facts{margin-top:18px;font-family:var(--mono);font-size:11.5px;line-height:1.7;color:var(--dim)}
+#end .facts b{color:var(--ink);font-weight:700}
+#end .stack{display:grid;gap:12px;margin-top:22px}
+#route{margin-top:28px;padding-top:16px;border-top:1px dashed var(--dim)}
+#route h3{font-size:36px}
+#route ol{list-style:none;display:grid;gap:12px;margin-top:12px}
+#route li{font-size:15px;line-height:1.42}
+#route li b{font-family:var(--marker);font-weight:400;font-size:19px;text-transform:uppercase;display:block}
+#srcs{margin-top:24px}
+#srcs ol{list-style:none;display:grid;gap:6px;margin-top:8px}
+#srcs li{font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--dim);-webkit-user-select:text;user-select:text}
+#srcs li a{color:var(--magma2);word-break:break-all}
+#end .ep{margin-top:30px;padding-top:18px;border-top:1px dashed var(--dim)}
+#end .ep h3{font-size:40px;line-height:.95}
+#end .ep p{font-size:15px;line-height:1.45;margin-top:10px;color:#cfc8ba}
+#end .ep a.ig{display:inline-block;font-family:var(--marker);font-size:34px;color:var(--magma);text-decoration:none;margin-top:12px}
+#end .credits{font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--dim);margin-top:20px}
+#trail{margin-top:28px;padding-top:16px;border-top:1px dashed var(--dim)}
+#trail h3{font-size:36px}
+.tmap{margin-top:12px;background:#ece2c8;color:#2b241b;outline:2px solid var(--ink);outline-offset:3px}
+#trailSvg{width:100%;line-height:0}
+#trailSvg svg{display:block;width:100%;height:auto}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px 0;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:#2b241b}
+.tleg span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tleg i{display:inline-block;width:26px;height:10px;border:1px solid #2b241b}
+.tleg .s{background:#c9463a}.tleg .h{background:repeating-linear-gradient(45deg,#c9463a 0 2px,#edb9aa 2px 5px)}.tleg .d{background:#ece2c8;border-style:dashed}
+.tcap{font-size:13.5px;line-height:1.4;font-style:italic;color:#4a4033;padding:8px 12px 12px}
+#travelFx{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;pointer-events:none;transition:opacity .25s}
+#travelFx.on{opacity:1;pointer-events:auto}
+#travelFx .plane{font-family:var(--marker);font-size:46px;text-transform:uppercase;text-align:center;line-height:.95;padding:0 20px}
+#travelFx .line{width:70%;max-width:320px;height:4px;background:repeating-linear-gradient(90deg,var(--ink) 0 12px,transparent 12px 20px);position:relative;overflow:hidden}
+#travelFx .line i{position:absolute;left:-20%;top:-5px;width:14px;height:14px;background:var(--magma);border-radius:50%;animation:go 1.1s linear forwards}
+@keyframes go{to{left:100%}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--ink);color:#0b0b0b;font-family:var(--mono);font-size:12px;padding:8px 12px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="grain"></div>
+
+<!-- INTRO -->
+<section id="intro" class="screen on">
+  <div class="wrap">
+    <div class="tag">UNDERGROUND TIPO MAGMA · FLVXL</div>
+    <h1 class="marker">Cadê a<br><span>master?</span></h1>
+    <div class="zap">
+      <div class="from">MENSAGEM DA TROPA · 07:58</div>
+      <p>Mano, roubaram o HD com a master do <b>UNDERGROUND TIPO MAGMA</b> do estúdio em Manguinhos. Foi gente da <b>Enlatados Records</b>, do tal <b>Pasteurizador</b>.</p>
+      <p>Querem tirar a política das letras, cortar tudo em 15 segundos e lançar <b>domingo às 8h</b> como se fosse deles. Um dos capangas tá rodando o mundo com a maleta.</p>
+      <p>Segue o rastro, descobre quem é, e traz o som de volta pra quebrada.</p>
+    </div>
+    <p class="how">
+      <b>Investigue</b> os lugares de cada cidade: as testemunhas dão pistas do próximo destino e de quem é o capanga.<br>
+      <b>Viaje</b> para a cidade certa. Cidade errada é rastro frio e tempo perdido.<br>
+      <b>Monte o dossiê</b> com as características até sobrar um nome. Só assim a tropa consegue agir quando alcançar a maleta.<br>
+      Investigar custa 3 horas. Viajar custa 10.
+    </p>
+    <button class="btn hot" id="startBtn">Seguir o rastro</button>
+    <p class="tag" style="margin-top:12px;text-align:center">liga o som · trilha: galactus</p>
+  </div>
+</section>
+
+<!-- CIDADE -->
+<section id="city" class="screen">
+  <div id="hud">
+    <div class="row">
+      <div id="clock"></div>
+      <button id="mute">SOM ON</button>
+    </div>
+    <div id="timebar"><i></i></div>
+    <div id="stamps"></div>
+  </div>
+  <div class="wrap">
+    <div class="tag" id="cPlace"></div>
+    <h2 class="marker" id="cName"></h2>
+    <p id="cText"></p>
+    <div class="spots" id="spots"></div>
+    <div class="actions">
+      <button class="btn" id="travelBtn">Viajar</button>
+      <button class="btn ghost" id="dosBtn">Dossiê</button>
+    </div>
+    <button class="btn hot" id="catchBtn" style="margin-top:12px;display:none">Chamar a tropa</button>
+    <div id="notes"><div class="tag">caderno de pistas</div><ol id="noteList"></ol></div>
+  </div>
+</section>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div id="travelFx"><div class="tag" id="fxFrom"></div><div class="line"><i></i></div><div class="plane" id="fxTo"></div></div>
+
+<!-- FIM -->
+<section id="end" class="screen">
+  <div class="wrap">
+    <div class="tag" id="endTag"></div>
+    <h2 class="marker" id="endTitle"></h2>
+    <p class="lede" id="endText"></p>
+    <div class="facts" id="endFacts"></div>
+    <div class="stack">
+      <button class="btn hot" id="againBtn">Outro caso</button>
+      <button class="btn ghost" id="copyBtn">Copiar o relatório</button>
+    </div>
+<div id="trail"><div class="tag">o rastro em meandros</div><h3 class="marker">Mapa do caso</h3>
+  <div class="tmap"><div id="trailSvg"></div>
+    <div class="tleg"><span><i class="s"></i>rastro seguido</span><span><i class="h"></i>rastro frio</span><span><i class="d"></i>onde não chegou</span></div>
+    <p class="tcap">Cada viagem errada fica no mapa como meandro abandonado, como nas pranchas de H. N. Fisk sobre os cursos antigos do Mississippi (1944).</p>
+  </div>
+</div>
+    <div id="route"><div class="tag">o rastro</div><h3 class="marker">Por onde você passou</h3><ol id="routeList"></ol></div>
+    <div id="srcs"><div class="tag">fontes dos fatos</div><ol id="srcList"></ol></div>
+    <div class="ep">
+      <div class="tag">o disco</div>
+      <h3 class="marker">Underground<br>tipo magma</h3>
+      <p>Você jogou ao som de <b>Galactus</b>, faixa do EP de FLVXL. Rap político periférico, feito em casa, de Caxias à Penha, de Manguinhos à Maré.</p>
+      <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
+      <p class="credits">TRILHA: GALACTUS — FLVXL<br>LUTARMADA · COLETIVO MUNTU<br>A ENLATADOS RECORDS E SEUS CAPANGAS SÃO FICÇÃO.<br>FORTALEÇA A ARTE INDEPENDENTE · PASSE ADIANTE</p>
+    </div>
+  </div>
+</section>
+<div id="toast"></div>
+<audio id="track" src="galactus.mp3" preload="auto" loop playsinline></audio>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const H_INV = 3, H_TRAVEL = 10, T0 = 8, BUDGET = 144;   // segunda 8h -> domingo 8h
+const DAYS = ['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];
+const ROUTE_LEN = 5;
+
+/* ------------------------------------------------------------------
+   CIDADES · todos os fatos conferidos em fonte (lista no fim do jogo)
+------------------------------------------------------------------- */
+const CITIES = {
+ bronx:{ em:'no Bronx', n:'Bronx', p:'Nova York · EUA',
+   t:'Num salão de prédio da Sedgwick Avenue, em 11 de agosto de 1973, DJ Kool Herc tocou na festa de volta às aulas da irmã, Cindy. Essa noite é considerada o nascimento do hip-hop.',
+   c:['Perguntou do prédio da Sedgwick Avenue, onde teve uma festa de volta às aulas em agosto de 1973.',
+      'Queria ver o salão onde um DJ vindo da Jamaica tocou na festa considerada o nascimento do hip-hop.',
+      'Disse que ia pro bairro de Nova York onde nasceu o hip-hop.'] },
+ kingston:{ em:'em Kingston', n:'Kingston', p:'Jamaica',
+   t:'Clive Campbell, o DJ Kool Herc, nasceu aqui e cresceu vendo os sound systems e o toasting dos DJs de rua, antes de se mudar com a família para o Bronx, em 1967.',
+   c:['Perguntou onde nasceu o DJ Kool Herc.',
+      'Disse que ia pra terra dos sound systems de rua e do toasting, aquela fala do DJ por cima do som.',
+      'Queria saber de onde saiu, em 1967, a família que levou o Kool Herc pro Bronx.'] },
+ oakland:{ em:'em Oakland', n:'Oakland', p:'Califórnia · EUA',
+   t:'Em outubro de 1966, Huey Newton e Bobby Seale fundaram aqui o Partido dos Panteras Negras. Em janeiro de 1969, o partido começou a servir café da manhã gratuito para crianças numa igreja da cidade.',
+   c:['Queria conhecer a cidade onde Huey Newton e Bobby Seale fundaram os Panteras Negras, em 1966.',
+      'Perguntou da igreja onde crianças tomaram café da manhã de graça em janeiro de 1969.',
+      'Disse que ia pra cidade dos Panteras Negras, na Califórnia.'] },
+ chiapas:{ em:'em San Cristóbal', n:'San Cristóbal', p:'Chiapas · México',
+   t:'Em 1º de janeiro de 1994, dia em que o NAFTA entrou em vigor, o EZLN tomou San Cristóbal de las Casas e outras cidades de Chiapas. Dois anos depois, a Quarta Declaração da Selva Lacandona falou de um mundo onde caibam muitos mundos.',
+   c:['Falou de um levante indígena que começou num 1º de janeiro de 1994.',
+      'Disse que ia pro estado mexicano que se levantou no mesmo dia em que o NAFTA entrou em vigor.',
+      'Perguntou onde se fala de um mundo onde caibam muitos mundos.'] },
+ soweto:{ em:'em Soweto', n:'Soweto', p:'Joanesburgo · África do Sul',
+   t:'Em 16 de junho de 1976, milhares de estudantes marcharam aqui contra o africâner imposto como língua de ensino. A repressão do apartheid matou centenas de jovens. A data hoje é o Dia da Juventude.',
+   c:['Perguntou onde estudantes marcharam em 16 de junho de 1976.',
+      'Disse que ia pro lugar onde a juventude se levantou contra aula obrigatória em africâner.',
+      'Queria visitar o Museu Hector Pieterson.'] },
+ martinica:{ em:'em Fort-de-France', n:'Fort-de-France', p:'Martinica',
+   t:'Frantz Fanon nasceu aqui em 20 de julho de 1925 e, no liceu, teve aulas com Aimé Césaire, poeta da negritude.',
+   c:['Perguntou onde nasceu Frantz Fanon, em 1925.',
+      'Queria ver o liceu onde Aimé Césaire, poeta da negritude, deu aula pro jovem Fanon.',
+      'Disse que ia pra ilha do Caribe onde nasceu o autor de Os condenados da terra.'] },
+ palmares:{ em:'na Serra da Barriga', n:'Serra da Barriga', p:'União dos Palmares · Alagoas',
+   t:'Aqui ficava o Quilombo dos Palmares. Zumbi foi morto em 20 de novembro de 1695, e a data virou o Dia Nacional de Zumbi e da Consciência Negra, feriado nacional pela Lei 14.759, de 2023.',
+   c:['Perguntou como subir a Serra da Barriga.',
+      'Disse que ia pra terra do líder quilombola morto em 20 de novembro de 1695.',
+      'Queria estar no lugar que deu nome ao feriado nacional criado pela Lei 14.759, de 2023.'] },
+ piaui:{ em:'no Saco-Curtume', n:'Saco-Curtume', p:'São João do Piauí · Piauí',
+   t:'Nêgo Bispo, lavrador e pensador da contracolonização, foi formado pelos mestres e mestras deste quilombo, no semiárido piauiense. Aqui foi velado, em dezembro de 2023, ao som de cantos e atabaques.',
+   c:['Perguntou pelo quilombo onde viveu o Nêgo Bispo.',
+      'Disse que ia pro semiárido do Piauí, atrás do lavrador de palavras que falava em confluência.',
+      'Queria conhecer a terra de quem escreveu A terra dá, a terra quer.'] },
+ capao:{ em:'no Capão Redondo', n:'Capão Redondo', p:'Zona Sul · São Paulo',
+   t:'Mano Brown nasceu aqui em 1970. Os Racionais MC\'s se formaram em 1988, e Sobrevivendo no inferno (1997) virou leitura obrigatória do vestibular da Unicamp.',
+   c:['Perguntou pelo bairro da zona sul de São Paulo onde nasceu o Mano Brown.',
+      'Disse que ia pra quebrada do grupo de rap de 1988 que virou leitura de vestibular.',
+      'Comprou passagem de ônibus pra zona sul de São Paulo, atrás da terra dos Racionais.'] },
+ sacramento:{ em:'em Sacramento', n:'Sacramento', p:'Minas Gerais',
+   t:'Carolina Maria de Jesus nasceu aqui em 1914. Em São Paulo, na favela do Canindé, escreveu os diários que viraram Quarto de despejo (1960).',
+   c:['Perguntou pela cidade mineira onde nasceu Carolina Maria de Jesus.',
+      'Disse que ia pro interior de Minas, terra natal da autora de Quarto de despejo.',
+      'Queria ver a cidade natal da escritora que catava papel no Canindé.'] },
+};
+const START = { n:'Manguinhos', p:'Zona Norte · Rio de Janeiro',
+  t:'Madrugada. O HD com a master sumiu do estúdio caseiro. Uma vizinha viu alguém de terno saindo com uma maleta em direção à Avenida Brasil.' };
+const HOME = { n:'Maré', p:'Zona Norte · Rio de Janeiro' };
+
+/* ------------------------------------------------------------------ capangas (ficção) */
+const TRAITS = {
+  transporte:{ label:'TRANSPORTE', v:{ jatinho:'Jatinho', patinete:'Patinete elétrico', mercedes:'Mercedes preta' } },
+  bebida:{ label:'BEBIDA', v:{ kombucha:'Kombucha', espumante:'Espumante', energetico:'Energético' } },
+  mania:{ label:'MANIA', v:{ engajamento:'Fala "engajamento"', oculos:'Óculos escuros à noite', lofi:'Fone tocando lofi' } },
+};
+const CLUE_TRAIT = {
+  jatinho:'Disse que o jatinho tava esperando na pista.', patinete:'Saiu daqui num patinete elétrico.', mercedes:'Entrou numa Mercedes preta.',
+  kombucha:'Pediu kombucha. Aqui nem tem kombucha.', espumante:'Perguntou se tinha espumante gelado.', energetico:'Tomou três latas de energético em dez minutos.',
+  engajamento:'Não parava de falar em "engajamento".', oculos:'Usava óculos escuros, mesmo de noite.', lofi:'Tava com um fone vazando lofi de playlist.',
+};
+const SUSPECTS = [
+  { a:'o', n:'Coach de Carreira',     transporte:'patinete', bebida:'kombucha',   mania:'engajamento' },
+  { a:'o', n:'A&R Engomado',          transporte:'mercedes', bebida:'espumante',  mania:'oculos' },
+  { a:'a', n:'Curadora de Algoritmo', transporte:'jatinho',  bebida:'kombucha',   mania:'lofi' },
+  { a:'o', n:'Produtor de Jingle',    transporte:'mercedes', bebida:'energetico', mania:'engajamento' },
+  { a:'a', n:'Influencer de Lifestyle', transporte:'jatinho', bebida:'espumante', mania:'engajamento' },
+  { a:'o', n:'DJ de Playlist',        transporte:'patinete', bebida:'energetico', mania:'lofi' },
+];
+const SPOTS = [
+  { l:'Roda de rima', w:'MC da roda' },
+  { l:'Biblioteca', w:'Bibliotecária' },
+  { l:'Feira', w:'Barraqueiro' },
+];
+const COLD = ['Gente de terno com maleta? Por aqui ninguém viu ninguém.', 'Não passou ninguém assim. Acho que você pegou o rastro errado.', 'Aqui não. Volta e confere as pistas.'];
+const HERE = ['Tá aqui! Vi a maleta agora há pouco, perto do terminal.', 'Corre que a pessoa tá na cidade, procurando onde ficar.', 'Tá por aqui, sim. Perguntou do aeroporto pra amanhã cedo.'];
+
+/* ------------------------------------------------------------------ estado */
+let G;
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+function newCase(){
+  const route = shuffle(Object.keys(CITIES)).slice(0, ROUTE_LEN);
+  const culprit = SUSPECTS[Math.floor(Math.random() * SUSPECTS.length)];
+  // ordem das características reveladas ao longo da rota (cada uma aparece pelo menos uma vez)
+  const order = shuffle(['transporte','bebida','mania']); order.push(order[0], order[1]);
+  G = { route, culprit, order, step:-1, at:'start', from:null, hours:0, seen:{}, notes:[], dossier:{ transporte:null, bebida:null, mania:null }, visited:['start'], spotPlan:{}, log:[] };
+}
+const cityOf = id => id === 'start' ? START : CITIES[id];
+const onRoute = () => G.at === 'start' || G.route[G.step] === G.at;
+const isFinal = () => G.step === ROUTE_LEN - 1 && G.at === G.route[G.step];
+const nextId = () => G.route[G.step + 1];
+const placeKey = () => `${G.at}@${G.step}@${onRoute() ? 'r' : 'x'}`;
+
+function clockText(h){
+  const t = T0 + h, d = Math.floor(t / 24), hh = t % 24;
+  return `${DAYS[d] || 'DOM'} ${String(hh).padStart(2,'0')}H`;
+}
+function spend(h){ G.hours += h; renderHud(); if (G.hours >= BUDGET){ setTimeout(() => finish('time'), 500); return false; } return true; }
+
+/* ------------------------------------------------------------------ áudio */
+const audio = $('#track'); let muted = false;
+$('#mute').addEventListener('click', () => { muted = !muted; audio.muted = muted; $('#mute').textContent = muted ? 'SOM OFF' : 'SOM ON'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); else if (!$('#intro').classList.contains('on')) audio.play().catch(() => {}); });
+
+/* ------------------------------------------------------------------ render */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function renderHud(){
+  const left = Math.max(0, BUDGET - G.hours);
+  $('#clock').innerHTML = `${clockText(G.hours)}<small>${left}H ATÉ O LANÇAMENTO PASTEURIZADO</small>`;
+  $('#timebar i').style.width = (left / BUDGET * 100) + '%';
+  $('#stamps').innerHTML = G.visited.map(id => `<span class="stamp ${id === G.at ? 'now' : ''}">${cityOf(id).n.toUpperCase()}</span>`).join('');
+}
+function planSpots(){
+  // define o que cada testemunha diz nesta visita (fixo por cidade)
+  const pk = placeKey(); if (G.spotPlan[pk]) return G.spotPlan[pk];
+  let plan;
+  if (!onRoute()) plan = SPOTS.map((_, i) => ({ kind:'cold', text: COLD[i] }));
+  else if (isFinal()){
+    const tk = G.order[G.step]; const tv = G.culprit[tk];
+    plan = shuffle([{ kind:'here', text: HERE[0] }, { kind:'here', text: HERE[1] }, { kind:'trait', key:tk, val:tv, text: HERE[2] + ' ' + CLUE_TRAIT[tv] }]);
+  } else {
+    const nx = CITIES[nextId()], cl = shuffle(nx.c);
+    const idx = G.at === 'start' ? 0 : G.step + 1;
+    const tk = G.order[idx]; const tv = G.culprit[tk];
+    plan = shuffle([{ kind:'dest', text: cl[0] }, { kind:'dest', text: cl[1] }, { kind:'trait', key:tk, val:tv, text: CLUE_TRAIT[tv] }]);
+  }
+  G.spotPlan[pk] = plan; return plan;
+}
+function renderCity(){
+  const c = cityOf(G.at);
+  $('#cPlace').textContent = c.p;
+  $('#cName').textContent = c.n;
+  $('#cText').textContent = c.t;
+  planSpots();
+  $('#spots').innerHTML = SPOTS.map((s, i) => {
+    const key = placeKey() + i, seen = G.seen[key];
+    return `<button class="spot ${seen ? 'seen' : ''}" data-i="${i}"><span class="l">${s.l}</span><span class="c">${seen ? 'OUVIDO' : '+3H'}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.spot').forEach(b => b.addEventListener('click', () => investigate(+b.dataset.i)));
+  const fin = isFinal() && Object.keys(G.seen).some(k => k.startsWith(placeKey()));
+  $('#catchBtn').style.display = fin ? 'block' : 'none';
+  $('#travelBtn').disabled = isFinal() && fin;
+  $('#noteList').innerHTML = G.notes.length ? G.notes.slice().reverse().map(n => `<li><b>${n.where}</b>${n.text}</li>`).join('') : '<li>Nada anotado ainda. Comece pelas testemunhas.</li>';
+  renderHud();
+}
+
+/* ------------------------------------------------------------------ ações */
+function openSheet(html){ $('#panel').innerHTML = html; $('#sheet').classList.add('on'); const x = $('#panel .close'); if (x) x.onclick = closeSheet; }
+function closeSheet(){ $('#sheet').classList.remove('on'); }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function investigate(i){
+  const key = placeKey() + i, spot = SPOTS[i], plan = planSpots()[i];
+  const first = !G.seen[key];
+  if (first){
+    if (!spend(H_INV)) return;
+    G.seen[key] = true;
+    if (plan.kind !== 'cold') G.notes.push({ where: cityOf(G.at).n.toUpperCase() + ' · ' + spot.l.toUpperCase(), text: plan.text });
+  }
+  let note = '';
+  if (plan.kind === 'trait') note = 'Isso diz algo sobre <b>quem</b> carrega a maleta. Marca no dossiê.';
+  if (plan.kind === 'dest') note = 'Isso aponta <b>para onde</b> a maleta foi.';
+  if (plan.kind === 'here') note = 'A maleta tá nesta cidade. Confere o dossiê e chama a tropa.';
+  if (plan.kind === 'cold') note = 'Rastro frio. Melhor voltar pra cidade anterior.';
+  openSheet(`<button class="close">FECHAR</button>
+    <div class="tag">${cityOf(G.at).n} · ${spot.l}</div>
+    <div class="witness"><div class="who">${spot.w} diz:</div><p class="say">“${plan.text}”</p><p class="note">${note}</p></div>
+    <button class="btn" id="okW">Anotado</button>`);
+  $('#okW').onclick = () => { closeSheet(); renderCity(); };
+  try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
+}
+
+function openTravel(){
+  let opts;
+  if (!onRoute()) opts = [{ id:G.from, back:true }];
+  else {
+    const others = shuffle(Object.keys(CITIES).filter(k => k !== nextId() && k !== G.at && !G.route.slice(0, G.step + 1).includes(k))).slice(0, 3);
+    opts = shuffle([nextId(), ...others]).map(id => ({ id }));
+  }
+  openSheet(`<button class="close">FECHAR</button>
+    <div class="tag">partindo de ${cityOf(G.at).n}</div>
+    <h4 class="marker">Pra onde?</h4>
+    <div class="tickets">${opts.map(o => {
+      const c = cityOf(o.id);
+      return `<button class="ticket ${o.back ? 'back' : ''}" data-id="${o.id}"><span><span class="t">${o.back ? 'Voltar: ' : ''}${c.n}</span><span class="s" style="display:block">${c.p.toUpperCase()}</span></span><span class="h">${H_TRAVEL}H</span></button>`;
+    }).join('')}</div>`);
+  document.querySelectorAll('.ticket').forEach(t => t.addEventListener('click', () => travel(t.dataset.id)));
+}
+function travel(id){
+  closeSheet();
+  const fromName = cityOf(G.at).n;
+  if (!spend(H_TRAVEL)) return;
+  const back = !onRoute();
+  if (back){ G.at = id; }
+  else if (id === nextId()){ G.from = G.at; G.step++; G.at = id; }
+  else { G.log.push({ node: G.step + 1, id }); G.from = G.at; G.at = id; }
+  if (!G.visited.includes(id) || back) G.visited.push(id);
+  if (G.visited.length > 9) G.visited = G.visited.slice(-9);
+  $('#fxFrom').textContent = fromName.toUpperCase() + ' →';
+  $('#fxTo').textContent = cityOf(G.at).n;
+  const fx = $('#travelFx'); fx.classList.add('on');
+  const ln = fx.querySelector('.line i'); ln.style.animation = 'none'; void ln.offsetWidth; ln.style.animation = '';
+  setTimeout(() => { fx.classList.remove('on'); renderCity(); $('#city').scrollTop = 0; }, 1300);
+}
+
+/* dossiê */
+function matches(){ return SUSPECTS.filter(s => Object.keys(G.dossier).every(k => !G.dossier[k] || s[k] === G.dossier[k])); }
+function openDossier(){
+  const m = matches();
+  openSheet(`<button class="close">FECHAR</button>
+    <div class="tag">enlatados records · capangas</div>
+    <h4 class="marker">Dossiê</h4>
+    ${Object.entries(TRAITS).map(([k, t]) => `<div class="trait"><div class="tag">${t.label}</div><div class="chips">
+      ${Object.entries(t.v).map(([v, lab]) => `<button class="chip ${G.dossier[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}">${lab}</button>`).join('')}
+    </div></div>`).join('')}
+    <div class="suspects">${SUSPECTS.map(s => `<div class="sus ${m.includes(s) ? '' : 'out'}"><div><div class="n">${s.n}</div>
+      <div class="d">${TRAITS.transporte.v[s.transporte]} · ${TRAITS.bebida.v[s.bebida]} · ${TRAITS.mania.v[s.mania]}</div></div>
+      ${m.length === 1 && m[0] === s ? '<span class="ok">É ESSA PESSOA</span>' : ''}</div>`).join('')}</div>
+    <p id="dosMsg">${m.length === 1 ? 'Sobrou um nome. Quando alcançar a maleta, a tropa sabe quem cercar.' : m.length === 0 ? 'Ninguém bate com essas marcas. Revê o caderno de pistas.' : `Ainda são ${m.length} possíveis. Marque o que as testemunhas contaram.`}</p>
+    <button class="btn" id="okD">Fechar o dossiê</button>`);
+  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    const k = c.dataset.k, v = c.dataset.v; G.dossier[k] = G.dossier[k] === v ? null : v; openDossier();
+  }));
+  $('#okD').onclick = closeSheet;
+}
+$('#dosBtn').addEventListener('click', openDossier);
+$('#travelBtn').addEventListener('click', openTravel);
+$('#catchBtn').addEventListener('click', () => {
+  const m = matches();
+  if (m.length !== 1){
+    openSheet(`<button class="close">FECHAR</button><div class="tag">a tropa pergunta</div><h4 class="marker">Quem a gente cerca?</h4>
+      <p class="say" style="font-size:18px;line-height:1.4;margin:12px 0 18px">Sem saber quem é, a tropa não age. Abra o dossiê e deixe só um nome.</p>
+      <button class="btn" id="goD">Abrir o dossiê</button>`);
+    $('#goD').onclick = openDossier; return;
+  }
+  finish(m[0] === G.culprit ? 'win' : 'wrong', m[0]);
+});
+
+/* ------------------------------------------------------------------ fim */
+const SOURCES = [
+  ['Kool Herc e 1520 Sedgwick Avenue (HISTORY)', 'https://www.history.com/this-day-in-history/august-11/hip-hop-is-born-at-a-birthday-party-in-the-bronx'],
+  ['Kool Herc, de Kingston ao Bronx (Paste)', 'https://www.pastemagazine.com/music/dj-kool-herc/dj-kool-herc-the-back-to-school-party-that-started'],
+  ['Fundação dos Panteras Negras (BlackPast)', 'https://blackpast.org/aah/black-panther-party'],
+  ['Café da manhã dos Panteras (STAND)', 'https://stand.org/blog/children-cant-learn-on-an-empty-stomach/'],
+  ['Levante zapatista de 1994 (Brasil de Fato)', 'https://www.brasildefato.com.br/2019/01/01/levante-zapatista-por-terra-e-liberdade-no-mexico-comemora-25-anos/'],
+  ['Soweto, 16 de junho de 1976 (Google Arts & Culture)', 'https://artsandculture.google.com/story/rgXRWni4ZpOiLA?hl=pt'],
+  ['Frantz Fanon (marxists.org)', 'https://www.marxists.org/portugues/fanon/index.htm'],
+  ['Zumbi e a Lei 14.759/2023 (Gazeta do Povo)', 'https://www.gazetadopovo.com.br/brasil/20-de-novembro-e-feriado-entenda-a-historia-da-consciencia-negra/'],
+  ['Nêgo Bispo e o Saco-Curtume (Brasil de Fato)', 'https://www.brasildefato.com.br/2019/11/13/nego-bispo-pensador-quilombola-piauiense-lanca-livro-na-ufrn/'],
+  ['Racionais e o Capão Redondo (Estratégia Vestibulares)', 'https://vestibulares.estrategia.com/portal/materias/redacao/citacoes-racionais-mcs-para-usar-na-redacao/'],
+  ['Sobrevivendo no inferno na Unicamp (Politize)', 'https://www.politize.com.br/sobrevivendo-no-inferno/'],
+  ['Carolina Maria de Jesus (Sesc SP)', 'https://portal.sescsp.org.br/online/artigo/compartilhar/8626_CAROLINA+MARIA+DE+JESUS'],
+  ['A Maré (Redes da Maré)', 'https://redesdamare.org.br/media/downloads/arquivos/2015_RELATORIO-ANUAL-.pdf'],
+];
+/* ------------------------------------------------------------------ mapa do caso (homenagem a H. N. Fisk, 1944) */
+const FISK = [['#c9463a','#edb9aa'],['#e0904a','#f3d0a6'],['#93ab68','#d5ddb7'],['#4f938f','#b9d4ce'],['#d97c88','#f1c3c3'],['#968c78','#d8d0bc']];
+const TINK = '#2b241b', TPAPER = '#ece2c8', TPAPER2 = '#f6efdc';
+let lastTrail = null;
+function trailRng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function trailEsc(t){ return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function trailLines(name, max){
+  const n = name.toUpperCase(); if (n.length <= max || !n.includes(' ')) return [n];
+  const mid = n.length / 2; let best = -1;
+  for (let i = 0; i < n.length; i++) if (n[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return [n.slice(0, best), n.slice(best + 1)];
+}
+function drawTrail(kind){
+  if (kind) lastTrail = kind; kind = lastTrail; if (!kind) return;
+  const box = $('#trailSvg'), W = Math.max(280, box.clientWidth || 320), r = trailRng(G.route.join('').length * 977 + G.hours);
+  const nodes = [{ n:START.n, p:'Rio de Janeiro' }].concat(G.route.map(id => ({ n:CITIES[id].n, p:CITIES[id].p }))).concat([{ n:HOME.n, p:'Zona Norte · Rio' }]);
+  const reached = kind === 'win' ? nodes.length - 1 : G.step + 1;
+  const gap = 104, top = 54, H = top + (nodes.length - 1) * gap + 48;
+  const P = nodes.map((_, i) => ({ x: W / 2 + (i % 2 ? 1 : -1) * W * .08, y: top + i * gap, s: i % 2 ? 1 : -1 }));
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Mapa do rastro do caso"><defs>` +
+    FISK.map((c, i) => `<pattern id="th${i}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${c[1]}"/><rect width="2.4" height="6" fill="${c[0]}"/></pattern>`).join('') + `</defs>`;
+  s += `<rect width="${W}" height="${H}" fill="${TPAPER}"/>`;
+  s += `<g transform="rotate(-9 ${W / 2} ${H / 2})" stroke="${TINK}" stroke-opacity=".15" stroke-width=".7">`;
+  for (let i = -H; i < H * 2; i += 48) s += `<line x1="${i}" y1="${-H}" x2="${i}" y2="${H * 2}"/><line x1="${-H}" y1="${i}" x2="${H * 2}" y2="${i}"/>`;
+  s += `</g>`;
+  for (let i = 0; i < 26; i++){ // meandros antigos de fundo
+    const cx = r() * W, cy = r() * H, rx = 12 + r() * 34, ry = 8 + r() * 24, a0 = r() * 6.28, sw = 3.4 + r() * 2, c = Math.floor(r() * 6), h = r() < .45;
+    const x1 = cx + Math.cos(a0) * rx, y1 = cy + Math.sin(a0) * ry, x2 = cx + Math.cos(a0 + sw) * rx, y2 = cy + Math.sin(a0 + sw) * ry;
+    s += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 1 ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${h ? `url(#th${c})` : FISK[c][0]}" stroke-width="${(4 + r() * 8).toFixed(1)}" opacity=".2"/>`;
+  }
+  // viagens erradas: meandros abandonados, cada um num ângulo, com o nome dentro da curva
+  const per = {}, ANG = [0, 50, -50, 80], tl = [];
+  (G.log || []).forEach(ev => {
+    const k = Math.min(ev.node, nodes.length - 1), c = per[k] = (per[k] || 0) + 1, p = P[k], dir = -p.s, col = k % 6;
+    const L = W * .3, ry = 23, ax = p.x + dir * L, th = (ANG[(c - 1) % 4] * dir) * Math.PI / 180;
+    const d = `M${p.x},${p.y - 9} C${p.x + dir * 34},${p.y - ry - 16} ${ax - dir * 6},${p.y - ry} ${ax},${p.y} C${ax - dir * 6},${p.y + ry} ${p.x + dir * 34},${p.y + ry + 16} ${p.x},${p.y + 9}`;
+    const deg = (th * 180 / Math.PI).toFixed(1);
+    s += `<g transform="rotate(${deg} ${p.x} ${p.y})"><path d="${d}" fill="none" stroke="${TINK}" stroke-opacity=".55" stroke-width="12"/><path d="${d}" fill="none" stroke="url(#th${col})" stroke-width="10"/></g>`;
+    const mx = p.x + Math.cos(th) * dir * L * .6, my = p.y + Math.sin(th) * dir * L * .6;
+    tl.push(`<text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle" font-family="'Old Standard TT',Georgia,serif" font-style="italic" font-size="11" fill="${TINK}" stroke="${TPAPER}" stroke-width="3" paint-order="stroke">${trailEsc(CITIES[ev.id].n)}</text>`);
+  });
+  // o curso seguido
+  for (let i = 0; i < nodes.length - 1; i++){
+    const a = P[i], b = P[i + 1], d = `M${a.x},${a.y} C${a.x},${a.y + 56} ${b.x},${b.y - 56} ${b.x},${b.y}`, col = FISK[i % 6][0];
+    if (i + 1 <= reached) s += `<path d="${d}" fill="none" stroke="${TINK}" stroke-width="20"/><path d="${d}" fill="none" stroke="${col}" stroke-width="16.5"/><path d="${d}" fill="none" stroke="${TINK}" stroke-opacity=".35" stroke-width=".8"/>`;
+    else s += `<path d="${d}" fill="none" stroke="${TINK}" stroke-opacity=".7" stroke-width="18" stroke-dasharray="5 5"/><path d="${d}" fill="none" stroke="${TPAPER}" stroke-width="15"/>`;
+  }
+  s += tl.join(''); // nomes dos rastros frios por cima do curso
+  // estações e nomes
+  nodes.forEach((nd, i) => {
+    const p = P[i], on = i <= reached, op = on ? 1 : .45, an = p.s > 0 ? 'start' : 'end', lx = p.x + p.s * 22, ln = trailLines(nd.n, 12);
+    s += `<g opacity="${op}"><circle cx="${p.x}" cy="${p.y}" r="12" fill="${TPAPER2}" stroke="${TINK}" stroke-width="1.6"/>
+      <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-family="'Space Mono',monospace" font-weight="700" font-size="11" fill="${TINK}">${i === nodes.length - 1 ? '★' : i}</text>`;
+    ln.forEach((t, j) => s += `<text x="${lx}" y="${p.y - 2 + (j - (ln.length - 1)) * 18}" text-anchor="${an}" font-family="Anton,Impact,sans-serif" font-size="18" fill="${TINK}" stroke="${TPAPER}" stroke-width="4" paint-order="stroke">${trailEsc(t)}</text>`);
+    const pl = nd.p.length > 24 && nd.p.includes(' · ') ? nd.p.split(' · ') : [nd.p];
+    pl.forEach((t, j) => s += `<text x="${lx}" y="${p.y + 13 + j * 11}" text-anchor="${an}" font-family="'Space Mono',monospace" font-size="8.5" letter-spacing=".04em" fill="#6f634f" stroke="${TPAPER}" stroke-width="3" paint-order="stroke">${trailEsc(t.toUpperCase())}</text>`);
+    s += `</g>`;
+  });
+  s += `<text x="12" y="22" font-family="'Space Mono',monospace" font-size="9" letter-spacing=".08em" fill="${TINK}">CURSOS DO RASTRO · ${trailEsc(clockText(Math.min(G.hours, BUDGET)))}</text>`;
+  s += `<text x="${W - 12}" y="22" text-anchor="end" font-family="Anton,Impact,sans-serif" font-size="13" letter-spacing=".04em" fill="${TINK}">PRANCHA DO CASO</text></svg>`;
+  box.innerHTML = s;
+}
+window.addEventListener('resize', () => { if ($('#end').classList.contains('on')) drawTrail(); });
+function finish(kind, accused){
+  closeSheet();
+  const used = Math.min(G.hours, BUDGET);
+  const C = G.culprit.n;
+  let tag, title, text;
+  if (kind === 'win'){
+    tag = 'caso fechado · ' + clockText(used);
+    title = 'A master <span>voltou</span>';
+    text = `A tropa cercou ${G.culprit.a} <b>${C}</b> com a maleta ${cityOf(G.at).em}. O HD voltou pra <i>Maré</i>, 16 favelas entre a Avenida Brasil e a Baía de Guanabara, e o EP sai do jeito que foi feito: inteiro, com toda a política.`;
+  } else if (kind === 'wrong'){
+    tag = 'a tropa errou o alvo';
+    title = 'Pessoa <span>errada</span>';
+    text = `A tropa cercou ${accused.a} ${accused.n}, mas a maleta tava com ${G.culprit.a} <b>${C}</b>, que sumiu pela porta dos fundos. Confere o caderno de pistas na próxima: as testemunhas falaram, só faltou ligar os pontos.`;
+  } else {
+    tag = 'domingo, 8h';
+    title = 'Saiu <span>pasteurizado</span>';
+    text = `O tempo acabou. A Enlatados Records lançou o EP cortado em 15 segundos, sem uma linha de política. Quem tava com a maleta era ${G.culprit.a} <b>${C}</b>. A versão original continua na quebrada, esperando você tentar de novo.`;
+  }
+  $('#endTag').textContent = tag; $('#endTitle').innerHTML = title; $('#endText').innerHTML = text;
+  $('#endFacts').innerHTML = `HORAS USADAS: <b>${used}/${BUDGET}</b> · CIDADES DA ROTA: <b>${G.step + 1}/${ROUTE_LEN}</b> · PISTAS OUVIDAS: <b>${Object.keys(G.seen).length}</b>`;
+  const seenRoute = G.route.slice(0, Math.max(G.step + 1, 0));
+  $('#routeList').innerHTML = [`<li><b>Manguinhos · Rio</b>${START.t}</li>`]
+    .concat(G.route.map((id, i) => i <= G.step ? `<li><b>${CITIES[id].n} · ${CITIES[id].p}</b>${CITIES[id].t}</li>` : `<li style="opacity:.5"><b>${CITIES[id].n} · ${CITIES[id].p}</b>Faltou chegar aqui. ${CITIES[id].t}</li>`)).join('');
+  $('#srcList').innerHTML = SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('');
+  show('end'); $('#end').scrollTop = 0;
+  requestAnimationFrame(() => drawTrail(kind));
+  try { navigator.vibrate && navigator.vibrate(kind === 'win' ? [40,60,40,60,120] : 60); } catch(e){}
+}
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
+$('#copyBtn').addEventListener('click', async () => {
+  const txt = `CADÊ A MASTER? · ${$('#endTitle').textContent.toUpperCase()}\n${$('#endText').textContent}\n\nRASTRO:\n` +
+    G.route.map(id => `- ${CITIES[id].n} (${CITIES[id].p}): ${CITIES[id].t}`).join('\n') + '\n\n(UNDERGROUND TIPO MAGMA · FLVXL · @aintifada)';
+  try { await navigator.clipboard.writeText(txt); toast('Relatório copiado'); } catch(e){ toast('Não deu pra copiar aqui'); }
+});
+$('#againBtn').addEventListener('click', () => { newCase(); renderCity(); show('city'); $('#city').scrollTop = 0; });
+
+/* ------------------------------------------------------------------ início */
+$('#startBtn').addEventListener('click', () => { audio.play().catch(() => {}); newCase(); renderCity(); show('city'); });
+newCase();
+})();
+</script>
+<script src="../contador.js" defer></script>
+</body>
+</html>

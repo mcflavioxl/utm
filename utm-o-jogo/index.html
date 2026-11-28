@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0b0b">
+<title>UTM: O Jogo · UNDERGROUND TIPO MAGMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{ --paper:#0b0b0b; --ink:#efe9dc; --dim:#8d877b; --magma:#ff4d12; --magma2:#ffb02e; --leaf:#8fd18a;
+  --px:'Press Start 2P', ui-monospace, monospace; --mono:'Space Mono', ui-monospace, monospace; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--mono);-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.px{font-family:var(--px);text-transform:uppercase;line-height:1.35}
+
+#hud{position:fixed;left:0;right:0;top:0;z-index:10;display:none;padding:max(8px,env(safe-area-inset-top)) 10px 8px;
+  background:linear-gradient(#0b0b0b 70%,transparent);pointer-events:none}
+#hud.on{display:block}
+#hud .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tropa{font-family:var(--px);font-size:11px;display:flex;gap:6px;align-items:center}
+#tropa canvas{width:28px;height:44px;image-rendering:pixelated;opacity:.25}
+#tropa canvas.on{opacity:1}
+#goal{font-family:var(--px);font-size:10.5px;line-height:1.6;color:var(--magma2);margin-top:6px}
+#center{pointer-events:auto;font-family:var(--px);font-size:9.5px;padding:7px;outline:2px solid var(--magma2);color:var(--magma2)}
+#mute{pointer-events:auto;font-family:var(--px);font-size:9.5px;padding:7px;outline:2px solid var(--dim)}
+#toast{position:fixed;left:50%;top:28%;transform:translateX(-50%);z-index:12;font-family:var(--px);font-size:21px;color:var(--ink);
+  text-shadow:3px 3px 0 #0b0b0b;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+
+/* diálogo */
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;padding:0 8px max(10px,env(safe-area-inset-bottom))}
+#dlg.on{display:block}
+#dlg .box{max-width:520px;margin:0 auto;background:#0b0b0b;border:4px solid var(--ink);box-shadow:0 0 0 4px #0b0b0b, 6px 6px 0 4px var(--magma);
+  display:flex;gap:10px;padding:12px;min-height:178px}
+#portrait{flex:0 0 96px;height:140px;display:flex;align-items:flex-end;justify-content:center;background:#1a1816;border:2px solid #3a3632}
+#portrait img, #portrait canvas{max-width:92px;max-height:136px;image-rendering:pixelated}
+#dlg .txt{flex:1;display:flex;flex-direction:column}
+#who{font-family:var(--px);color:var(--magma);margin-bottom:10px}
+#who .nm{display:block;font-size:14px;line-height:1.35}
+#who .rl{display:block;font-family:var(--mono);font-size:13px;line-height:1.3;color:var(--dim);text-transform:none;margin-top:4px}
+#say{font-family:var(--mono);font-size:17px;line-height:1.45;flex:1}
+#say b{color:var(--magma2)}
+#choices{display:grid;gap:6px;margin-top:8px}
+#choices button{font-family:var(--px);font-size:11px;line-height:1.5;text-align:left;padding:11px 9px;outline:2px solid var(--ink);outline-offset:-2px}
+#choices button:active{background:var(--magma);color:#0b0b0b}
+#next{font-family:var(--px);font-size:10.5px;color:var(--dim);text-align:right;margin-top:6px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.src{display:block;font-size:12.5px;color:var(--dim);margin-top:6px;line-height:1.4}
+
+/* telas */
+.screen{position:fixed;inset:0;z-index:30;background:#0b0b0b;opacity:0;pointer-events:none;transition:opacity .35s;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen.on{opacity:1;pointer-events:auto}
+.wrap{max-width:480px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+.tag{font-family:var(--px);font-size:9.5px;letter-spacing:.06em;color:var(--dim);line-height:1.6}
+.btn{display:block;width:100%;font-family:var(--px);font-size:14px;text-transform:uppercase;text-align:center;padding:16px 12px;background:var(--magma);color:#0b0b0b;
+  box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);outline:3px solid var(--ink);outline-offset:-3px;box-shadow:none;font-size:12px}
+.btn[disabled]{opacity:.4}
+#intro h1{font-family:var(--px);font-size:clamp(28px,9vw,44px);line-height:1.2;margin-top:18px}
+#intro h1 span{color:var(--magma)}
+#intro .me{display:block;height:200px;margin:18px auto 8px;animation:bob .55s steps(2) infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+#intro p{font-size:17px;line-height:1.5;margin:10px 0}
+#intro .how{font-size:14.5px;color:var(--dim);margin-bottom:18px}
+#intro .how b{color:var(--ink)}
+
+/* batalha */
+#battle .wrap{display:flex;flex-direction:column;min-height:100%}
+.foe{display:flex;gap:12px;align-items:flex-end;margin-top:6px}
+.foe canvas{width:108px;height:180px;image-rendering:pixelated}
+.bar{height:14px;background:#2a2826;border:2px solid var(--ink);margin-top:6px}
+.bar i{display:block;height:100%;background:var(--magma);transition:width .4s}
+.bar.g i{background:var(--leaf)}
+.barl{font-family:var(--px);font-size:9.5px;margin-top:10px;display:flex;justify-content:space-between}
+#blog{font-size:16.5px;line-height:1.45;min-height:88px;margin:14px 0;padding:10px;border:3px solid var(--ink);background:#141312}
+#blog b{color:var(--magma2)}
+#blog em{font-style:normal;color:var(--ink);font-weight:700}
+.party{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.party div{text-align:center;font-family:var(--px);font-size:10px;color:var(--dim)}
+.party canvas{width:44px;height:68px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{font-family:var(--px);font-size:10px;line-height:1.5;padding:11px 7px;outline:2px solid var(--ink);outline-offset:-2px;text-align:left}
+.acts button small{display:block;font-family:var(--mono);font-size:12.5px;text-transform:none;color:var(--dim);margin-top:4px;line-height:1.3}
+.acts button:active{background:var(--magma);color:#0b0b0b}
+.acts button[disabled]{opacity:.35}
+/* fim */
+#end h2{font-family:var(--px);font-size:clamp(22px,7vw,34px);line-height:1.3;margin-top:16px}
+#end h2 span{color:var(--magma)}
+#end p{font-size:17px;line-height:1.5;margin-top:12px}
+#end .stack{display:grid;gap:12px;margin-top:20px}
+#end .refs{margin-top:26px;border-top:2px dashed var(--dim);padding-top:14px}
+#end .refs ol{list-style:none;display:grid;gap:6px;margin-top:8px}
+#end .refs li{font-size:13px;line-height:1.5;color:var(--dim)}
+#end .refs a{color:var(--magma2);word-break:break-all}
+#end .ep{margin-top:26px;border-top:2px dashed var(--dim);padding-top:14px}
+#end .ep a.ig{display:inline-block;font-family:var(--px);font-size:18px;color:var(--magma);text-decoration:none;margin-top:12px}
+#end .credits{font-size:11.5px;line-height:1.7;color:var(--dim);margin-top:16px}
+#say.nar{font-style:italic;color:#d8d2c4}
+#portrait.fig{background:#e9e2d0;border-color:#ff4d12}
+#phase h1{font-family:var(--px);font-size:clamp(24px,8vw,38px);line-height:1.25;margin-top:16px}
+#phase h1 span{color:var(--magma)}
+#phase p{font-size:17px;line-height:1.5;margin:10px 0}
+#phase p b{color:var(--magma2)}
+#phase .lbl{font-family:var(--px);font-size:10.5px;color:var(--magma2);margin:18px 0 10px;line-height:1.6}
+.phl{list-style:none;display:grid;gap:10px;margin-bottom:22px}
+.phl li{display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.4;padding:8px;border:2px solid #3a3632;background:#141312}
+.phl li canvas{width:30px;height:50px;image-rendering:pixelated;flex:0 0 auto}
+.phl li b{font-family:var(--px);font-size:11.5px;color:var(--ink)}
+#sharebox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#sharebox.on{opacity:1;pointer-events:auto}
+#sharebox img{max-height:66vh;max-width:100%;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#sharebox p{font-size:14px;line-height:1.5;text-align:center;max-width:34ch}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="row"><div id="tropa"><span>TROPA</span></div><div style="display:flex;gap:8px"><button id="center" style="display:none">◉ EU</button><button id="mute">SOM ON</button></div></div>
+  <div id="goal"></div>
+</div>
+<div id="toast"></div>
+
+<div id="dlg"><div class="box"><div id="portrait"></div><div class="txt"><div id="who"></div><div id="say"></div><div id="choices"></div><div id="next">▼ TOCA</div></div></div></div>
+
+<section id="intro" class="screen on">
+  <div class="wrap">
+    <div class="tag">UNDERGROUND TIPO MAGMA · FLVXL</div>
+    <h1>UTM<br><span>O JOGO</span></h1>
+    <img class="me" src="eu.png" alt="FLVXL desenhado à mão">
+    <p>A Enlatados Records quer engolir a cultura da quebrada: o CPV no Morro do Timbau, a rádio comunitária da Baixada e a memória da Pequena África.</p>
+    <p>Quem segura a onda são os ativistas: Dona Zilda e a Escola Quilombista Dandara de Palmares, a memória de Nêgo Bispo e uma tropa de militantes de base.</p>
+    <p>São <b>3 fases</b>. Cada uma tem 5 missões, e o jogo sorteia 3 a cada partida. Monta a tropa, chama a assembleia e encara a Enlatados numa roda de argumento.</p>
+    <p class="how"><b>Toque no mapa</b> para andar. <b>Toque nas pessoas</b> para conversar. Os <b>lambes</b> nos muros apresentam as referências reais, sempre com fonte.</p>
+    <button class="btn" id="startBtn">Começar</button>
+    <button class="btn ghost" id="contBtn" style="display:none;margin-top:12px">Continuar</button>
+    <p class="tag" style="text-align:center;margin-top:12px">TRILHA: UNDERGROUND TIPO MAGMA · LIGA O SOM</p>
+  </div>
+</section>
+
+<section id="phase" class="screen">
+  <div class="wrap">
+    <div class="tag" id="phTag">FASE 1 DE 3</div>
+    <h1 id="phTitle"></h1>
+    <div id="phStory"></div>
+    <div class="lbl" id="phMestL">MESTRES DESTA FASE (SEMPRE PRESENTES):</div>
+    <ul id="phMest" class="phl"></ul>
+    <div class="lbl">O SORTEIO DESTA PARTIDA CHAMOU:</div>
+    <ul id="phList" class="phl"></ul>
+    <button class="btn" id="phGo">Bora</button>
+  </div>
+</section>
+<section id="battle" class="screen">
+  <div class="wrap">
+    <div class="tag" id="battleTag">RODA DE ARGUMENTO</div>
+    <div class="foe"><canvas id="foeCv" width="12" height="20"></canvas>
+      <div style="flex:1"><div class="px" style="font-size:15px;line-height:1.3" id="foeName">O PASTEURIZADOR</div><div class="tag">ENLATADOS RECORDS (FICÇÃO)</div>
+        <div class="barl"><span>CONVENCIMENTO DELE</span><span id="foeHp">100</span></div><div class="bar"><i id="foeBar" style="width:100%"></i></div></div></div>
+    <div class="barl"><span>MORAL DA TROPA</span><span id="moralTx">70</span></div><div class="bar g"><i id="moralBar" style="width:100%"></i></div>
+    <div id="blog"></div>
+    <div class="party" id="party"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <div class="wrap">
+    <div class="tag">FIM DE JOGO</div>
+    <h2>A QUEBRADA<br><span>ZEROU</span></h2>
+    <img src="eu.png" alt="" style="display:block;height:170px;margin:16px auto 0">
+    <p>O CPV segue sendo da Maré, a Escola Dandara segue de pé, a rádio voltou pra Baixada e a Pequena África segue sendo memória viva, não cenário de clipe. A Enlatados saiu sem contrato.</p>
+    <p><b>A luta coletiva salva.</b> Escolha bem as suas táticas.</p>
+    <div class="stack"><button class="btn" id="shareBtn">Card pros stories</button><button class="btn ghost" id="againBtn">Jogar de novo</button></div>
+    <div class="refs"><div class="tag">FONTES DOS FATOS DO JOGO</div><ol>
+      <li><a href="https://landlessvoices.qmul.ac.uk/vieira/archive-132ad1.html" target="_blank" rel="noopener">MST: “Ocupar, resistir, produzir”, lema do 2º Congresso Nacional, 1990</a></li>
+      <li><a href="https://rima.ufrrj.br/jspui/bitstream/20.500.14407/24717/1/PVNC_0243.pdf" target="_blank" rel="noopener">PVNC: Carta de Princípios e histórico, 1993 (acervo UFRRJ)</a></li>
+      <li><a href="https://es.wikisource.org/wiki/Discurso_del_Subcomandante_Marcos_%22Mandar_obedeciendo%22" target="_blank" rel="noopener">EZLN / Subcomandante Marcos, “Mandar obedeciendo”, 1994</a></li>
+      <li><a href="https://www.redalyc.org/pdf/325/32513706.pdf" target="_blank" rel="noopener">Caracoles e Juntas de Buen Gobierno, 2003 (El Cotidiano)</a></li>
+      <li><a href="https://seer.ufu.br/index.php/revistaestadodaarte/article/download/74255/43635/389252" target="_blank" rel="noopener">LUCENA, Carol. Início, meio e início de 2013: CPX quilombista. Revista Estado da Arte (UFU), v. 5, n. 2, p. 125–140, 2024 (Escola Quilombista Dandara de Palmares e Dona Zilda Chaves)</a></li>
+      <li><a href="https://periodicos.uff.br/enfil/article/download/51656/30698" target="_blank" rel="noopener">LUCENA, Caroline. Ocupa Alemão: Favela/Quilombo (Revista Enfil, UFF)</a></li>
+      <li>SANTOS, Antônio Bispo dos (Nêgo Bispo). A terra dá, a terra quer. São Paulo: Ubu Editora/PISEAGRAMA, 2023.</li>
+      <li><a href="https://sites.duke.edu/project_duke_baixada_project/files/2018/04/Marielle-Franco-article.pdf" target="_blank" rel="noopener">CPV-Ceasm: criação em 1998, pesquisa de menos de 1% na universidade e 1.600 aprovados, entre eles Marielle Franco (Projeto Duke-Baixada, 2018)</a></li>
+      <li><a href="https://www.redalyc.org/journal/5522/552266675006/552266675006.pdf" target="_blank" rel="noopener">SILVA, Humberto Salustriano da. Jovens estudantes do pré-vestibular comunitário do CEASM (Redalyc)</a></li>
+      <li><a href="https://revistas.pucsp.br/index.php/ls/article/download/62439/42551/198339" target="_blank" rel="noopener">JESUS, Carolina Maria de. Quarto de despejo, 1960 (resenha em Literatura e Sociedade, PUC-SP)</a></li>
+      <li><a href="https://www.jb.com.br/pais/noticias/2018/05/23/unicamp-coloca-album-dos-racionais-na-lista-de-obras-obrigatorias/" target="_blank" rel="noopener">Unicamp: lista de obras do vestibular 2020 com Sobrevivendo no inferno e Quarto de despejo (Jornal do Brasil, 2018)</a></li>
+      <li>Universal Zulu Nation (Bronx, 1973): conhecimento como quinto elemento. Boogie Down Productions, Edutainment, 1990.</li>
+      <li><a href="https://periodicos.sbu.unicamp.br/ojs/index.php/histedbr/article/download/8639928/7491/10486" target="_blank" rel="noopener">As 40 horas de Angicos, 1963 (Revista HISTEDBR, Unicamp)</a></li>
+      <li>FREIRE, Paulo. Pedagogia do oprimido. Escrito no Chile, 1968.</li>
+      <li><a href="https://www.ea.fflch.usp.br/sites/ea.fflch.usp.br/files/inline-files/L%C3%A9lia%20Gonzalez.pdf" target="_blank" rel="noopener">Lélia Gonzalez (Enciclopédia de Antropologia, USP). GONZALEZ, L. Racismo e sexismo na cultura brasileira, 1984.</a></li>
+      <li><a href="https://www.cps.fgv.br/cps/bd/clippings/zc2559.pdf" target="_blank" rel="noopener">Betinho, Ibase (1981) e Ação da Cidadania (1993) (FGV/CPS)</a></li>
+      <li><a href="https://mais.opovo.com.br/jornal/vidaearte/2022/07/24/30-anos-de-manguebeat-a-relevancia-do-movimento-para-a-cena-cultural-brasileira.html" target="_blank" rel="noopener">Manguebeat e o manifesto “Caranguejos com cérebro” (O Povo, 2022)</a></li>
+      <li><a href="https://www2.senado.leg.br/jspui/bitstream/id/535670/1/noticia.html" target="_blank" rel="noopener">Cais do Valongo, Patrimônio Mundial da UNESCO, 2017 (Agência Senado)</a></li>
+      <li><a href="https://globalvoices.org/2017/08/04/what-once-was-the-main-slave-port-in-the-americas-is-now-a-world-heritage-site/" target="_blank" rel="noopener">Cais do Valongo: redescoberta em 2011 e cerca de um milhão de desembarques (Global Voices, 2017)</a></li>
+      <li><a href="https://www.scielo.br/j/ea/a/B8K74xgQY56px6p5YQQP5Ff/" target="_blank" rel="noopener">NASCIMENTO, Abdias. Teatro Experimental do Negro: trajetória e reflexões (Estudos Avançados, SciELO). O Quilombismo, 1980.</a></li>
+      <li><a href="https://sistemas.uft.edu.br/periodicos/index.php/interface/article/download/1912/8557/10914" target="_blank" rel="noopener">Milton Santos e o território usado (Revista Interface, UFT)</a></li>
+      <li>KRENAK, Ailton. Ideias para adiar o fim do mundo. Companhia das Letras, 2019.</li>
+      <li>FANON, Frantz. Os condenados da terra, 1961. LORDE, Audre. Sister Outsider, 1984. BIKO, Steve. I write what I like, 1978.</li>
+      <li>Malcolm X, discurso de fundação da Organização da Unidade Afro-Americana, 28/06/1964.</li>
+      <li>RUFINO, Luiz. Pedagogia das encruzilhadas. Rio de Janeiro: Mórula, 2019.</li>
+    </ol></div>
+    <div class="ep"><div class="tag">O DISCO</div>
+      <p>Você jogou ao som de <b>Underground Tipo Magma</b>, faixa-título do EP de FLVXL. O herói do mapa é ele, desenhado à mão, e os golpes de verso saíram da letra dessa faixa.</p>
+      <p>Joga de novo: o sorteio muda as missões e os lambes de cada fase.</p>
+      <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@AINTIFADA</a>
+      <p class="credits">MORADORES, CHEFES E ENLATADOS RECORDS SÃO FICÇÃO, ASSIM COMO A AMEAÇA AO CPV. DONA ZILDA, NÊGO BISPO E OS LAMBES SÃO REFERÊNCIAS REAIS: SÓ FATOS DOCUMENTADOS E FRASES PUBLICADAS.<br>DESENHO E TRILHA: FLVXL · LUTARMADA · COLETIVO MUNTU<br>FORTALEÇA A ARTE INDEPENDENTE · PASSE ADIANTE</p></div>
+  </div>
+</section>
+
+<div id="sharebox"><img id="shareImg" alt="Card do jogo"><p>Segure o dedo na imagem e escolha <b>salvar</b>. Depois é só postar e marcar <b>@aintifada</b>.</p><button class="btn ghost" id="closeShare" style="max-width:380px">Fechar</button></div>
+<audio id="track" src="magma.mp3" loop preload="auto" playsinline></audio>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const T = 16;      // tile em pixels
+const PICK = 3;    // missões sorteadas por fase (de um banco de 5)
+
+/* ------------------------------------------------------------------ paleta 8 bits */
+const P = { '.':null, k:'#1a1412', p:'#e9e2d0', o:'#ff4d12', y:'#ffb02e', g:'#8fd18a', G:'#3f7a3a', r:'#c8352a', b:'#3b5f8a', w:'#d9b45a',
+  s1:'#7a4a2e', s2:'#a86a42', s3:'#5c3620', d:'#2a2826', l:'#5e5a54', n:'#9a948a' };
+
+/* você: sprite feito a partir do desenho (dreads, barba, camisa, tênis grandes) */
+const ME = [
+"......kkkk......","....kkhkkhkk....","...kkhkkkkkhkk..","..kkhkkhkkkkhkk.",
+"..kkkssssssskkk.",".kkhssksssskshkk",".kkksssssssssskk",".khkssskkksssshk",
+"kkkkkkkkkkkkkkkk","khkkkkkkkkkkkhkk","kk.kkttkkttkk.kk","kh.ktttkktttkk.k",
+"k..kttttkttttk.k","...kttttktttk...","....kttttttk....","....kttttttk....",
+"....kkkkkkkk....","....kcckkcck....","....kck..kck....",".....k....k.....",
+".....k....k.....","...kkkk..kkkk...","..kffffk.kffffk.","..kkkkkk.kkkkkk."];
+const ME_G = ME.map(r => r.split(''));
+const ME_MAP = { s:'#8d5a38', h:'#5a3a22', t:'#e8501c', c:'#2f4d78', f:'#f2b134' };
+
+/* pessoa genérica 12x20: h cabelo, s pele, e olho, m boca, t blusa, c calça, f pé, a acessório */
+const PERSON = [
+"...hhhhhh...","..hhhhhhhh..","..hssssssh..","..sesssses..","..ssssssss..","...ssmmss...","....ssss....",
+"..tttttttt..",".tttttttttt.",".stttttttts.",".stttttttts.",".s.tttttt.s.","...tttttt...","...cccccc...",
+"...cc..cc...","...cc..cc...","...cc..cc...","...cc..cc...","..fff..fff..","..fff..fff.."];
+function personGrid(o){
+  return PERSON.map((row, y) => row.split('').map((ch, i) => {
+    if (o.hat && y < 2) return y === 1 ? 'a' : (ch === 'h' ? 'a' : '.');
+    if (o.hat && y === 2 && ch === 'h') return 'a';
+    if (o.cap && y === 0 && ch === 'h') return 'a';
+    if (o.cap && y === 1 && (ch === 'h' || i >= 10)) return 'a';
+    if (o.long && y >= 2 && y <= 8 && (i === 1 || i === 10)) return 'h';
+    if (o.glasses && y === 3 && (i === 3 || i === 4 || i === 7 || i === 8)) return 'k';
+    if (o.beard && (y === 5 || y === 6) && ch === 's') return 'h';
+    if (o.scarf && y === 6) return ch === 's' ? 'a' : ch;
+    if (o.books && (y === 10 || y === 11) && ch === 't') return 'a';
+    return ch;
+  }));
+}
+function drawGrid(c, grid, map, x, y, scale = 1, flip = false){
+  const h = grid.length, w = grid[0].length;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){
+    const ch = grid[j][i]; const col = map[ch] !== undefined ? map[ch] : P[ch];
+    if (!col) continue; c.fillStyle = col; c.fillRect(x + (flip ? w - 1 - i : i) * scale, y + j * scale, scale, scale);
+  }
+}
+
+/* ------------------------------------------------------------------ elenco */
+const C = (name, role, o, m, extra) => Object.assign({ name, role, g: personGrid(o), m: Object.assign({ e:'#1a1412', m:'#5c2a20', f:P.k, c:P.k }, m) }, extra || {});
+const FIG = 'lambe vivo · referência real';
+const CAST = {
+  /* fase 1 */
+  nilce:   C('Tia Nilce', 'agricultora do MST', { hat:true }, { h:'#d8d2c4', s:P.s1, t:P.G, c:'#5e4a2e', a:P.w }),
+  luana:   C('Prof.ª Luana', 'professora do CPV', { books:true }, { h:P.k, s:P.s3, e:P.p, m:'#7a2a20', t:P.o, c:P.b, a:P.p }),
+  zilda:   C('Dona Zilda Chaves', 'Escola Quilombista Dandara de Palmares', { hat:true }, { h:'#d8d2c4', s:P.s3, e:P.p, m:'#7a2a20', t:'#c8352a', c:'#3a3a5a', a:P.y }, { real:true,
+             act:{ l:'Laje aberta', d:'Recupera moral', kind:'heal', v:16, txt:'Dona Zilda abre a laje, como abriu para o Ocupa Alemão: a assembleia tem onde acontecer.' } }),
+  tonho:   C('Tonho', 'educador popular', { scarf:true }, { h:'#3a2a1a', s:P.s2, t:'#4a4a4a', f:'#5e3a1a', a:P.r }),
+  m1:      C('Seu Jorge', 'morador', {}, { h:'#cfcfcf', s:P.s3, e:P.p, m:'#7a2a20', t:'#d9d0b0', c:'#3a3a5a' }),
+  m2:      C('Kaila', 'moradora', {}, { h:'#6a2a6a', s:P.s2, m:'#7a2a20', t:'#2a7a7a', f:P.p }),
+  m3:      C('Dona Cida', 'moradora', {}, { h:'#efefef', s:P.s1, m:'#7a2a20', t:'#b04a8a', c:'#4a4a4a' }),
+  ro:      C('Rô', 'catadora e leitora', { cap:true }, { h:'#2a1a12', s:P.s2, t:'#4a7a3a', c:'#5a5a5a', a:P.y }),
+  bira:    C('Mestre Bira', 'b-boy', { cap:true }, { h:P.k, s:P.s3, e:P.p, t:P.r, c:'#2a2a3a', f:P.p, a:P.k }),
+  /* fase 2 */
+  joel:    C('Prof. Joel', 'professor da EJA', { glasses:true, beard:true }, { h:'#3a2a1a', s:P.s2, t:'#d9d0b0', c:'#4a4a5a' }),
+  jo:      C('Jô', 'organizadora do sarau', { long:true }, { h:'#3a1a3a', s:P.s3, e:P.p, t:P.y }),
+  kiara:   C('MC Kiara', 'poeta', { cap:true }, { h:P.k, s:P.s1, t:'#8a2a8a', a:P.o }),
+  elias:   C('Seu Elias', 'cordelista', { hat:true }, { h:'#cfcfcf', s:P.s2, t:'#9a6a3a', c:'#3a3a3a', a:P.w }),
+  bia:     C('Bia', 'poeta do slam', { long:true }, { h:'#c84a2a', s:P.s1, t:P.k, c:P.b }),
+  penha:   C('Dona Penha', 'cozinha comunitária', { hat:true }, { h:'#efefef', s:P.s3, e:P.p, t:'#d84a4a', c:'#4a4a4a', a:P.p }),
+  lua:     C('DJ Lua', 'locutora da rádio', { long:true, glasses:true }, { h:P.k, s:P.s2, t:'#3a3a8a' }),
+  kiko:    C('Kiko', 'beatmaker', { cap:true }, { h:P.k, s:P.s1, t:'#2a7a5a', a:P.y }),
+  /* fase 3 */
+  ze:      C('Seu Zé', 'guia de memória', { hat:true, beard:true }, { h:'#e0e0e0', s:P.s3, e:P.p, t:'#efe9dc', c:'#3a3a3a', a:'#3a2a1a' }),
+  ana:     C('Prof.ª Ana', 'professora de história', { long:true, glasses:true }, { h:'#2a1a12', s:P.s2, t:'#b04a2a', c:'#3a3a5a' }),
+  duda:    C('Duda', 'cartógrafa social', { cap:true }, { h:'#5a3a22', s:P.s1, t:'#3a6a8a', a:P.g }),
+  cris:    C('Cris', 'atriz de teatro de rua', { long:true }, { h:P.k, s:P.s3, e:P.p, t:P.y, c:P.r }),
+  nenem:   C('Neném', 'sambista', { hat:true, beard:true }, { h:P.k, s:P.s1, t:'#efe9dc', c:'#2a2a2a', a:P.p }),
+  /* chefes (ficção) */
+  boss:    C('O Pasteurizador', 'Enlatados Records', {}, { h:'#b8b8b8', s:'#e8c8a8', m:'#a05050', t:'#5a5a62', c:'#5a5a62' }),
+  boss2:   C('O Algoritmo', 'Enlatados Records', {}, { h:'#5a6470', s:'#9aa4b0', e:P.r, m:'#5a6470', t:'#2a2e36', c:'#2a2e36' }),
+  boss3:   C('A Diretoria', 'Enlatados Records', { glasses:true }, { h:'#2a2a2a', s:'#e8c8a8', m:'#a05050', t:'#1e1e24', c:'#1e1e24' }),
+
+  /* referências reais: só falam com frases publicadas por elas, sempre com fonte */
+  bispo: C('Nêgo Bispo', 'mestre quilombola · em memória', { hat:true, beard:true }, { h:'#cfcfcf', s:P.s3, e:P.p, t:'#b8a888', a:'#6a4a2a' }, { real:true,
+    act:{ l:'Confluência', d:'Dano e recupera moral', kind:'healdmg', a:8, b:11, v:8, txt:'A tropa <em>conflui</em>, como ensinou Nêgo Bispo: junta sem ninguém deixar de ser quem é.' } }),
+  carolina: C('Carolina Maria de Jesus', FIG, { hat:true }, { h:P.k, s:P.s3, e:P.p, t:'#e8e0c8', a:P.p }, { fig:true, lines:[
+    '“A fome também é professora.”<span class="src">Fonte: JESUS, Carolina Maria de. Quarto de despejo, 1960.</span>',
+    '<b>Carolina Maria de Jesus (1914–1977)</b>, escritora mineira. Catava papel e escrevia em cadernos tirados do lixo. <b>Quarto de despejo</b> vendeu os 10 mil exemplares da primeira tiragem e foi leitura obrigatória da Unicamp no vestibular 2020.<span class="src">Fontes: Literatura e Sociedade (PUC-SP); lista Comvest/Unicamp 2020.</span>' ] }),
+  freire: C('Paulo Freire', FIG, { beard:true, glasses:true }, { h:'#efefef', s:'#d8b090', t:'#b8a888' }, { fig:true, lines:[
+    '“Os homens se educam entre si, mediatizados pelo mundo.”<span class="src">Fonte: FREIRE, Paulo. Pedagogia do oprimido, 1968.</span>',
+    '<b>Paulo Freire (1921–1997)</b>, educador pernambucano, Patrono da Educação Brasileira. Em 1963, as <b>40 horas de Angicos</b> alfabetizaram cerca de 300 adultos.<span class="src">Fonte: Revista HISTEDBR (Unicamp).</span>' ] }),
+  lelia: C('Lélia Gonzalez', FIG, { long:true, glasses:true }, { h:P.k, s:P.s2, t:'#c8502a' }, { fig:true, lines:[
+    '“O lixo vai falar, e numa boa.”<span class="src">Fonte: GONZALEZ, Lélia. Racismo e sexismo na cultura brasileira, 1984.</span>',
+    '<b>Lélia Gonzalez (1935–1994)</b>, intelectual e ativista negra, uma das fundadoras do <b>Movimento Negro Unificado</b>, em 1978. Criou o conceito de <b>amefricanidade</b>.<span class="src">Fonte: Enciclopédia de Antropologia (USP).</span>' ] }),
+  betinho: C('Betinho', FIG, { glasses:true }, { h:'#3a2a1a', s:'#e0c0a0', t:'#e9e2d0', c:'#4a4a5a' }, { fig:true, lines:[
+    '“Quem tem fome tem pressa.”<span class="src">Fonte: Ação da Cidadania contra a Fome, a Miséria e pela Vida, 1993.</span>',
+    '<b>Herbert de Souza, o Betinho (1935–1997)</b>, sociólogo. Fundou o Ibase em 1981 e a Ação da Cidadania em 1993, quando o país tinha 32 milhões de pessoas com fome.<span class="src">Fontes: FGV/CPS; SESC SP, 2003.</span>' ] }),
+  chico: C('Chico Science', FIG, { hat:true }, { h:P.k, s:P.s1, e:P.p, t:'#d84a2a', a:'#d8b45a' }, { fig:true, lines:[
+    '<b>Chico Science (1966–1997)</b>, cantor e compositor de Olinda. Com a <b>Nação Zumbi</b>, gravou <b>Da lama ao caos</b> (1994) e <b>Afrociberdelia</b> (1996), juntando maracatu, rap, rock e eletrônico.',
+    'Símbolo do manguebeat: <b>uma antena parabólica fincada na lama</b>, a periferia do Recife conectada ao mundo.<span class="src">Fonte: manifesto “Caranguejos com cérebro”, Fred Zero Quatro.</span>' ] }),
+  biko: C('Steve Biko', FIG, {}, { h:P.k, s:P.s3, e:P.p, t:'#e9e2d0', c:'#3a3a3a' }, { fig:true, lines:[
+    '“A arma mais poderosa nas mãos do opressor é a mente do oprimido.”<span class="src">Fonte: BIKO, Steve. I write what I like, 1978 (trad.).</span>',
+    '<b>Steve Biko (1946–1977)</b>, líder do <b>Movimento da Consciência Negra</b> na África do Sul. Morreu sob custódia da polícia do apartheid.' ] }),
+  fanon: C('Frantz Fanon', FIG, {}, { h:P.k, s:P.s2, t:'#5a5a62', c:'#3a3a42' }, { fig:true, lines:[
+    '“Cada geração deve […] descobrir sua missão, cumpri-la ou traí-la.”<span class="src">Fonte: FANON, Frantz. Os condenados da terra, 1961 (trad.).</span>',
+    '<b>Frantz Fanon (1925–1961)</b>, psiquiatra e pensador da Martinica. Militou pela independência da Argélia e escreveu sobre o colonialismo e a mente do colonizado.' ] }),
+  lorde: C('Audre Lorde', FIG, { glasses:true }, { h:'#3a3a3a', s:P.s3, e:P.p, t:'#c8352a' }, { fig:true, lines:[
+    '“As ferramentas do senhor nunca vão desmantelar a casa do senhor.”<span class="src">Fonte: LORDE, Audre. Sister Outsider, 1984 (trad. livre).</span>',
+    '<b>Audre Lorde (1934–1992)</b>, poeta e ensaísta feminista negra dos Estados Unidos.' ] }),
+  malcolm: C('Malcolm X', FIG, { glasses:true }, { h:'#8a4a2a', s:'#b07850', t:'#3a3a42', c:'#3a3a42' }, { fig:true, lines:[
+    '“Por todos os meios necessários.”<span class="src">Fonte: discurso de fundação da Organização da Unidade Afro-Americana, 28/06/1964.</span>',
+    '<b>Malcolm X (1925–1965)</b>, liderança negra dos Estados Unidos. Foi assassinado em Nova York, em 1965.' ] }),
+  milton: C('Milton Santos', FIG, { glasses:true }, { h:'#efefef', s:P.s3, e:P.p, t:'#5a5a62', c:'#3a3a42' }, { fig:true, lines:[
+    '“O território é o chão e mais a população.”<span class="src">Fonte: Milton Santos, sobre o território usado (citado em Revista Interface, UFT).</span>',
+    '<b>Milton Santos (1926–2001)</b>, geógrafo baiano. Em 1994 recebeu o Prêmio Vautrin Lud, considerado o Nobel da geografia.' ] }),
+  abdias: C('Abdias Nascimento', FIG, { beard:true }, { h:'#efefef', s:P.s3, e:P.p, t:'#e0d0a0', c:'#3a3a3a' }, { fig:true, lines:[
+    '<b>Abdias Nascimento (1914–2011)</b>, dramaturgo, artista plástico, deputado federal e senador. Fundou o <b>Teatro Experimental do Negro</b> (1944) e o <b>Museu de Arte Negra</b> (1950).',
+    'Em 1980 publicou <b>O Quilombismo</b>.<span class="src">Fontes: Estudos Avançados (SciELO); Revista Pesquisa FAPESP, 2025.</span>' ] }),
+  rufino: C('Luiz Rufino', FIG, { beard:true }, { h:P.k, s:P.s2, t:'#4a6a3a' }, { fig:true, lines:[
+    '<b>Luiz Rufino</b>, educador e escritor carioca, autor de <b>Pedagogia das encruzilhadas</b> (Mórula, 2019).',
+    'No livro, a encruzilhada é lugar de aprender: o saber da rua, da roda e do terreiro também é conhecimento.' ] }),
+};
+
+/* ------------------------------------------------------------------ helpers de fala */
+const src = t => `<span class="src">${t}</span>`;
+const joinLine = id => ({ who:'narr', t:`<b>${CAST[id].name} entrou pra tropa.</b>` });
+
+/* ------------------------------------------------------------------ FASE 1 · MANGUINHOS E MARÉ */
+const MAP1 = [
+"ZZZZ####ZZZZ####ZZZZ","ZZ##,,,,####,,,,##ZZ","##,,,,EEEE,,,,TT,,##",",,,,,,EEEE,,,,,,,,,,","....................",
+"....................",",,,,,,,,,,,,,,,,,,,,","CCCC,#####,,,,TT,TT,","CCCC,#####,PPP,,,,,,","CCCC,#####,PPP,####,",
+",,,,,,,,,,,PPP,#R##,","....................","....................",",,,,,,,,,,,,,,,,,,,,","###,HHHHHH,,####,,,,",
+"###,HHHHHH,,####,TT,",",,,,,,,,,,,,,,,,,,,,","####,,MM,,####,,####","AAAAAAAAA..AAAAAAAAA","AAAAAAAAA..AAAAAAAAA",
+",,,,,,,,,,,,,,,,,,,,","####,,,,####,,,,####","####,,,,##G#,,,,####",",,,,,,,,,,,,,,,,,,,,","###,,,,,####,,,,,###",
+"###,,,,,####,,,,,###","....................",",,,,,,,,,,,,,,,,,,,,"];
+
+const SRC_ZILDA = 'Fonte: LUCENA, Carol. Início, meio e início de 2013: CPX quilombista. Revista Estado da Arte (UFU), v. 5, n. 2, 2024';
+/* mestres: sempre presentes na fase 1, fora do sorteio. Pessoas reais: só fatos documentados e palavras publicadas */
+const M1 = [
+  { id:'zilda', at:[8,4], goal:'ENCONTRAR DONA ZILDA NA ESCOLA DANDARA', power:'LAJE ABERTA',
+    lines:[ { who:'zilda', nar:true, t:'Na porta da <b>Escola Quilombista Dandara de Palmares</b>, no Complexo do Alemão, está <b>Dona Zilda Chaves</b>, mãe e avó. Ela entrou no coletivo <b>Ocupa Alemão</b> em 2013, aos 56 anos.' + src(SRC_ZILDA + ', p. 132.') },
+            { who:'zilda', nar:true, t:'A casa dela virou lugar de acolhida do coletivo: reunião, conversa, chegada a qualquer hora. Em 2017, o <b>Ocupa Mente</b> aconteceu na laje da casa dela, e desses encontros nasceu a escola.' + src(SRC_ZILDA + ', p. 132–136.') },
+            { who:'zilda', nar:true, t:'O coletivo chama isso de <b>matricentralidade</b>: a escola segue se apoiando no cuidado da Dona Zilda.' + src(SRC_ZILDA + ', p. 135–137.') },
+            { who:'me', t:'A Enlatados quer o prédio do CPV, lá no Timbau. Se a gente perder o CPV, perde mais que um prédio.' },
+            { who:'zilda', nar:true, t:'Dona Zilda abre a laje para a assembleia. <b>Poder da tropa: Laje aberta.</b>' } ],
+    again:[ { who:'zilda', nar:true, t:'A laje da Dona Zilda segue aberta. Na Escola Dandara, a roda de criança continua.' } ],
+    win:{ who:'zilda', nar:true, t:'Na laje da Dona Zilda, a roda continua. A Escola Dandara segue.' } },
+  { id:'bispo', at:[3,16], goal:'ENCONTRAR NÊGO BISPO NA HORTA', power:'CONFLUÊNCIA',
+    lines:[ { who:'bispo', nar:true, t:'Na horta de Manguinhos, a memória de <b>Nêgo Bispo</b>: Antônio Bispo dos Santos (1959–2023), lavrador, poeta e pensador quilombola do Quilombo Saco-Curtume, no Piauí.' },
+            { who:'bispo', t:'“Começo, meio e começo.”' + src('Fonte: SANTOS, Antônio Bispo dos. A terra dá, a terra quer. Ubu/PISEAGRAMA, 2023.') },
+            { who:'bispo', t:'“Quando a gente confluencia, a gente não deixa de ser a gente.”' + src('Fonte: SANTOS, Antônio Bispo dos. A terra dá, a terra quer. Ubu/PISEAGRAMA, 2023.') },
+            { who:'bispo', nar:true, t:'Ele pensou a <b>confluência</b> contra a monocultura e a <b>contracolonização</b>. O pensamento circular dele, “começo, meio e começo”, também é usado para contar a história do Ocupa Alemão.' + src(SRC_ZILDA + '.') },
+            { who:'bispo', nar:true, t:'<b>Poder da tropa: Confluência.</b> Juntar sem ninguém deixar de ser quem é.' } ],
+    again:[ { who:'bispo', t:'“Começo, meio e começo.”' + src('Fonte: SANTOS, A. B. dos. A terra dá, a terra quer, 2023.') } ],
+    win:{ who:'bispo', t:'“Começo, meio e começo.”' + src('Fonte: SANTOS, A. B. dos. A terra dá, a terra quer, 2023.') } },
+];
+
+const F1 = [
+  { id:'nilce', giver:'nilce', at:[4,13], type:'quiz', where:'a Tia Nilce na horta', goal:'ACHAR A TIA NILCE NA HORTA',
+    intro:[ { who:'nilce', t:'Ô, meu filho! Essa horta aqui era um terreno largado, cheio de entulho. A gente ocupou, limpou e plantou.' },
+            { who:'me', t:'Tia, a Enlatados Records quer comprar o prédio do CPV. Preciso de gente firme na assembleia.' } ],
+    quiz:{ q:'Me diz uma coisa antes. Qual é o lema que o MST reafirmou no 2º Congresso Nacional, em 1990?', opts:[
+      { t:'Ocupar, resistir, produzir', ok:true },
+      { t:'Plantar, colher, vender', r:'Quase. Vender é o que o agronegócio quer. Pensa de novo, sem pressa.' },
+      { t:'Pedir, esperar, agradecer', r:'Se fosse esperar, eu tava esperando até hoje. Tenta de novo.' } ] },
+    after:[ { who:'nilce', t:'Isso! <b>Ocupar, resistir, produzir.</b> Terra parada não alimenta ninguém. Pré-vestibular fechado também não ensina ninguém.' + src('Fonte: lema do 2º Congresso Nacional do MST, Brasília, 1990.') },
+            { who:'nilce', t:'Aqui na horta a gente aprende com o <b>Nêgo Bispo</b>: juntar sem apagar ninguém. Passa lá na memória dele, do lado dos canteiros.' },
+            { who:'nilce', t:'Pode contar comigo. Eu levo a enxada e a muda de couve.' } ],
+    idle:'Já tô contigo. Bora pro CPV quando juntar todo mundo.',
+    act:{ l:'Produzir', d:'Dano e moral', kind:'healdmg', a:8, b:12, v:10, txt:'Tia Nilce distribui couve da horta e lembra: terra parada é terra pra <em>ocupar</em>.' },
+    win:'E o quintal do CPV vira horta. Ocupar, resistir, produzir.',
+    mural:[ '<b>MST.</b> “Ocupar, resistir, produzir”, lema do 2º Congresso Nacional do Movimento dos Trabalhadores Rurais Sem Terra, 1990.' + src('Fonte: Landless Voices (Queen Mary University of London).') ] },
+
+  { id:'luana', giver:'luana', at:[7,23], type:'fetch', where:'a Prof.ª Luana no CPV', goal:'FALAR COM A PROF.ª LUANA NO CPV',
+    prog:'APOSTILAS DO CPV', back:'pra Prof.ª Luana',
+    items:{ name:'APOSTILA', col:P.o, at:[[18,12],[1,6],[15,26]] },
+    intro:[ { who:'luana', t:'Boa tarde! Sou a Luana, professora voluntária do <b>CPV</b>, o pré-vestibular comunitário do <b>Ceasm</b>, aqui no Morro do Timbau, na Maré.' },
+            { who:'luana', t:'O CPV começou em <b>1998</b>, quando uma pesquisa dos fundadores do Ceasm mostrou que menos de 1% dos moradores da Maré chegava à universidade.' + src('Fontes: Projeto Duke-Baixada, 2018; SILVA, H. S., Redalyc.') },
+            { who:'luana', t:'Até 2018, cerca de <b>1.600 estudantes</b> do CPV tinham chegado à universidade. A <b>Marielle Franco</b> foi uma delas.' + src('Fonte: reportagem sobre Marielle Franco, Projeto Duke-Baixada, 2018.') },
+            { who:'luana', t:'E a gente é parte de uma rede: em 5 de junho de 1993, em São João de Meriti, começou o <b>Pré-Vestibular para Negros e Carentes</b>.' + src('Fonte: Carta de Princípios do PVNC (acervo UFRRJ).') },
+            { who:'me', t:'É essa história que a Enlatados quer transformar em estúdio de jingle.' },
+            { who:'luana', t:'Por cima do meu diário de classe. Mas o vento levou <b>três apostilas</b>, uma foi parar até no Alemão. Me ajuda a achar?' } ],
+    wait: n => `Achou ${n} de 3 apostilas. Procura pelas ruas, uma subiu até o Alemão.`,
+    done:[ { who:'luana', t:'As três! Obrigada. Agora sim: aula amanhã e assembleia hoje.' } ],
+    idle:'Apostila na mão, argumento na ponta da língua. Tô pronta.',
+    act:{ l:'Aula pública', d:'Dano e enfraquece ele', kind:'weak', a:8, b:12, txt:'A Prof.ª Luana dá uma <em>aula pública</em> ali mesmo, na porta do CPV.' },
+    win:'Aula amanhã às sete no CPV. Todo mundo convidado.',
+    mural:[ '<b>CPV · Ceasm · Morro do Timbau.</b> Pré-vestibular comunitário desde 1998. Até 2018, cerca de 1.600 estudantes chegaram à universidade, entre eles Marielle Franco.' + src('Fonte: Projeto Duke-Baixada, 2018.'),
+            '<b>PVNC · Pré-Vestibular para Negros e Carentes.</b> Começou em 5 de junho de 1993, em São João de Meriti.' + src('Fonte: Carta de Princípios do PVNC (acervo UFRRJ).') ] },
+
+  { id:'tonho', giver:'tonho', at:[13,27], type:'gather', where:'o Tonho lá no Timbau', goal:'ACHAR O TONHO, LÁ NO TIMBAU',
+    prog:'VIZINHOS NA ASSEMBLEIA', word:'Vizinhos na assembleia', back:'pro Tonho',
+    others:[
+      { id:'m1', at:[12,9], flavor:'Cultura de rua é postura, meu jovem. Desde sempre.', yes:'Assembleia pra decidir o CPV? Eu vou e levo a cadeira de praia.' },
+      { id:'m2', at:[2,20], flavor:'Eu estudo no CPV. Ano que vem é federal.', yes:'Conta comigo. Sem o CPV eu não tinha nem chance.' },
+      { id:'m3', at:[17,23], flavor:'Já vi muita promessa de gravadora por aqui. Nenhuma ficou.', yes:'Vou, sim. E quero falar primeiro.' } ],
+    intro:[ { who:'tonho', t:'Fala, parceiro. Tô estudando os zapatistas de Chiapas. Eles têm um princípio que eu gosto muito: <b>mandar obedecendo</b>.' },
+            { who:'tonho', t:'Quem coordena obedece à assembleia. Em 1994, o Subcomandante Marcos assinou um comunicado do EZLN com esse nome, e em 2003 os zapatistas criaram os caracóis, sedes das Juntas de Bom Governo.' + src('Fontes: EZLN, “Mandar obedeciendo”, 26/02/1994; Díaz-Polanco, El Cotidiano, 2006.') },
+            { who:'me', t:'Então o CPV não é meu nem da Enlatados. É da comunidade, e quem decide é a assembleia.' },
+            { who:'tonho', t:'Isso. Chama <b>três vizinhos</b>: o Seu Jorge na praça de Manguinhos, a Kaila do lado de cá da Av. Brasil e a Dona Cida aqui no Timbau. Aí eu vou contigo.' } ],
+    wait: n => `Já são ${n} de 3 vizinhos. Falta pouco pra ter assembleia de verdade.`,
+    done:[ { who:'tonho', t:'Assembleia formada. Vamos lá, e quem fala por nós é o que for decidido junto.' } ],
+    idle:'Assembleia chamada. Agora é obedecer o que ela decidir.',
+    act:{ l:'Mandar obedecendo', d:'Próximo golpe vale dobrado', kind:'dbl', txt:'Tonho consulta a assembleia, que decide junto.' },
+    win:'A assembleia votou: o CPV continua sendo da Maré.',
+    mural:[ '<b>EZLN · Exército Zapatista de Libertação Nacional.</b> “Mandar obedecendo” (1994) e “um mundo onde caibam muitos mundos” (Quarta Declaração da Selva Lacandona, 1996).' + src('Fonte: Wikisource; EZLN, 1996.') ] },
+
+  { id:'ro', giver:'ro', at:[16,16], type:'fetch', where:'a Rô perto do mural', goal:'FALAR COM A RÔ PERTO DO MURAL',
+    prog:'CADERNOS DA RÔ', back:'pra Rô',
+    items:{ name:'CADERNO', col:'#4a7ab8', at:[[5,11],[19,13],[8,26]] },
+    intro:[ { who:'ro', t:'Sou a Rô. Cato reciclável de dia e leio de noite. Tô montando a biblioteca do CPV com livro e caderno que o povo joga fora.' },
+            { who:'ro', t:'Sabe quem fazia isso? <b>Carolina Maria de Jesus</b>. Catadora de papel em São Paulo, escreveu o diário dela em cadernos tirados do lixo. Virou o livro <b>Quarto de despejo</b>, em 1960.' + src('Fonte: Literatura e Sociedade (PUC-SP), 2022.') },
+            { who:'ro', t:'O lambe dela tá colado ali do lado. E o vento espalhou <b>três cadernos</b> meus pela quebrada. Me ajuda a achar?' },
+            { who:'me', t:'Bora. Biblioteca no CPV é mais um motivo pra Enlatados não levar.' } ],
+    figs:[ { id:'carolina', at:[13,16] } ],
+    wait: n => `Achou ${n} de 3 cadernos. Um foi parar lá no Timbau.`,
+    done:[ { who:'ro', t:'Os três! Vão pra estante do CPV, do lado do livro da Carolina. Agora bora defender a biblioteca.' } ],
+    idle:'Caderno guardado. Agora é guardar o CPV.',
+    act:{ l:'Diário da quebrada', d:'Dano alto', kind:'dmg', a:13, b:18, txt:'Rô lê em voz alta o caderno com as contas do mês da quebrada, linha por linha.' },
+    win:'E a biblioteca fica. Caderno do lixo vira livro na estante.',
+    mural:[ '<b>Carolina Maria de Jesus (1914–1977).</b> Escreveu Quarto de despejo (1960) em cadernos tirados do lixo. “A fome também é professora.”' + src('Fonte: JESUS, C. M. Quarto de despejo, 1960.') ] },
+
+  { id:'bira', giver:'bira', at:[4,23], type:'quiz', where:'o Mestre Bira lá na Maré', goal:'ACHAR O MESTRE BIRA NA MARÉ',
+    intro:[ { who:'bira', t:'Aí, sou o Bira, b-boy. Dou aula de break de graça na laje, toda quarta.' },
+            { who:'me', t:'Bira, a Enlatados quer o prédio do CPV. Preciso de você na assembleia.' },
+            { who:'bira', t:'Vou, mas antes prova que é da cultura. Pergunta de roda:' } ],
+    quiz:{ q:'O hip-hop tem quatro elementos: MC, DJ, break e grafite. Qual a Universal Zulu Nation chama de quinto elemento?', opts:[
+      { t:'Conhecimento', ok:true },
+      { t:'Moda', r:'Moda é consequência. Pensa no que a roda ensina.' },
+      { t:'Fama', r:'Fama passa. O quinto elemento fica. Tenta de novo.' } ] },
+    after:[ { who:'bira', t:'É isso: <b>conhecimento</b>. A Universal Zulu Nation nasceu no Bronx, em Nova York, em 1973, juntando a juventude em torno da cultura hip-hop.' + src('Fonte: Universal Zulu Nation, princípios.') },
+            { who:'bira', t:'E o <b>KRS-One</b> chamou um disco de <b>Edutainment</b>, em 1990: educar e divertir na mesma batida. É o que o CPV faz.' + src('Fonte: Boogie Down Productions, Edutainment, 1990.') },
+            { who:'bira', t:'Tô dentro. Roda de break na porta do CPV.' } ],
+    idle:'Já tô aquecido. Só esperar a assembleia.',
+    act:{ l:'Roda de break', d:'Dano e enfraquece ele', kind:'weak', a:9, b:13, txt:'Bira abre a roda na porta do CPV e ninguém consegue interromper.' },
+    win:'A roda não para. Conhecimento é o quinto elemento.',
+    mural:[ '<b>Universal Zulu Nation.</b> Fundada no Bronx em 1973. Para ela, o conhecimento é o quinto elemento do hip-hop. <b>KRS-One</b>: Edutainment (1990).' + src('Fonte: Universal Zulu Nation; Boogie Down Productions.') ] },
+];
+
+/* ------------------------------------------------------------------ FASE 2 · BAIXADA FLUMINENSE */
+const MAP2 = [
+"====================","====================",",,,,,,,,,,,,,,,,,,,,","####,TT,,##R#,,####,","####,,,,,##G#,,####,",
+",,,,,,,,,,,,,,,,,,,,","....................","....................",",,,,,,,,,,,,,,,,,,,,","PPPPPP,,####,,HHHH,,",
+"PPPPPP,,####,,HHHH,,","PPPPPP,,#S##,,,,,,,,",",,,,,,,,,,,,,,,,,,,,","....................","....................",
+",,,,,,,,,,,,,,,,,,,,","####,,MM,,####,,####","####,,,,,,####,,####",",,,,,,,,,,,,,,,,,,,,","WWWWWWWWW,,WWWWWWWWW",
+"WWWWWWWWW,,WWWWWWWWW",",,,,,,,,,,,,,,,,,,,,","####,,,,####,,,,####","####,,,,####,,,,####",",,,,,,,,,,,,,,,,,,,,",
+"....................",",,,,,,,,,,,,,,,,,,,,","===================="];
+
+const F2 = [
+  { id:'joel', giver:'joel', at:[9,12], type:'quiz', where:'o Prof. Joel na escola', goal:'FALAR COM O PROF. JOEL NA ESCOLA',
+    intro:[ { who:'joel', t:'Sou o Joel, professor da EJA aqui da escola. Educação de jovens e adultos: gente que voltou a estudar depois de anos de trabalho.' },
+            { who:'joel', t:'Em <b>1963</b>, em <b>Angicos</b>, no Rio Grande do Norte, a equipe de <b>Paulo Freire</b> alfabetizou cerca de 300 adultos em 40 horas de aula, partindo das palavras da vida deles.' + src('Fonte: Revista HISTEDBR (Unicamp); 40 horas de Angicos.') },
+            { who:'me', t:'Professor, a Enlatados tomou a rádio comunitária. Preciso de você pra devolver a antena pro povo.' },
+            { who:'joel', t:'Então responde uma de professor pra professor:' } ],
+    quiz:{ q:'Depois do golpe de 1964, Freire foi para o exílio. Em que país ele escreveu a Pedagogia do Oprimido, em 1968?', opts:[
+      { t:'Chile', ok:true },
+      { t:'Suíça', r:'Na Suíça ele trabalhou depois, em Genebra, a partir de 1970. O livro veio antes.' },
+      { t:'Estados Unidos', r:'Ele passou por Harvard, mas depois do livro. Pensa na América do Sul.' } ] },
+    after:[ { who:'joel', t:'No <b>Chile</b>. E tem uma frase dele que eu escrevo no quadro todo começo de ano: <b>“Não há diálogo […] se não há um profundo amor ao mundo e aos homens.”</b>' + src('Fonte: FREIRE, Paulo. Pedagogia do oprimido, 1968.') },
+            { who:'joel', t:'Rádio comunitária é diálogo. Vou contigo.' } ],
+    figs:[ { id:'freire', at:[12,12] } ],
+    idle:'Círculo de cultura montado. Bora pra rádio.',
+    act:{ l:'Círculo de cultura', d:'Dano e enfraquece ele', kind:'weak', a:8, b:12, txt:'Joel monta um <em>círculo de cultura</em> e transforma o jingle em palavra geradora.' },
+    win:'Primeira palavra geradora da rádio nova: comunidade.',
+    mural:[ '<b>Paulo Freire (1921–1997).</b> Escreveu a Pedagogia do Oprimido no exílio, no Chile, em 1968. As 40 horas de Angicos (1963) alfabetizaram cerca de 300 adultos.' + src('Fonte: Revista HISTEDBR (Unicamp).') ] },
+
+  { id:'jo', giver:'jo', at:[3,10], type:'gather', where:'a Jô no sarau da praça', goal:'ACHAR A JÔ NA PRAÇA',
+    prog:'POETAS NO SARAU', word:'Poetas no sarau', back:'pra Jô',
+    others:[
+      { id:'kiara', at:[17,13], flavor:'Rimo no busão, na fila, no trem. Onde tiver gente.', yes:'Sarau na porta da rádio? Levo minha base no celular.' },
+      { id:'elias', at:[6,25], flavor:'Cordel é jornal que rima, meu filho.', yes:'Cordel também é microfone. Tô dentro.' },
+      { id:'bia', at:[15,21], flavor:'Três minutos, sem música, só a voz. Isso é slam.', yes:'Três minutos e o Algoritmo trava. Pode contar.' } ],
+    intro:[ { who:'jo', t:'Sou a Jô e organizo o sarau da praça. Toda sexta tem microfone aberto.' },
+            { who:'jo', t:'Ideia: sarau ao vivo na porta da rádio. Preciso de <b>três poetas</b>: a MC Kiara, o Seu Elias do cordel e a Bia do slam.' },
+            { who:'jo', t:'E lê o lambe da <b>Lélia Gonzalez</b> que eu colei na praça. Ela chamou de <b>pretuguês</b> o português marcado pelas línguas africanas. Fala nossa é saber.' } ],
+    figs:[ { id:'lelia', at:[1,9] } ],
+    wait: n => `${n} de 3 poetas confirmados. Sarau sem poeta é só praça.`,
+    done:[ { who:'jo', t:'Três poetas, um microfone. Agora a rádio vai ouvir a praça.' } ],
+    idle:'Microfone aberto na porta da rádio. Bora?',
+    act:{ l:'Sarau', d:'Recupera moral', kind:'heal', v:18, txt:'Jô abre o microfone e a praça inteira responde em coro.' },
+    win:'Toda sexta, sarau ao vivo na rádio. Microfone aberto.',
+    mural:[ '<b>Lélia Gonzalez (1935–1994).</b> Uma das fundadoras do Movimento Negro Unificado (1978), criadora do conceito de amefricanidade. “O lixo vai falar, e numa boa.”' + src('Fontes: Enciclopédia de Antropologia (USP); Racismo e sexismo na cultura brasileira, 1984.') ] },
+
+  { id:'penha', giver:'penha', at:[16,8], type:'fetch', where:'a Dona Penha na cozinha comunitária', goal:'FALAR COM A DONA PENHA PERTO DA HORTA',
+    prog:'INGREDIENTES DO SOPÃO', back:'pra Dona Penha',
+    items:{ name:['FEIJÃO','ARROZ','COUVE'], col:['#5a2a1a','#efe9dc',P.g], at:[[2,24],[19,18],[15,12]] },
+    intro:[ { who:'penha', t:'Sou a Dona Penha, da cozinha comunitária. Hoje tem sopão pra quem vier pro ato na porta da rádio.' },
+            { who:'penha', t:'Aprendi com o <b>Betinho</b>: em 1993 ele fundou a <b>Ação da Cidadania contra a Fome, a Miséria e pela Vida</b>, quando o país tinha 32 milhões de pessoas com fome.' + src('Fontes: SESC SP, 2003; Ação da Cidadania.') },
+            { who:'penha', t:'Falta <b>feijão, arroz e couve</b>. Os vizinhos separaram, mas cada um deixou num canto. Busca pra mim?' } ],
+    figs:[ { id:'betinho', at:[18,8] } ],
+    wait: n => `Já tem ${n} de 3 na panela. Quem tem fome tem pressa, meu filho.`,
+    done:[ { who:'penha', t:'Panela cheia. Ninguém faz assembleia de barriga vazia. Vou contigo.' } ],
+    idle:'Sopão no fogo. Bora pra rádio.',
+    act:{ l:'Sopão', d:'Dano e moral', kind:'healdmg', a:7, b:10, v:10, txt:'Dona Penha serve sopão pra fila inteira, inclusive pro técnico do Algoritmo.' },
+    win:'E a cozinha comunitária ganha um programa na rádio.',
+    mural:[ '<b>Betinho · Herbert de Souza (1935–1997).</b> Fundou a Ação da Cidadania contra a Fome, a Miséria e pela Vida em 1993. “Quem tem fome tem pressa.”' + src('Fonte: FGV/CPS; Ação da Cidadania.') ] },
+
+  { id:'lua', giver:'lua', at:[13,5], type:'fetch', where:'a DJ Lua na porta da rádio', goal:'FALAR COM A DJ LUA NA RÁDIO',
+    prog:'VINIS DA DJ LUA', back:'pra DJ Lua', shape:'disc',
+    items:{ name:'VINIL', col:P.o, at:[[0,2],[8,18],[19,26]] },
+    intro:[ { who:'lua', t:'Sou a DJ Lua. Meu programa era o primeiro lugar onde o rap da Baixada tocava. Agora o Algoritmo trocou tudo por jingle.' },
+            { who:'lua', t:'Pra derrubar ele, preciso tocar ao vivo. Mas meus vinis sumiram: <b>três discos</b> espalhados pela quebrada. Um caiu até perto da linha do trem.' } ],
+    wait: n => `${n} de 3 discos. Sem vinil, sem programa.`,
+    done:[ { who:'lua', t:'Achou! Olha esse: <b>Bezerra da Silva</b>, que gravou samba de compositor de morro e de favela, gente que as gravadoras não ouviam.' },
+           { who:'lua', t:'Esse é o <b>Sobrevivendo no inferno</b>, dos <b>Racionais MC’s</b>, de 1997. Virou leitura obrigatória do vestibular da Unicamp a partir de 2020.' + src('Fonte: Jornal do Brasil, 23/05/2018 (lista Comvest/Unicamp 2020).') },
+           { who:'lua', t:'E o <b>GOG</b>, poeta do rap de Brasília. Com esses na agulha, nenhum algoritmo segura.' } ],
+    idle:'Agulha no disco. Bora pra rádio.',
+    act:{ l:'Toca o vinil', d:'Dano alto', kind:'dmg', a:14, b:19, txt:'DJ Lua solta o vinil ao vivo e o Algoritmo não consegue classificar.' },
+    win:'Primeira música da rádio nova: rap da Baixada.',
+    mural:[ '<b>Bezerra da Silva</b>, a voz dos compositores dos morros. <b>Racionais MC’s</b>: Sobrevivendo no inferno (1997), leitura obrigatória da Unicamp (2020). <b>GOG</b>, poeta do rap de Brasília.' + src('Fonte: Jornal do Brasil, 23/05/2018.') ] },
+
+  { id:'kiko', giver:'kiko', at:[4,21], type:'quiz', where:'o Kiko na beira do rio', goal:'ACHAR O KIKO NA BEIRA DO RIO',
+    intro:[ { who:'kiko', t:'Kiko, beatmaker. Faço beat com sample de tudo: tambor, rádio velha, buzina do trem.' },
+            { who:'kiko', t:'Minha escola é o <b>manguebeat</b>, do Recife: maracatu com guitarra, rap e eletrônico. O lambe do Chico Science tá aqui do lado.' },
+            { who:'me', t:'Kiko, preciso de beat na porta da rádio.' },
+            { who:'kiko', t:'Só se acertar essa:' } ],
+    quiz:{ q:'Como se chama o manifesto do manguebeat, escrito por Fred Zero Quatro no começo dos anos 1990?', opts:[
+      { t:'Caranguejos com cérebro', ok:true },
+      { t:'Da lama ao caos', r:'Esse é o primeiro disco do Chico Science & Nação Zumbi, de 1994. O manifesto veio antes.' },
+      { t:'Antena parabólica', r:'Quase! A parabólica fincada na lama é o símbolo do mangue. Mas o manifesto tem outro nome.' } ] },
+    after:[ { who:'kiko', t:'Isso: <b>Caranguejos com cérebro</b>. O símbolo era uma antena parabólica fincada na lama. Parece a nossa rádio, né?' + src('Fonte: O Povo, 2022; Carta Capital.') },
+            { who:'kiko', t:'Tô dentro. Beat na porta da rádio.' } ],
+    figs:[ { id:'chico', at:[6,21] } ],
+    idle:'Beat pronto. Só dar o play.',
+    act:{ l:'Beat de mangue', d:'Próximo golpe vale dobrado', kind:'dbl', txt:'Kiko solta uma alfaia sampleada por cima do jingle.' },
+    win:'Antena parabólica fincada na lama da Baixada.',
+    mural:[ '<b>Chico Science & Nação Zumbi.</b> Manguebeat, Recife: Da lama ao caos (1994) e Afrociberdelia (1996). Manifesto “Caranguejos com cérebro”, de Fred Zero Quatro.' + src('Fonte: O Povo, 2022.') ] },
+];
+
+/* ------------------------------------------------------------------ FASE 3 · PEQUENA ÁFRICA */
+const MAP3 = [
+"~~~~~~~~~~~~~~~~~~~~","AAAAAAAAAAAAAAAAAAAA",",,,,,,,,,,,,,,,,,,,,",",,VVVVVVVV,,,,,,TT,,",",,VVVVVVVV,,####,,,,",
+",,,,,,,,,,,,##G#,,,,",",,,,,,,,,,,,,,,,,,,,","QQQQQQQQQQQQQQQQQQQQ","QQQQQQQQQQQQQQQQQQQQ",",,,,,,,,,,,,,,,,,,,,",
+"###,,ZZZZ,,####,,###","###,,ZZZZ,,####,,###",",,,,,,,,,,,,,,,,,,,,","QQQQQQQQQQQQQQQQQQQQ","QQQQQQQQQQQQQQQQQQQQ",
+",,,,,,,,,,,,,,,,,,,,","####,,MM,,####,,####","####,,,,,,####,,####",",,,,,,,,,,,,,,,,,,,,","TT,,,,####,,,,,,,,TT",
+",,,,,,####,,PPPP,,,,",",,,,,,,,,,,,PPPP,,,,","####,,,,####,,,,####","####,,,,####,,,,####",",,,,,,,,,,,,,,,,,,,,",
+"QQQQQQQQQQQQQQQQQQQQ","QQQQQQQQQQQQQQQQQQQQ",",,,,,,,,,,,,,,,,,,,,"];
+
+const F3 = [
+  { id:'ze', giver:'ze', at:[10,3], type:'quiz', where:'o Seu Zé no Cais do Valongo', goal:'ACHAR O SEU ZÉ NO CAIS DO VALONGO',
+    intro:[ { who:'ze', t:'Sou o Seu Zé, guia de memória aqui da Saúde. Cada pedra dessa rua tem nome.' },
+            { who:'ze', t:'Ali é o <b>Cais do Valongo</b>. Por ele entraram cerca de um milhão de africanos escravizados. Ficou soterrado quase 200 anos e reapareceu em <b>2011</b>, nas obras da zona portuária.' + src('Fontes: Global Voices, 2017; Agência Senado, 10/07/2017.') },
+            { who:'me', t:'A Diretoria da Enlatados quer cercar isso aqui pra gravar clipe.' },
+            { who:'ze', t:'Então me responde, pra ver se você sabe o que tá defendendo:' } ],
+    quiz:{ q:'Em que ano a UNESCO reconheceu o Cais do Valongo como Patrimônio Mundial?', opts:[
+      { t:'2017', ok:true },
+      { t:'1888', r:'1888 é o ano da abolição. O reconhecimento veio mais de um século depois.' },
+      { t:'1950', r:'Em 1950 o cais ainda tava debaixo do aterro. Tenta de novo.' } ] },
+    after:[ { who:'ze', t:'Em <b>9 de julho de 2017</b>, por decisão unânime do Comitê do Patrimônio Mundial, reunido em Cracóvia, na Polônia.' + src('Fonte: Agência Senado, 10/07/2017.') },
+            { who:'ze', t:'Memória não é cenário. Vou contigo.' } ],
+    figs:[ { id:'biko', at:[11,4] } ],
+    idle:'Cada pedra tem nome. Bora pro armazém.',
+    act:{ l:'Memória viva', d:'Dano e enfraquece ela', kind:'weak', a:9, b:13, txt:'Seu Zé conta a história do Valongo pedra por pedra, sem pressa.' },
+    win:'O cais segue aberto, de graça, pra quem quiser lembrar.',
+    mural:[ '<b>Cais do Valongo.</b> Redescoberto em 2011, Patrimônio Mundial da UNESCO desde 9 de julho de 2017.' + src('Fonte: Agência Senado, 10/07/2017.'),
+            '<b>Steve Biko (1946–1977).</b> Movimento da Consciência Negra, África do Sul.' ] },
+
+  { id:'ana', giver:'ana', at:[3,12], type:'gather', where:'a Prof.ª Ana na Saúde', goal:'FALAR COM A PROF.ª ANA NA SAÚDE',
+    prog:'RODA DE REFERÊNCIA', word:'Roda de referência', back:'pra Prof.ª Ana',
+    others:[ { id:'fanon', at:[17,9] }, { id:'lorde', at:[2,24] }, { id:'malcolm', at:[15,18] } ],
+    intro:[ { who:'ana', t:'Sou a Ana, professora de história do cursinho. A Diretoria quer colar logomarca em cima do nosso mural.' },
+            { who:'ana', t:'Antes da assembleia, faz a <b>roda de referência</b>: lê os três lambes da diáspora que eu colei pela Saúde e pela Gamboa. <b>Frantz Fanon</b>, <b>Audre Lorde</b> e <b>Malcolm X</b>.' },
+            { who:'me', t:'Nosso sangue vem de África. Bora.' } ],
+    wait: n => `Leu ${n} de 3 lambes. Os outros tão colados pela Saúde e pela Gamboa.`,
+    done:[ { who:'ana', t:'Leu os três? Então você sabe: a luta de lá e a luta de cá conversam. Tô contigo.' } ],
+    idle:'Roda feita. Bora pro armazém.',
+    act:{ l:'Roda de referência', d:'Dano alto', kind:'dmg', a:13, b:18, txt:'Ana cita Fanon, Lorde e Malcolm em sequência. A Diretoria pede intervalo.' },
+    win:'E o mural fica sem logomarca nenhuma.',
+    mural:[ '<b>Frantz Fanon</b> (Os condenados da terra, 1961), <b>Audre Lorde</b> (Sister Outsider, 1984) e <b>Malcolm X</b> (“por todos os meios necessários”, 1964).' ] },
+
+  { id:'duda', giver:'duda', at:[13,20], type:'fetch', where:'a Duda no largo da Gamboa', goal:'ACHAR A DUDA NO LARGO DA GAMBOA',
+    prog:'PEDAÇOS DO MAPA', back:'pra Duda',
+    items:{ name:'MAPA', col:P.g, at:[[0,9],[19,24],[6,27]] },
+    intro:[ { who:'duda', t:'Sou a Duda. Faço cartografia social com os moradores da Gamboa: mapa desenhado por quem mora.' },
+            { who:'duda', t:'Aprendi com o <b>Milton Santos</b>, o geógrafo baiano do território usado: o território de quem vive nele. O lambe dele tá aqui no largo.' },
+            { who:'duda', t:'O mapa rasgou em <b>três pedaços</b>. Sem ele, a Diretoria diz que aqui é “área vazia”. Me ajuda?' } ],
+    figs:[ { id:'milton', at:[17,21] } ],
+    wait: n => `${n} de 3 pedaços. Sem o mapa inteiro, ela inventa que aqui não mora ninguém.`,
+    done:[ { who:'duda', t:'Mapa inteiro! No rodapé eu escrevi o <b>Ailton Krenak</b>, que lançou Ideias para adiar o fim do mundo em 2019 e, em 2023, foi o primeiro indígena eleito para a Academia Brasileira de Letras.' },
+           { who:'duda', t:'Bora mostrar pra Diretoria quem mora na “área vazia”.' } ],
+    idle:'Mapa na mão. Bora pro armazém.',
+    act:{ l:'Mapa da quebrada', d:'Próximo golpe vale dobrado', kind:'dbl', txt:'Duda abre o mapa feito pelos moradores. A “área vazia” tem nome em cada casa.' },
+    win:'O mapa oficial agora tem o nome de cada casa.',
+    mural:[ '<b>Milton Santos (1926–2001).</b> “O território é o chão e mais a população.” <b>Ailton Krenak</b>: Ideias para adiar o fim do mundo (2019), Academia Brasileira de Letras (2023).' + src('Fonte: Revista Interface (UFT).') ] },
+
+  { id:'cris', giver:'cris', at:[12,6], type:'quiz', where:'a Cris perto do armazém', goal:'FALAR COM A CRIS PERTO DO ARMAZÉM',
+    intro:[ { who:'cris', t:'Sou a Cris, atriz de teatro de rua aqui da Pequena África. Ensaio na calçada mesmo.' },
+            { who:'cris', t:'Meu mestre é o <b>Abdias Nascimento</b>. O teatro dele formou atores negros vindos da classe trabalhadora, gente que nunca tinha tido palco.' + src('Fonte: Revista de Antropologia (USP).') },
+            { who:'me', t:'Cris, preciso de você na assembleia contra a Diretoria.' },
+            { who:'cris', t:'Vou. Mas primeiro, pergunta de ensaio:' } ],
+    quiz:{ q:'Em que ano Abdias Nascimento fundou o Teatro Experimental do Negro, no Rio de Janeiro?', opts:[
+      { t:'1944', ok:true },
+      { t:'1988', r:'1988 é o ano da Constituição e do centenário da abolição. O TEN é bem mais antigo.' },
+      { t:'1922', r:'1922 é a Semana de Arte Moderna, em São Paulo. O TEN veio depois.' } ] },
+    after:[ { who:'cris', t:'<b>1944</b>. E em 1980 ele publicou <b>O Quilombismo</b>, pensando o quilombo como forma de organização política.' + src('Fontes: Estudos Avançados (SciELO); NASCIMENTO, O Quilombismo, 1980.') },
+            { who:'cris', t:'Cena pronta. Bora pro armazém.' } ],
+    figs:[ { id:'abdias', at:[16,6] } ],
+    idle:'Figurino pronto. Bora pro armazém.',
+    act:{ l:'Teatro de rua', d:'Dano e moral', kind:'healdmg', a:8, b:12, v:10, txt:'Cris encena a reunião da Diretoria na calçada. A rua inteira ri.' },
+    win:'E o armazém vira palco de teatro negro.',
+    mural:[ '<b>Abdias Nascimento (1914–2011).</b> Teatro Experimental do Negro (1944), Museu de Arte Negra (1950), O Quilombismo (1980).' + src('Fonte: Estudos Avançados (SciELO).') ] },
+
+  { id:'nenem', giver:'nenem', at:[5,12], type:'fetch', where:'o Neném na Pedra do Sal', goal:'ACHAR O NENÉM NA PEDRA DO SAL',
+    prog:'INSTRUMENTOS DA RODA', back:'pro Neném',
+    items:{ name:['PANDEIRO','TAMBORIM','CUÍCA'], col:[P.w,P.p,P.y], at:[[19,2],[0,18],[11,27]] },
+    intro:[ { who:'nenem', t:'Sou o Neném, do samba da Pedra do Sal. Roda de samba é assembleia com pandeiro.' },
+            { who:'nenem', t:'A Diretoria quer gravar clipe aqui e mandar a roda embora. Hoje a roda vai pro ato. Mas sumiram <b>pandeiro, tamborim e cuíca</b>.' } ],
+    figs:[ { id:'rufino', at:[9,12] } ],
+    wait: n => `${n} de 3 instrumentos. Sem cuíca o samba chora de outro jeito.`,
+    done:[ { who:'nenem', t:'Instrumento na mão! O lambe do <b>Luiz Rufino</b> tá ali: Pedagogia das encruzilhadas. A roda também ensina.' },
+           { who:'nenem', t:'E no fim tem samba-rock do <b>Bebeto</b> pra ninguém ficar parado. Bora.' } ],
+    idle:'Pandeiro afinado. Bora pro armazém.',
+    act:{ l:'Roda de samba', d:'Recupera moral', kind:'heal', v:18, txt:'Neném puxa o samba e a roda canta junto.' },
+    win:'A roda fica. Toda segunda, na Pedra do Sal.',
+    mural:[ '<b>Luiz Rufino</b>: Pedagogia das encruzilhadas (2019). <b>Bebeto</b>, voz do samba-rock.' ] },
+];
+
+/* ------------------------------------------------------------------ fases */
+const PHASES = [
+  { n:1, name:'ALEMÃO, MANGUINHOS E MARÉ', map:MAP1, missions:F1, mestres:M1, start:[10,12], deco:'castle', castleY:7,
+    region: y => y <= 6 ? 'ALEMÃO' : y <= 17 ? 'MANGUINHOS' : 'MARÉ',
+    labels:[['COMPLEXO DO ALEMÃO',1,0*T+10,P.y],['ESCOLA DANDARA',10*T+2,3*T+11,P.p],['AV. BRASIL',2*T,18*T+10,P.y],['CPV · TIMBAU',12*T+2,22*T+11,P.p],['MURAL',6*T+3,17*T-2,P.p],['MANGUINHOS',1,13*T+10,P.y],['MARÉ',1,20*T+10,P.y]],
+    story:['A Enlatados Records quer comprar o prédio do <b>CPV</b>, o pré-vestibular comunitário do Morro do Timbau, na Maré, e transformar tudo em estúdio de jingle.',
+           'Antes da assembleia, sobe o Alemão para encontrar <b>Dona Zilda</b> na Escola Quilombista Dandara de Palmares e passa na horta de Manguinhos, onde a memória de <b>Nêgo Bispo</b> ensina a confluir. Depois monta a tropa e encara o Pasteurizador.'],
+    startMe:'A Enlatados quer o prédio do CPV, lá no Timbau. Primeiro vou na Dona Zilda, na Escola Dandara, e na memória do Nêgo Bispo, na horta. Depois a tropa:',
+    doorGoal:'PRO CPV', doorName:'CPV', doorArt:'o CPV',
+    muralTitle:'MURAL DE REFERÊNCIAS', muralSub:'Pintado pela quebrada, com nomes de quem ensina a gente a se organizar.',
+    muralExtra:[ '<b>Escola Quilombista Dandara de Palmares · Complexo do Alemão.</b> Escola comunitária construída pelo coletivo Ocupa Alemão, que surgiu em 2012. Nasceu dos encontros na laje da Dona Zilda, em 2017.' + src('Fonte: LUCENA, Revista Estado da Arte (UFU), 2024; Revista Enfil (UFF).'),
+                 '<b>Dona Zilda Chaves.</b> Mãe e avó, entrou no Ocupa Alemão em 2013 e abriu a casa e a laje para o coletivo. A escola segue se apoiando no cuidado dela.' + src('Fonte: LUCENA, Revista Estado da Arte (UFU), 2024.'),
+                 '<b>Nêgo Bispo · Antônio Bispo dos Santos (1959–2023).</b> Lavrador e pensador quilombola do Piauí. “Começo, meio e começo.”' + src('Fonte: A terra dá, a terra quer, 2023.') ],
+    boss:{ id:'boss', name:'O PASTEURIZADOR', tag:'RODA DE ARGUMENTO · CPV', hp:100,
+      intro:[ { who:'boss', t:'Ah, o pessoal da quebrada. Olha, eu pago bem por esse prédio. Vira estúdio de jingle, com ar-condicionado e tudo.' },
+              { who:'me', t:'Aqui funciona o CPV. Daqui saiu gente pra universidade que ninguém esperava. A assembleia já tá do lado de fora. Bora conversar?' },
+              { who:'boss', t:'Conversar? Política não dá engajamento. Mas vamos lá.' } ],
+      atk:['oferece um cheque gordo pela laje','mostra um contrato de 40 páginas','diz que política não dá engajamento','promete um milhão de plays','fala que pré comunitário não dá lucro'],
+      lose:'Tá bom, tá bom. Ninguém me avisou que a quebrada estudava.',
+      me:'O CPV segue sendo da Maré. Mas a Enlatados não desiste fácil.' } },
+  { n:2, name:'BAIXADA FLUMINENSE', map:MAP2, missions:F2, start:[10,14], deco:'train',
+    region: () => 'BAIXADA',
+    labels:[['LINHA DO TREM',12*T,1*T+12,P.y],['RÁDIO',13*T+1,4*T+11,P.p],['ESCOLA',8*T+2,9*T-2,P.p],['PRAÇA',1,9*T-2,P.p],['HORTA',14*T+2,9*T-2,P.p],['MURAL',6*T+3,16*T-2,P.p],['BAIXADA',1,21*T+10,P.y]],
+    story:['A Enlatados perdeu a briga pelo CPV e mudou de tática: comprou a frequência da rádio comunitária da Baixada e instalou <b>O Algoritmo</b>, que só toca jingle.',
+           'A rádio era onde o rap da quebrada tocava primeiro. Monta uma tropa nova e devolve a antena pro povo.'],
+    startMe:'O Algoritmo tomou a rádio comunitária. Antena sem povo não transmite nada. Bora montar a tropa:',
+    doorGoal:'PRA RÁDIO', doorName:'rádio', doorArt:'a rádio',
+    muralTitle:'MURAL DA BAIXADA', muralSub:'Educação popular, palavra, comida e som: quem a rádio tem que tocar.',
+    boss:{ id:'boss2', name:'O ALGORITMO', tag:'RODA DE ARGUMENTO · RÁDIO', hp:110,
+      intro:[ { who:'boss2', t:'Bem-vindos à rádio otimizada. Eu decido o que toca. Jingle tem 98% de retenção.' },
+              { who:'me', t:'Rádio comunitária é de quem escuta. A tropa veio devolver a antena.' },
+              { who:'boss2', t:'Processando… “comunidade” não consta no meu banco de dados. Iniciando debate.' } ],
+      atk:['joga sua faixa pra página 47 da busca','pula seu verso pra tocar anúncio','troca o programa por playlist automática','diz que periferia não tem público','corta o sinal da antena'],
+      lose:'Erro 404: argumento não encontrado. Devolvendo a frequência.',
+      me:'A rádio voltou pra Baixada. Agora falta o último round.' } },
+  { n:3, name:'PEQUENA ÁFRICA', map:MAP3, missions:F3, start:[10,9], deco:null,
+    region: y => y >= 18 ? 'GAMBOA' : 'SAÚDE',
+    labels:[['BAÍA DE GUANABARA',6*T,0*T+11,P.p],['CAIS DO VALONGO',2*T+6,3*T-3,P.y],['ARMAZÉM',12*T+3,4*T-3,P.p],['PEDRA DO SAL',5*T-6,10*T-3,P.y],['MURAL',6*T+3,16*T-2,P.p],['LARGO',12*T+8,20*T-3,P.p],['SAÚDE',1,9*T+10,P.y],['GAMBOA',1,18*T+10,P.y]],
+    story:['Sem o CPV e sem a rádio, a Enlatados mandou <b>A Diretoria</b>. O plano: cercar a Pequena África, na zona portuária do Rio, e vender a história da quebrada como cenário de clipe.',
+           'Memória não é cenário. Última tropa, última assembleia.'],
+    startMe:'A Diretoria quer cercar a Pequena África pra gravar clipe. Memória não é cenário. Bora montar a tropa:',
+    doorGoal:'PRO ARMAZÉM', doorName:'armazém', doorArt:'o armazém',
+    muralTitle:'MURAL DA PEQUENA ÁFRICA', muralSub:'Memória da diáspora, do Valongo ao samba.',
+    boss:{ id:'boss3', name:'A DIRETORIA', tag:'RODA DE ARGUMENTO · ARMAZÉM', hp:120,
+      intro:[ { who:'boss3', t:'Lindo esse cenário. A gente cerca o cais, cobra ingresso e grava o clipe do verão.' },
+              { who:'me', t:'Isso aqui não é cenário. É memória. E a assembleia já tá na rua.' },
+              { who:'boss3', t:'Memória não paga patrocínio. Mas vamos ouvir.' } ],
+      atk:['quer cobrar ingresso pra pisar na história','chama a memória de “estética de clipe”','cola logomarca em cima do mural','oferece patrocínio em troca de silêncio','manda a segurança fechar a rua'],
+      lose:'A Diretoria vai… levar isso pro conselho. E o conselho vai dizer não.',
+      me:'Nosso sangue vem de África. A luta coletiva salva.' } },
+];
+
+/* ------------------------------------------------------------------ mundo */
+const MW = 20, MH = 28;
+const WALK = new Set(['.', ',', 'P', 'Q']);
+const world = document.createElement('canvas'); world.width = MW * T; world.height = MH * T;
+const wx = world.getContext('2d');
+function rect(c, col, x, y, w, h){ c.fillStyle = col; c.fillRect(x, y, w, h); }
+function paintWorld(ph){
+  const MAP = ph.map;
+  wx.clearRect(0, 0, world.width, world.height);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++){
+    const t = MAP[y][x], X = x * T, Y = y * T;
+    if (t === 'A'){ rect(wx, '#232323', X, Y, T, T); if (y % 2 === 0 && x % 2 === 0) rect(wx, P.y, X + 4, Y + 14, 8, 2); if (y % 2 === 1 && x % 3 === 0) rect(wx, '#3a3a3a', X + 2, Y + 4, 3, 3); }
+    else if (t === '.'){ rect(wx, '#2e2e2e', X, Y, T, T); if (y % 2 === 0 && x % 2 === 0) rect(wx, '#d8d2c4', X + 4, Y + 15, 8, 1); if ((x * 7 + y) % 5 === 0) rect(wx, '#262626', X + 9, Y + 5, 2, 2); }
+    else if (t === ','){ rect(wx, '#6a655c', X, Y, T, T); rect(wx, '#5a564e', X, Y + 15, T, 1); rect(wx, '#5a564e', X + 15, Y, 1, T); }
+    else if (t === 'P'){ rect(wx, '#7c6a4e', X, Y, T, T); rect(wx, '#8c7a5c', X + 2, Y + 2, 5, 5); rect(wx, '#8c7a5c', X + 9, Y + 9, 5, 5); }
+    else if (t === 'Q'){ rect(wx, '#4a4742', X, Y, T, T); for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) rect(wx, (i + j + x) % 3 ? '#5e5a52' : '#68645b', X + i * 5 + (j % 2 ? 2 : 0), Y + j * 4 + 1, 4, 3); }
+    else if (t === '='){ rect(wx, '#3a3530', X, Y, T, T); for (let k = 0; k < 4; k++) rect(wx, '#5e3a1a', X + k * 4 + 1, Y + 1, 2, 14); rect(wx, '#9a948a', X, Y + 4, T, 2); rect(wx, '#9a948a', X, Y + 10, T, 2); }
+    else if (t === '~'){ rect(wx, '#1e3a5a', X, Y, T, T); rect(wx, '#2e5a80', X + ((x + y) % 3) * 4, Y + 5, 6, 1); rect(wx, '#2e5a80', X + 8, Y + 11, 5, 1); }
+    else if (t === 'V'){ rect(wx, '#4e4236', X, Y, T, T); const st = ['#8a7a66','#7a6a58','#94846e']; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) rect(wx, st[(x + y + i + j) % 3], X + 1 + i * 8 + (j ? 2 : 0) - (j && i ? 2 : 0), Y + 1 + j * 8, 6, 6); }
+    else if (t === 'Z'){ rect(wx, '#8a8478', X, Y, T, T); rect(wx, '#76705f', X, Y + (x % 2 ? 4 : 10), T, 2); rect(wx, '#9c9688', X + 3, Y + 2, 5, 2); if (y === 11) rect(wx, '#6a645a', X + 4, Y + 12, 8, 2); }
+    else if (t === '#' || t === 'S' || t === 'R' || t === 'G'){
+      const brick = ['#8a3a26','#a0482e'][(x + y) % 2];
+      rect(wx, brick, X, Y, T, T); rect(wx, '#6e2c1c', X, Y + 7, T, 1); rect(wx, '#6e2c1c', X + ((y % 2) ? 4 : 11), Y, 1, 7); rect(wx, '#6e2c1c', X + ((y % 2) ? 11 : 4), Y + 8, 1, 8);
+      if (MAP[y - 1] && !'#SRG'.includes(MAP[y - 1][x])){ rect(wx, '#9a948a', X, Y, T, 4); rect(wx, '#5e5a54', X + 3, Y - 3, 1, 4); rect(wx, '#5e5a54', X + 11, Y - 3, 1, 4); }
+      if ((x * 3 + y) % 4 === 0 && t === '#'){ rect(wx, '#1a1412', X + 5, Y + 4, 6, 5); rect(wx, P.y, X + 6, Y + 5, 2, 2); }
+      if (t === 'S'){ rect(wx, '#3a2a1a', X + 3, Y + 4, 10, 12); rect(wx, P.p, X + 1, Y + 1, 14, 4); rect(wx, P.k, X + 3, Y + 2, 10, 1); }
+      if (t === 'G'){ rect(wx, '#3a3a42', X + 2, Y + 3, 12, 13); for (let k = 0; k < 4; k++) rect(wx, '#55555e', X + 2, Y + 5 + k * 3, 12, 1); rect(wx, P.o, X + 2, Y + 1, 12, 2); }
+      if (t === 'R'){ rect(wx, P.n, X + 7, Y - 14, 2, 18); rect(wx, P.o, X + 4, Y - 14, 8, 2); rect(wx, P.n, X + 5, Y - 8, 6, 1); }
+    }
+    else if (t === 'H'){ rect(wx, '#3a2a18', X, Y, T, T); for (let k = 0; k < 3; k++){ rect(wx, P.G, X + 2 + k * 5, Y + 6, 2, 8); rect(wx, P.g, X + 1 + k * 5, Y + 5, 4, 3); } }
+    else if (t === 'W'){ rect(wx, '#2f4a3a', X, Y, T, T); rect(wx, '#4a6a52', X + ((y + x) % 3) * 4, Y + 5, 6, 1); rect(wx, '#4a6a52', X + 6, Y + 11, 5, 1); }
+    else if (t === 'T'){ rect(wx, '#6a655c', X, Y, T, T); rect(wx, '#5e3a1a', X + 7, Y + 9, 3, 7); rect(wx, P.G, X + 2, Y + 1, 12, 9); rect(wx, P.g, X + 4, Y + 2, 5, 3); }
+    else if (t === 'C'){ rect(wx, '#6a655c', X, Y, T, T); }
+    else if (t === 'E'){ rect(wx, '#e3d3ae', X, Y, T, T); const top = !(MAP[y - 1] && MAP[y - 1][x] === 'E');
+      if (top){ rect(wx, '#7a3a26', X, Y, T, 4); rect(wx, [P.y, P.r, P.G, P.k][x % 4], X + 3, Y + 7, 10, 3); }
+      else { rect(wx, [P.G, P.y, P.r, P.y][x % 4], X + 2, Y + 2, 5, 5); if (x % 2) rect(wx, '#3a2a1a', X + 8, Y + 6, 6, 10); else rect(wx, '#2a3a4a', X + 9, Y + 2, 5, 5); } }
+    else if (t === 'M'){ rect(wx, '#d9d0b8', X, Y, T, T); const cols = [P.o, P.g, P.y, P.r, P.b]; for (let k = 0; k < 4; k++){ rect(wx, cols[(x + k) % 5], X + 1 + k * 4, Y + 3 + (k % 2) * 3, 3, 9); } rect(wx, P.k, X, Y + 14, T, 2); rect(wx, P.k, X, Y, T, 1); }
+  }
+  if (ph.deco === 'castle'){   // castelo da Fiocruz (estilizado)
+    const cx0 = 0, cy0 = (ph.castleY || 3) * T;
+    rect(wx, '#c98a5a', cx0 + 4, cy0 + 10, 56, 38); rect(wx, '#b07444', cx0 + 4, cy0 + 22, 56, 2);
+    for (let k = 0; k < 4; k++){ rect(wx, '#c98a5a', cx0 + 6 + k * 14, cy0 + 4, 8, 8); rect(wx, '#3a6a5a', cx0 + 7 + k * 14, cy0 - 2, 6, 6); }
+    for (let k = 0; k < 5; k++){ rect(wx, '#3a2a1a', cx0 + 9 + k * 10, cy0 + 28, 4, 8); rect(wx, '#ffd9a0', cx0 + 10 + k * 10, cy0 + 14, 2, 4); }
+    rect(wx, '#3a2a1a', cx0 + 26, cy0 + 36, 12, 12);
+  }
+  if (ph.deco === 'train'){    // trem parado na linha
+    for (let k = 0; k < 2; k++){ const X = T + k * 4 * T + k * 4; rect(wx, '#b8b8b0', X, 3, 4 * T, 2 * T - 6); rect(wx, P.o, X, 3 * 1 + 14, 4 * T, 3);
+      for (let w = 0; w < 5; w++) rect(wx, '#2a3a4a', X + 4 + w * 12, 7, 8, 7); rect(wx, '#3a3a3a', X + 6, 2 * T - 5, 6, 3); rect(wx, '#3a3a3a', X + 4 * T - 12, 2 * T - 5, 6, 3); }
+  }
+  wx.font = 'bold 7px monospace';
+  for (const [txt, x, y, col] of ph.labels){ wx.fillStyle = col; wx.fillText(txt, x, y); }
+}
+
+/* ------------------------------------------------------------------ estado */
+let S, PH;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mById = id => PH.missions.find(m => m.id === id);
+const mByGiver = id => PH.missions.find(m => m.giver === id);
+function findTile(ch){ for (let y = 0; y < MH; y++){ const x = PH.map[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; }
+
+function newState(i, picked){
+  PH = PHASES[i];
+  const [sx, sy] = PH.start;
+  S = { phase:i, px:sx, py:sy, fx:sx, fy:sy, path:[], face:1, walkT:0, tropa:[], picked, ms:{}, items:[], npcs:[], seen:new Set(),
+        mural:false, met:new Set(), region:PH.region(sy), target:null, door:findTile('G'), muralAt:findTile('M') };
+  (PH.mestres || []).forEach(x => S.npcs.push({ id:x.id, x:x.at[0], y:x.at[1], mid:null, kind:'mestre' }));
+  picked.forEach(id => {
+    const m = mById(id); S.ms[id] = { st:0, n:0, got:new Set() };
+    S.npcs.push({ id:m.giver, x:m.at[0], y:m.at[1], mid:id, kind:'giver' });
+    (m.others || []).forEach(o => S.npcs.push({ id:o.id, x:o.at[0], y:o.at[1], mid:id, kind:'other' }));
+    (m.figs || []).forEach(f => S.npcs.push({ id:f.id, x:f.at[0], y:f.at[1], mid:id, kind:'fig' }));
+  });
+  paintWorld(PH); updateHud();
+}
+
+/* ------------------------------------------------------------------ canvas da tela */
+const cv = $('#cv'), cx = cv.getContext('2d');
+let W, H, SCALE, camY = 0, camX = 0;
+const VIEW = 15;   // tiles visíveis na largura do celular (o mapa tem 20)
+function resize(){ W = innerWidth; H = innerHeight; const d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); cx.imageSmoothingEnabled = false; SCALE = Math.max(W / (MW * T), Math.min(W / (VIEW * T), 2.2)); }
+addEventListener('resize', resize); resize();
+
+/* ------------------------------------------------------------------ hud */
+function spriteCanvas(id, scale = 2){
+  const c = document.createElement('canvas');
+  if (id === 'me'){ c.width = 16 * scale; c.height = 24 * scale; drawGrid(c.getContext('2d'), ME_G, ME_MAP, 0, 0, scale); }
+  else { const n = CAST[id]; c.width = 12 * scale; c.height = 20 * scale; drawGrid(c.getContext('2d'), n.g, n.m, 0, 0, scale); }
+  return c;
+}
+function updateHud(){
+  if (!S) return;
+  const t = $('#tropa'); t.innerHTML = `<span>F${S.phase + 1}</span>`;
+  ['me', ...(PH.mestres || []).map(x => x.id), ...S.picked.map(id => mById(id).giver)].forEach(id => { const c = spriteCanvas(id, 2); if (id === 'me' || S.tropa.includes(id) || S.met.has(id)) c.classList.add('on'); t.appendChild(c); });
+  $('#goal').textContent = goalText();
+}
+const unmet = () => (PH.mestres || []).filter(x => !S.met.has(x.id));
+const ready = () => S.tropa.length >= PICK && !unmet().length;
+function goalText(){
+  if (ready()) return `▶ TROPA COMPLETA. VAI ${PH.doorGoal}.`;
+  const g = [...unmet().map(x => x.goal), ...S.picked.map(mById).filter(m => S.ms[m.id].st < 2).map(m => {
+    const st = S.ms[m.id];
+    if (m.type === 'quiz' || st.st === 0) return m.goal;
+    if (st.n >= 3) return `VOLTAR ${m.back.toUpperCase()}`;
+    return `${m.prog}: ${st.n}/3`;
+  })];
+  return '▶ ' + g[0] + (g.length > 1 ? `  (+${g.length - 1})` : '');
+}
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+/* ------------------------------------------------------------------ diálogo */
+let DQ = [], dOpen = false, dOnEnd = null, dlgLine = null;
+function portraitFor(who){
+  const box = $('#portrait'); box.innerHTML = '';
+  if (who === 'me'){ const im = new Image(); im.src = 'eu.png'; box.appendChild(im); return '<span class="nm">FLVXL</span>'; }
+  if (who === 'narr') return '';
+  box.appendChild(spriteCanvas(who, 5)); return `<span class="nm">${CAST[who].name}</span><span class="rl">${CAST[who].role}</span>`;
+}
+function talk(lines, onEnd){ DQ = lines.slice(); dOnEnd = onEnd || null; dOpen = true; $('#dlg').classList.add('on'); nextLine(); }
+function nextLine(){
+  if (!DQ.length){ dOpen = false; dlgLine = null; $('#dlg').classList.remove('on'); const f = dOnEnd; dOnEnd = null; f && f(); return; }
+  const L = DQ.shift();
+  $('#who').innerHTML = portraitFor(L.who);
+  $('#portrait').style.display = L.who === 'narr' ? 'none' : 'flex';
+  $('#portrait').classList.toggle('fig', !!(CAST[L.who] && (CAST[L.who].fig || CAST[L.who].real)));
+  $('#say').classList.toggle('nar', !!L.nar);
+  const ch = $('#choices'); ch.innerHTML = ''; $('#next').style.display = L.choices ? 'none' : 'block';
+  $('#say').innerHTML = L.t;
+  if (L.choices){
+    const readyAt = performance.now() + 400;
+    L.choices.forEach(o => { const b = document.createElement('button'); b.textContent = o.t; b.onclick = e => { e.stopPropagation(); if (performance.now() < readyAt) return; o.go(); }; ch.appendChild(b); });
+  }
+  dlgLine = L;
+}
+$('#dlg').addEventListener('pointerdown', e => { if (dlgLine && dlgLine.choices) return; e.stopPropagation(); nextLine(); });
+
+/* ------------------------------------------------------------------ missões */
+function activate(m){
+  const st = S.ms[m.id]; if (st.st) return; st.st = 1;
+  if (m.type === 'fetch') m.items.at.forEach(([x, y], i) => S.items.push({ x, y, mid:m.id,
+    name: Array.isArray(m.items.name) ? m.items.name[i] : m.items.name, col: Array.isArray(m.items.col) ? m.items.col[i] : m.items.col, shape: m.shape || 'book' }));
+  if (m.type === 'gather') st.n = st.got.size;
+  updateHud();
+}
+function quizLines(m){
+  return [{ who:m.giver, t:m.quiz.q, choices: shuffle(m.quiz.opts.slice()).map(o => ({ t:o.t, go: o.ok
+    ? () => talk([...m.after, joinLine(m.giver)], () => finish(m))
+    : () => talk([{ who:m.giver, t:o.r }, ...quizLines(m)]) })) }];
+}
+function giverTalk(m){
+  const st = S.ms[m.id], who = m.giver;
+  if (st.st === 2) return talk([{ who, t:m.idle }]);
+  if (m.type === 'quiz'){ const first = !st.st; activate(m); return talk([...(first ? m.intro : []), ...quizLines(m)]); }
+  if (!st.st){ activate(m); return talk(m.intro); }
+  if (st.n < 3) return talk([{ who, t:m.wait(st.n) }]);
+  return talk([...m.done, joinLine(who)], () => finish(m));
+}
+function finish(m){ S.ms[m.id].st = 2; if (!S.tropa.includes(m.giver)) S.tropa.push(m.giver); updateHud(); toast('+1 NA TROPA'); vib([20, 40, 20]); }
+function interact(n){
+  if (n.kind === 'mestre'){
+    const ms = PH.mestres.find(x => x.id === n.id), first = !S.met.has(n.id);
+    return talk(first ? ms.lines : ms.again, () => { if (first){ S.met.add(n.id); updateHud(); toast(ms.power); vib([20, 40, 20]); } });
+  }
+  const m = mById(n.mid), st = S.ms[n.mid];
+  if (n.kind === 'giver') return giverTalk(m);
+  const c = CAST[n.id];
+  if (c.fig){
+    S.seen.add(n.id);
+    const lines = c.lines.map(t => ({ who:n.id, t }));
+    if (n.kind === 'other' && !st.got.has(n.id)){
+      st.got.add(n.id); if (st.st) st.n = st.got.size; updateHud();
+      lines.push({ who:'narr', t:`<b>${m.word}: ${st.got.size}/3.</b>` + (st.got.size >= 3 ? ` Volta e conta ${m.back}.` : '') });
+    }
+    return talk(lines);
+  }
+  const o = m.others.find(o => o.id === n.id);
+  if (st.st !== 1) return talk([{ who:n.id, t:o.flavor }]);
+  if (st.got.has(n.id)) return talk([{ who:n.id, t:'Já falei que vou. Compromisso é compromisso.' }]);
+  st.got.add(n.id); st.n = st.got.size; updateHud();
+  return talk([{ who:n.id, t:o.yes }, { who:'narr', t:`<b>${m.word}: ${st.n}/3.</b>` + (st.n >= 3 ? ` Volta e conta ${m.back}.` : '') }]);
+}
+function needMark(n){
+  if (n.kind === 'mestre') return !S.met.has(n.id);
+  const st = S.ms[n.mid];
+  if (n.kind === 'giver') return st.st < 2 && !(st.st === 1 && st.n < 3 && mById(n.mid).type !== 'quiz');
+  if (n.kind === 'other') return CAST[n.id].fig ? !st.got.has(n.id) : (st.st === 1 && !st.got.has(n.id));
+  return false;
+}
+function doorBoss(){
+  const um = unmet();
+  if (um.length) return talk([{ who:'me', t:`Antes de encarar a Enlatados em ${PH.doorArt}, preciso passar com ${um.map(x => CAST[x.id].name.replace(' Chaves', '')).join(' e ')}.` }]);
+  if (S.tropa.length < PICK) return talk([{ who:'me', t:`${PH.doorArt[0].toUpperCase() + PH.doorArt.slice(1)} tá cercado pela Enlatados. Sozinho eu não entro. Tropa: ${S.tropa.length + 1}/${PICK + 1}.` }]);
+  talk(PH.boss.intro, startBattle);
+}
+function showMural(){
+  S.mural = true;
+  talk([{ who:'narr', t:`<b>${PH.muralTitle}</b><br>${PH.muralSub}` }, ...(PH.muralExtra || []).map(t => ({ who:'narr', t })), ...PH.missions.flatMap(m => m.mural.map(t => ({ who:'narr', t })))]);
+}
+
+/* ------------------------------------------------------------------ batalha: roda de argumento */
+const VERSES = ['Cultura de rua é postura', 'Perdura sua caminhada', 'Não ousem medir nossa sede', 'Aqui quem controla as redes',
+  'Respeito é pra quem merece', 'Nosso sangue vem de África', 'Tem conexão que é mágica', 'A luta coletiva salva', 'Escolha bem as suas táticas', 'Underground tipo magma'];
+let B;
+const short = id => id === 'me' ? 'FLVXL' : id === 'zilda' ? 'D. ZILDA' : CAST[id].name.split(' ').pop().toUpperCase();
+function hit(a, b, txt){ let d = a + Math.floor(Math.random() * (b - a + 1)); if (B.dbl){ d *= 2; B.dbl = false; } B.hp = Math.max(0, B.hp - d); return `${txt} <b>−${d} de convencimento.</b>`; }
+function heal(v){ B.moral = Math.min(70, B.moral + v); return ` <b>+${v} de moral.</b>`; }
+function memberAct(id){
+  const mg = mByGiver(id), a = mg ? mg.act : CAST[id].act;
+  const f = {
+    dmg:     () => hit(a.a, a.b, a.txt),
+    heal:    () => a.txt + heal(a.v),
+    healdmg: () => { const h = heal(a.v); return hit(a.a, a.b, a.txt) + h; },
+    weak:    () => { B.weak = true; return hit(a.a, a.b, a.txt) + ' O próximo golpe do outro lado perde força.'; },
+    dbl:     () => { B.dbl = true; return a.txt + ' <b>O próximo golpe vale o dobro.</b>'; },
+  }[a.kind];
+  return { id, who:short(id), l:a.l, d:a.d, f };
+}
+function startBattle(){
+  const bo = PH.boss;
+  B = { hp:bo.hp, max:bo.hp, moral:70, dbl:false, weak:false, vi:0, over:false };
+  $('#battleTag').textContent = bo.tag; $('#foeName').textContent = bo.name;
+  const fc = $('#foeCv').getContext('2d'); fc.clearRect(0, 0, 12, 20); drawGrid(fc, CAST[bo.id].g, CAST[bo.id].m, 0, 0, 1);
+  const mest = (PH.mestres || []).map(x => x.id).filter(id => S.met.has(id));
+  const party = ['me', ...mest, ...S.tropa];
+  $('#party').innerHTML = party.map(id => `<div data-id="${id}"></div>`).join('');
+  party.forEach(id => { const d = $(`#party [data-id="${id}"]`); d.appendChild(spriteCanvas(id, 3)); d.insertAdjacentHTML('beforeend', short(id)); });
+  const acts = [
+    { id:'verso', who:'FLVXL', l:'Verso', d:'Rima da faixa, dano alto', f: () => { const v = VERSES[B.vi++ % VERSES.length]; return hit(14, 20, `FLVXL manda o verso: <em>“${v}”</em>`); } },
+    ...S.tropa.map(memberAct),
+    ...mest.map(memberAct),
+    ...(mest.includes('bispo') ? [] : [{ id:'confluir', who:'TROPA', l:'Confluência', d:'Dano e recupera moral', f: () => { const h = heal(8); return hit(8, 11, 'A tropa <em>conflui</em>, como ensinava Nêgo Bispo: junta sem ninguém deixar de ser quem é.') + h; } }]),
+    { id:'assembleia', who:'TROPA', l:'Assembleia', d:'Só com ele abaixo de 30', f: () => hit(30, 30, 'A <em>assembleia</em> inteira entra e vota.'), need: () => B.hp <= 30 },
+  ];
+  $('#acts').innerHTML = acts.map(a => `<button data-a="${a.id}">${a.who} · ${a.l}<small>${a.d}</small></button>`).join('');
+  acts.forEach(a => $(`#acts [data-a="${a.id}"]`).onclick = () => turn(a));
+  B.acts = acts;
+  $('#blog').innerHTML = `<b>${CAST[bo.id].name}</b> cruza os braços. Escolha o primeiro argumento da tropa.`;
+  refreshBattle(); $('#hud').classList.remove('on'); screen('battle'); $('#battle').scrollTop = 0;
+}
+function refreshBattle(){
+  $('#foeHp').textContent = B.hp; $('#foeBar').style.width = (B.hp / B.max * 100) + '%';
+  $('#moralTx').textContent = B.moral; $('#moralBar').style.width = (B.moral / 70 * 100) + '%';
+  B.acts.forEach(a => $(`#acts [data-a="${a.id}"]`).disabled = B.over || (a.need && !a.need()));
+}
+function turn(a){
+  if (B.over) return;
+  let log = a.f();
+  const bo = PH.boss;
+  if (B.hp <= 0){ B.over = true; log += `<br><br><b>${CAST[bo.id].name} fica sem argumento.</b>`; $('#blog').innerHTML = log; refreshBattle(); setTimeout(win, 1800); return; }
+  let d = 9 + Math.floor(Math.random() * 7); if (B.weak){ d = Math.floor(d / 2); B.weak = false; }
+  B.moral = Math.max(0, B.moral - d);
+  log += `<br><br>${CAST[bo.id].name} ${bo.atk[Math.floor(Math.random() * bo.atk.length)]}. <b>−${d} de moral.</b>`;
+  $('#blog').innerHTML = log; vib(15);
+  if (B.moral <= 0){
+    B.over = true; $('#blog').innerHTML += '<br><br><b>A tropa respira fundo e recua. Bora de novo.</b>'; refreshBattle();
+    setTimeout(() => { screen(null); $('#hud').classList.add('on'); talk([{ who:S.tropa[0], t:`Não tem vergonha em recuar. A gente se reorganiza e volta. ${PH.doorArt[0].toUpperCase() + PH.doorArt.slice(1)} tá ali.` }]); }, 2200);
+    return;
+  }
+  refreshBattle();
+}
+function win(){
+  screen(null);
+  const bo = PH.boss;
+  const lines = [{ who:bo.id, t:bo.lose }, ...S.tropa.map(id => ({ who:id, t:mByGiver(id).win })), ...(PH.mestres || []).map(x => x.win), { who:'me', t:bo.me }];
+  talk(lines, () => {
+    $('#hud').classList.remove('on');
+    if (S.phase < PHASES.length - 1){ save(S.phase + 1); showPhase(S.phase + 1); }
+    else { save(0); screen('end'); $('#end').scrollTop = 0; }
+  });
+}
+
+/* ------------------------------------------------------------------ caminhar */
+function walkable(x, y){
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return false;
+  if (!WALK.has(PH.map[y][x])) return false;
+  if (S.npcs.some(n => n.x === x && n.y === y)) return false;
+  return true;
+}
+function findPath(sx, sy, tx, ty){
+  const key = (x, y) => y * MW + x, prev = new Map([[key(sx, sy), null]]), q = [[sx, sy]];
+  while (q.length){
+    const [x, y] = q.shift(); if (x === tx && y === ty) break;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy, k = key(nx, ny); if (!prev.has(k) && walkable(nx, ny)){ prev.set(k, [x, y]); q.push([nx, ny]); } }
+  }
+  if (!prev.has(key(tx, ty))) return null;
+  const path = []; let c = [tx, ty]; while (c && !(c[0] === sx && c[1] === sy)){ path.unshift(c); c = prev.get(key(c[0], c[1])); }
+  return path;
+}
+function goTo(tx, ty, then){
+  let best = null;
+  if (walkable(tx, ty)) best = findPath(S.px, S.py, tx, ty);
+  else {
+    for (const [dx, dy] of [[0,1],[1,0],[-1,0],[0,-1]]){
+      const nx = tx + dx, ny = ty + dy;
+      if (nx === S.px && ny === S.py){ best = []; break; }
+      if (!walkable(nx, ny)) continue;
+      const p = findPath(S.px, S.py, nx, ny); if (p && (!best || p.length < best.length)) best = p;
+    }
+  }
+  if (!best) return;
+  S.path = best; S.target = then || null;
+  if (!best.length && then){ S.target = null; then(); }
+}
+/* toque e arrasto: arrastar move a câmera; toque sem arrastar anda ou conversa */
+let follow = true, drag = null;
+const clampX = v => Math.max(0, Math.min(Math.max(0, MW * T * SCALE - W), v));
+const clampY = v => Math.max(-70, Math.min(MH * T * SCALE - H + 10, v));
+function setFollow(f){ follow = f; $('#center').style.display = f ? 'none' : 'block'; }
+function tapAt(px, py){
+  const x = Math.floor((px + camX) / (T * SCALE)), y = Math.floor((py + camY) / (T * SCALE));
+  const npc = S.npcs.find(n => n.x === x && n.y === y);
+  const t = PH.map[y] && PH.map[y][x];
+  setFollow(true);
+  if (npc) return goTo(x, y, () => interact(npc));
+  if (t === 'G') return goTo(x, y, doorBoss);
+  if (t === 'M') return goTo(x, y, showMural);
+  if (t === 'E'){ const z = S.npcs.find(n => n.kind === 'mestre' && n.id === 'zilda'); if (z) return goTo(z.x, z.y, () => interact(z)); }
+  goTo(x, y);
+}
+cv.addEventListener('pointerdown', e => {
+  if (dOpen || !S || !$('#hud').classList.contains('on')) return;
+  drag = { id:e.pointerId, x:e.clientX, y:e.clientY, cx:camX, cy:camY, moved:false };
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 10) return;
+  drag.moved = true; setFollow(false);
+  camX = clampX(drag.cx - dx); camY = clampY(drag.cy - dy);
+});
+cv.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (d.moved || dOpen || !S || !$('#hud').classList.contains('on')) return;
+  tapAt(e.clientX, e.clientY);
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+$('#center').addEventListener('click', e => { e.stopPropagation(); setFollow(true); });
+
+/* ------------------------------------------------------------------ loop */
+let last = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (S && !dOpen && S.path.length){
+    S.walkT += dt * 7;
+    const [nx, ny] = S.path[0];
+    S.fx += (nx - S.fx) * Math.min(1, dt * 14); S.fy += (ny - S.fy) * Math.min(1, dt * 14);
+    if (nx !== S.px) S.face = nx > S.px ? 1 : -1;
+    if (Math.abs(S.fx - nx) < .08 && Math.abs(S.fy - ny) < .08){
+      S.px = nx; S.py = ny; S.fx = nx; S.fy = ny; S.path.shift();
+      const ii = S.items.findIndex(b => b.x === S.px && b.y === S.py);
+      if (ii >= 0){ const it = S.items.splice(ii, 1)[0]; const st = S.ms[it.mid]; st.n++; updateHud(); toast(`${it.name} ${st.n}/3`); vib(15); }
+      const reg = PH.region(S.py); if (reg !== S.region){ S.region = reg; toast(reg); }
+      if (!S.path.length && S.target){ const f = S.target; S.target = null; f(); }
+    }
+  }
+  draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+function mark(x, y){ cx.fillStyle = P.y; cx.fillRect(x, y, 4 * SCALE, 4 * SCALE); cx.fillStyle = P.k; cx.fillRect(x + 1.5 * SCALE, y + 1 * SCALE, 1 * SCALE, 2 * SCALE); }
+function draw(t){
+  cx.fillStyle = '#0b0b0b'; cx.fillRect(0, 0, W, H);
+  if (!S) return;
+  const ts = T * SCALE, worldH = MH * ts, sc = SCALE;
+  if (follow){
+    camY += (clampY(S.fy * ts - H * .5) - camY) * .15;
+    camX += (clampX((S.fx + .5) * ts - W * .5) - camX) * .15;
+  } else { camX = clampX(camX); camY = clampY(camY); }
+  cx.save(); cx.translate(-Math.round(camX), -camY);
+  cx.drawImage(world, 0, 0, MW * ts, worldH);
+  for (const b of S.items){
+    const bx = b.x * ts, by = b.y * ts + Math.sin(t * 4 + b.x) * 2 * sc;
+    if (b.shape === 'disc'){ cx.fillStyle = P.k; cx.beginPath(); cx.arc(bx + 8 * sc, by + 8 * sc, 5.5 * sc, 0, 7); cx.fill(); cx.fillStyle = b.col; cx.beginPath(); cx.arc(bx + 8 * sc, by + 8 * sc, 2 * sc, 0, 7); cx.fill(); }
+    else { cx.fillStyle = P.p; cx.fillRect(bx + 3 * sc, by + 4 * sc, 10 * sc, 8 * sc); cx.fillStyle = b.col; cx.fillRect(bx + 3 * sc, by + 4 * sc, 3 * sc, 8 * sc); cx.fillStyle = P.k; cx.fillRect(bx + 7 * sc, by + 6 * sc, 4 * sc, 1 * sc); cx.fillRect(bx + 7 * sc, by + 8 * sc, 4 * sc, 1 * sc); }
+  }
+  const ents = S.npcs.map(n => ({ y:n.y, f: () => {
+    const c = CAST[n.id], bx = n.x * ts + 2 * sc;
+    if (c.fig){   // lambe colado: papel com fita
+      const by = n.y * ts - 6 * sc;
+      cx.fillStyle = '#e9e2d0'; cx.fillRect(bx - 1.5 * sc, by - 1.5 * sc, 15 * sc, 23 * sc);
+      cx.fillStyle = P.o; cx.fillRect(bx - 2 * sc, by - 2 * sc, 4 * sc, 2 * sc); cx.fillRect(bx + 10 * sc, by - 2 * sc, 4 * sc, 2 * sc);
+      drawGrid(cx, c.g, c.m, bx, by, sc);
+      if (needMark(n) && Math.floor(t * 3) % 2 === 0) mark(bx + 4 * sc, by - 8 * sc);
+      return;
+    }
+    const by = n.y * ts - 6 * sc + (Math.floor(t * 2 + n.x) % 2) * sc;
+    if (n.kind === 'mestre'){ cx.fillStyle = 'rgba(255,176,46,.45)'; cx.beginPath(); cx.ellipse(bx + 6 * sc, n.y * ts + 14 * sc, 9 * sc, 3 * sc, 0, 0, 7); cx.fill(); }
+    drawGrid(cx, c.g, c.m, bx, by, sc);
+    if (needMark(n) && Math.floor(t * 3) % 2 === 0) mark(bx + 4 * sc, by - 6 * sc);
+  } }));
+  ents.push({ y:S.fy, f: () => {
+    const bob = S.path.length ? (Math.floor(S.walkT) % 2) * sc : 0;
+    const bx = S.fx * ts, by = S.fy * ts - 9 * sc - bob;
+    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(bx + 2 * sc, S.fy * ts + 13 * sc, 12 * sc, 2 * sc);
+    drawGrid(cx, ME_G, ME_MAP, bx, by, sc, S.face < 0);
+  } });
+  if (!S.mural && S.muralAt && Math.floor(t * 3) % 2 === 0) mark((S.muralAt[0] + .5) * ts, S.muralAt[1] * ts - 9 * sc);
+  if (ready() && S.door){ cx.strokeStyle = P.y; cx.lineWidth = 2; if (Math.floor(t * 3) % 2) cx.strokeRect(S.door[0] * ts + 1, S.door[1] * ts + 1, ts - 2, ts - 2); }
+  ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
+  cx.restore();
+}
+requestAnimationFrame(frame);
+
+/* ------------------------------------------------------------------ telas, fases e áudio */
+function screen(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+const KEY = 'tropaDoQuase.fase';
+function save(i){ try { localStorage.setItem(KEY, String(i)); } catch(e){} }
+function saved(){ try { return Math.max(0, Math.min(2, parseInt(localStorage.getItem(KEY) || '0', 10) || 0)); } catch(e){ return 0; } }
+let nextPick = null, nextPhase = 0;
+function showPhase(i){
+  const ph = PHASES[i];
+  nextPhase = i; nextPick = shuffle(ph.missions.map(m => m.id)).slice(0, PICK);
+  $('#phTag').textContent = `FASE ${ph.n} DE ${PHASES.length}`;
+  $('#phTitle').innerHTML = ph.name.replace(/ (\S+)$/, ' <span>$1</span>');
+  $('#phStory').innerHTML = ph.story.map(p => `<p>${p}</p>`).join('');
+  $('#phList').innerHTML = nextPick.map(id => { const m = ph.missions.find(x => x.id === id), c = CAST[m.giver]; return `<li><canvas data-g="${m.giver}"></canvas><div><b>${c.name}</b><br>${c.role}</div></li>`; }).join('');
+  const ms = ph.mestres || [];
+  $('#phMestL').style.display = ms.length ? 'block' : 'none';
+  $('#phMest').innerHTML = ms.map(x => `<li><canvas data-g="${x.id}"></canvas><div><b>${CAST[x.id].name}</b><br>${CAST[x.id].role}</div></li>`).join('');
+  document.querySelectorAll('#phase canvas[data-g]').forEach(cn => { const s = spriteCanvas(cn.dataset.g, 2); cn.replaceWith(s); });
+  screen('phase'); $('#phase').scrollTop = 0;
+}
+function startPhase(){
+  const i = nextPhase, picked = nextPick;
+  newState(i, picked); setFollow(true); camY = 0; camX = Math.max(0, Math.min(MW * T * SCALE - W, (PH.start[0] + .5) * T * SCALE - W * .5));
+  screen(null); $('#hud').classList.add('on');
+  const names = picked.map(id => mById(id).where);
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' e ' + names[names.length - 1] : names[0];
+  const lines = [{ who:'me', t:`${PH.startMe} ${list}.` }];
+  if (i === 0) lines.push({ who:'narr', t:'Toque no mapa para andar e nas pessoas para conversar. Quem tem um <b>!</b> amarelo em cima tem algo pra te dizer. Quem tem um <b>brilho no chão</b> é mestre. <b>Arraste o dedo</b> para ver o resto do mapa. Os <b>lambes</b> colados nos muros contam quem inspira a quebrada.' });
+  else lines.push({ who:'narr', t:'Os <b>lambes</b> colados nos muros contam quem inspira a quebrada. O <b>mural</b> mostra também as referências das missões que o sorteio não chamou.' });
+  talk(lines);
+}
+const audio = $('#track'); let muted = false;
+$('#mute').addEventListener('click', e => { e.stopPropagation(); muted = !muted; audio.muted = muted; $('#mute').textContent = muted ? 'SOM OFF' : 'SOM ON'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); else if (!$('#intro').classList.contains('on')) audio.play().catch(() => {}); });
+$('#startBtn').addEventListener('click', () => { audio.play().catch(() => {}); showPhase(0); });
+const sv = saved();
+if (sv > 0){ $('#contBtn').style.display = 'block'; $('#contBtn').textContent = `Continuar da fase ${sv + 1}`; }
+$('#contBtn').addEventListener('click', () => { audio.play().catch(() => {}); showPhase(saved()); });
+$('#phGo').addEventListener('click', startPhase);
+$('#againBtn').addEventListener('click', () => showPhase(0));
+
+/* card */
+async function makeCard(){
+  try { await Promise.all([document.fonts.load('40px "Press Start 2P"'), document.fonts.load('700 28px "Space Mono"')]); } catch(e){}
+  const Wc = 1080, Hc = 1920, c = document.createElement('canvas'); c.width = Wc; c.height = Hc; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.fillStyle = '#0b0b0b'; x.fillRect(0, 0, Wc, Hc);
+  x.drawImage(world, 0, 0, MW * T, 13 * T, 0, 360, Wc, Wc * 13 / MW);
+  x.fillStyle = 'rgba(11,11,11,.55)'; x.fillRect(0, 360, Wc, Wc * 13 / MW);
+  x.fillStyle = '#8d877b'; x.font = '700 28px "Space Mono", monospace'; x.fillText('UNDERGROUND TIPO MAGMA · FLVXL', 80, 140);
+  x.fillStyle = '#efe9dc'; x.font = '72px "Press Start 2P", monospace'; x.fillText('UTM', 80, 250); x.fillStyle = '#ff4d12'; x.fillText('O JOGO', 80, 340);
+  const sc = 14; drawGrid(x, ME_G, ME_MAP, 120, 520, sc);
+  S.tropa.forEach((id, i) => drawGrid(x, CAST[id].g, CAST[id].m, 380 + i * 220, 600, sc));
+  x.fillStyle = '#efe9dc'; x.font = '60px "Press Start 2P", monospace'; x.fillText('3 FASES.', 80, 1380); x.fillStyle = '#ffb02e'; x.fillText('ZEREI.', 80, 1480);
+  x.fillStyle = '#8d877b'; x.font = '700 30px "Space Mono", monospace'; x.fillText('MANGUINHOS · BAIXADA · PEQUENA ÁFRICA', 80, 1570);
+  x.fillStyle = '#ff4d12'; x.fillRect(0, Hc - 230, Wc, 230);
+  x.fillStyle = '#0b0b0b'; x.font = '50px "Press Start 2P", monospace'; x.fillText('@AINTIFADA', 80, Hc - 120);
+  x.font = '700 26px "Space Mono", monospace'; x.fillText('JOGUE PELO QR CODE DO ZINE', 80, Hc - 60);
+  return c.toDataURL('image/png');
+}
+$('#shareBtn').addEventListener('click', async () => { $('#shareBtn').textContent = 'GERANDO…'; try { $('#shareImg').src = await makeCard(); $('#sharebox').classList.add('on'); } catch(e){} $('#shareBtn').textContent = 'Card pros stories'; });
+$('#closeShare').addEventListener('click', () => $('#sharebox').classList.remove('on'));
+
+/* gancho de teste */
+window.__tdq = { get S(){ return S; }, get PH(){ return PH; }, PHASES, CAST, interact, doorBoss, showPhase, startPhase, findPath, newState, walkable, get cam(){ return [camX, camY, follow]; }, giverTalk: id => giverTalk(mById(id)) };
+})();
+
+</script>
+<script src="../contador.js" defer></script>
+</body>
+</html>

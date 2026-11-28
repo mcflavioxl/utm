@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0b0b">
+<title>Não Foge da Encruza · UNDERGROUND TIPO MAGMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#0b0b0b; --ink:#efe9dc; --dim:#8d877b; --magma:#ff4d12; --magma2:#ffb02e; --line:#2a2826;
+  --marker:'Anton', Impact, 'Arial Narrow Bold', sans-serif;
+  --serif:'Old Standard TT', Georgia, serif;
+  --mono:'Space Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink);overflow:hidden}
+body{font-family:var(--serif);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* grão de xerox */
+#grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:50;opacity:.13;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+
+/* magma que sobe */
+#magma{position:fixed;left:0;right:0;bottom:0;height:8vh;z-index:1;pointer-events:none;transition:height 1.4s cubic-bezier(.2,.8,.2,1)}
+#magma .body{position:absolute;inset:18px 0 0 0;background:linear-gradient(180deg,var(--magma2) 0%,var(--magma) 22%,#a3160a 70%,#3d0603 100%)}
+#magma svg{position:absolute;top:0;left:0;width:200%;height:20px;animation:wave 6s linear infinite}
+#magma .glow{position:absolute;inset:-40px 0 auto 0;height:60px;background:radial-gradient(ellipse at 50% 100%,rgba(255,90,20,.45),transparent 70%);opacity:var(--pulse,0.3)}
+@keyframes wave{to{transform:translateX(-50%)}}
+
+.screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));
+  opacity:0;pointer-events:none;transition:opacity .45s}
+.screen.on{opacity:1;pointer-events:auto}
+.wrap{width:100%;max-width:460px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.marker{font-family:var(--marker);text-transform:uppercase;letter-spacing:.01em;line-height:.92}
+.serif-i{font-family:var(--serif);font-style:italic}
+.btn{display:block;width:100%;font-family:var(--marker);font-size:22px;text-transform:uppercase;letter-spacing:.03em;
+  padding:16px 18px;background:var(--ink);color:#0b0b0b;clip-path:polygon(3% 0,97% 0,100% 100%,0 100%)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--ink);outline:2px solid var(--ink);outline-offset:-2px;clip-path:none;font-size:18px;padding:13px}
+.btn.hot{background:var(--magma);color:#0b0b0b}
+
+/* chakana (cruz escalonada) */
+.chakana{width:64px;height:64px}
+
+/* ===== INTRO ===== */
+#intro .wrap{justify-content:space-between}
+#intro h1{font-size:clamp(64px,19vw,104px);margin-top:4vh}
+#intro h1 span{color:var(--magma)}
+#intro .lede{font-size:18px;line-height:1.35;margin-top:18px;max-width:30ch}
+#intro .rules{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--dim);margin:18px 0 16px}
+#intro .rules b{color:var(--ink);font-weight:700}
+#intro .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px}
+
+/* ===== JOGO ===== */
+#hud{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hud .count{font-family:var(--marker);font-size:20px}
+#hud .count small{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.12em;margin-left:4px}
+#stats{display:flex;gap:10px;flex:1;justify-content:center}
+.stat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px}
+.stat .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--dim)}
+.stat .bar{display:flex;gap:2px}
+.stat .bar i{display:block;width:6px;height:10px;background:var(--line)}
+.stat .bar i.f{background:var(--ink)}
+.stat.m .bar i.f{background:var(--magma)}
+.stat.bump .bar{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.35)}}
+#mute{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:6px 8px;outline:1px solid var(--dim)}
+
+#scene{margin-top:18px}
+#scene h2{font-size:clamp(38px,11vw,54px)}
+#scene p{font-size:17.5px;line-height:1.38;margin-top:10px;min-height:4.2em}
+
+#cross{position:relative;flex:1;min-height:250px;margin-top:6px}
+#cross svg.roads{position:absolute;inset:0;width:100%;height:100%}
+.road{stroke:var(--ink);stroke-width:46;stroke-linecap:butt;fill:none;opacity:.12}
+.road-mid{stroke:var(--ink);stroke-width:2.2;stroke-dasharray:10 9;fill:none;opacity:.55}
+.opt{position:absolute;font-family:var(--marker);text-transform:uppercase;font-size:clamp(17px,5vw,21px);line-height:1;
+  padding:11px 10px;background:var(--paper);outline:2px solid var(--ink);outline-offset:-2px;transition:transform .15s,background .2s,color .2s,opacity .3s;
+  display:flex;align-items:center;justify-content:center;text-align:center;min-height:58px}
+.opt:active,.opt.picked{background:var(--magma);color:#0b0b0b;outline-color:var(--magma)}
+.opt.gone{opacity:.15}
+.opt.top{left:50%;top:0;transform:translateX(-50%);width:62%}
+.opt.left{left:0;top:42%;transform:translateY(-50%);width:41%}
+.opt.right{right:0;top:42%;transform:translateY(-50%);width:41%}
+.opt.back{left:50%;bottom:0;transform:translateX(-50%);width:52%;font-size:16px;min-height:44px;outline-style:dashed}
+#me{position:absolute;left:50%;top:84%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--magma);
+  box-shadow:0 0 0 4px rgba(255,77,18,.25),0 0 24px rgba(255,77,18,.6);transition:left .7s cubic-bezier(.5,0,.3,1),top .7s cubic-bezier(.5,0,.3,1)}
+#me::after{content:'VOCÊ';position:absolute;top:28px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;letter-spacing:.15em;color:var(--dim)}
+#me.moving::after{opacity:0}
+#cross.final #me{top:68%}
+
+#timer{display:flex;gap:4px;margin:12px 0 6px}
+#timer i{flex:1;height:9px;background:var(--line);transition:background .1s}
+#timer i.f{background:var(--ink)}
+#timer i.f.late{background:var(--magma)}
+#timerLbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim);display:flex;justify-content:space-between}
+
+/* ===== LIÇÃO (resultado) ===== */
+#lesson{position:fixed;inset:0;z-index:20;background:rgba(11,11,11,.94);display:flex;align-items:center;
+  padding:24px 22px max(24px,env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .35s}
+#lesson.on{opacity:1;pointer-events:auto}
+#lesson .wrap{height:auto;gap:0}
+#lesson .auto{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--magma);text-transform:uppercase;min-height:14px}
+#lesson .what{font-size:19px;line-height:1.4;margin-top:8px}
+#lesson .verse{font-size:clamp(38px,11.5vw,58px);margin:22px 0 6px;color:var(--ink)}
+#lesson .verse em{font-style:normal;color:var(--magma)}
+#lesson .src{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
+#lesson .deltas{display:flex;gap:14px;margin:20px 0 26px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;flex-wrap:wrap}
+#lesson .deltas .up{color:var(--ink)} #lesson .deltas .dn{color:var(--magma)}
+
+/* ===== FIM ===== */
+#end{overflow-y:auto;-webkit-overflow-scrolling:touch;display:block}
+#end .wrap{height:auto;padding-bottom:30px}
+#end .kicker{margin-top:6px}
+#end h2{font-size:clamp(58px,17vw,92px);color:var(--magma);margin-top:8px}
+#end .epi{font-size:20px;line-height:1.3;margin-top:10px}
+#end .epi-v{font-family:var(--marker);font-size:26px;text-transform:uppercase;margin-top:14px;line-height:1}
+#poem{margin:26px 0 8px;padding:18px 16px;outline:2px solid var(--ink);outline-offset:-2px;position:relative}
+#poem .tag{position:absolute;top:-8px;left:12px;background:var(--paper);padding:0 6px;color:var(--ink)}
+#poem ol{list-style:none}
+#poem li{font-style:italic;font-size:17px;line-height:1.45}
+#end .found{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em;margin:10px 0 18px}
+#end .stack{display:grid;gap:12px}
+#end .ep{margin-top:30px;padding-top:18px;border-top:1px dashed var(--dim)}
+#end .ep h3{font-size:40px;line-height:.95}
+#end .ep p{font-size:15px;line-height:1.45;margin-top:10px;color:#cfc8ba}
+#end .ep a.ig{display:inline-block;font-family:var(--marker);font-size:34px;color:var(--magma);text-decoration:none;margin-top:12px}
+#end .credits{font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--dim);margin-top:22px;letter-spacing:.04em}
+
+/* ===== CARD PRA COMPARTILHAR ===== */
+#sharebox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;gap:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#sharebox.on{opacity:1;pointer-events:auto}
+#sharebox img{max-height:66vh;max-width:100%;outline:1px solid #333;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#sharebox p{font-family:var(--mono);font-size:12px;line-height:1.5;text-align:center;max-width:34ch;color:var(--ink)}
+#sharebox .row{display:flex;gap:10px;width:100%;max-width:380px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#0b0b0b;font-family:var(--mono);font-size:12px;padding:8px 12px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+
+@media (max-height:640px){
+  #scene h2{font-size:34px} #scene p{font-size:15.5px;min-height:3.6em} #cross{min-height:210px}
+  #intro h1{font-size:62px;margin-top:1vh} #intro .lede{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="grain"></div>
+
+<div id="magma">
+  <div class="glow"></div>
+  <svg viewBox="0 0 1200 20" preserveAspectRatio="none"><path d="M0 10 Q 75 0 150 10 T 300 10 T 450 10 T 600 10 T 750 10 T 900 10 T 1050 10 T 1200 10 V20 H0Z" fill="#ffb02e"/></svg>
+  <div class="body"></div>
+</div>
+
+<!-- INTRO -->
+<section id="intro" class="screen on">
+  <div class="wrap">
+    <div>
+      <div class="tag">UNDERGROUND TIPO MAGMA · FLVXL</div>
+      <h1 class="marker">Não foge<br>da <span>encruza</span></h1>
+      <p class="lede serif-i">Encruzilhada ensina pelo avesso.<br>Ninguém aqui vai te explicar lição.</p>
+      <p class="rules">
+        <b>7 encruzilhadas.</b> Em cada uma, toque num caminho.<br>
+        O tempo corre no ritmo do beat. Se você travar, <b>a encruza escolhe por você.</b><br>
+        Cada caminho te dá um verso. No fim, eles viram <b>a sua rima</b>.
+      </p>
+    </div>
+    <div>
+      <button class="btn hot" id="startBtn">Entrar na encruza</button>
+      <div class="foot">
+        <div class="tag">liga o som · trilha: galactus</div>
+        <svg class="chakana" viewBox="0 0 10 10" aria-hidden="true"><path fill="#efe9dc" d="M4 0h2v1h1v1h1v1h1v1h1v2H9v1H8v1H7v1H6v1H4V9H3V8H2V7H1V6H0V4h1V3h1V2h1V1h1z"/><circle cx="5" cy="5" r="1.4" fill="#0b0b0b"/><circle cx="5" cy="5" r=".55" fill="#ff4d12"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JOGO -->
+<section id="game" class="screen">
+  <div class="wrap">
+    <div id="hud">
+      <div class="count"><span id="num">1</span><small>/7</small></div>
+      <div id="stats">
+        <div class="stat m" data-k="m"><span class="lbl">MAGMA</span><span class="bar"></span></div>
+        <div class="stat" data-k="g"><span class="lbl">GINGA</span><span class="bar"></span></div>
+        <div class="stat" data-k="r"><span class="lbl">RAIZ</span><span class="bar"></span></div>
+      </div>
+      <button id="mute">SOM ON</button>
+    </div>
+
+    <div id="scene">
+      <div class="tag" id="sceneTag">encruzilhada</div>
+      <h2 class="marker" id="sceneTitle"></h2>
+      <p id="sceneText"></p>
+    </div>
+
+    <div id="cross">
+      <svg class="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path class="road" d="M50 100 V40 M50 40 V0 M50 42 H0 M50 42 H100" vector-effect="non-scaling-stroke"/>
+        <path class="road-mid" d="M50 100 V0 M0 42 H100" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div id="opts"></div>
+      <div id="me"></div>
+    </div>
+
+    <div id="timer"></div>
+    <div id="timerLbl"><span>TEMPO · 77 BPM</span><span id="beatsLeft"></span></div>
+  </div>
+</section>
+
+<!-- LIÇÃO -->
+<div id="lesson">
+  <div class="wrap">
+    <div class="auto" id="lsAuto"></div>
+    <p class="what" id="lsWhat"></p>
+    <div class="verse marker" id="lsVerse"></div>
+    <div class="src">— UNDERGROUND TIPO MAGMA</div>
+    <div class="deltas" id="lsDeltas"></div>
+    <button class="btn" id="nextBtn">Segue</button>
+  </div>
+</div>
+
+<!-- FIM -->
+<section id="end" class="screen">
+  <div class="wrap">
+    <div class="tag kicker">fim da trilha · seu final</div>
+    <h2 class="marker" id="endTitle"></h2>
+    <p class="epi serif-i" id="endText"></p>
+    <div class="epi-v" id="endVerse"></div>
+
+    <div id="poem"><span class="tag">a sua rima</span><ol id="poemList"></ol></div>
+    <div class="found" id="found"></div>
+
+    <div class="stack">
+      <button class="btn hot" id="shareBtn">Gerar card pros stories</button>
+      <button class="btn ghost" id="copyBtn">Copiar minha rima</button>
+      <button class="btn ghost" id="againBtn">Voltar pra encruza</button>
+    </div>
+
+    <div class="ep">
+      <div class="tag">o disco</div>
+      <h3 class="marker">Underground<br>tipo magma</h3>
+      <p>Você jogou ao som de <b>Galactus</b>, faixa do EP de FLVXL. Rap político periférico, feito em casa, de Caxias à Penha, de Manguinhos à Maré. Todos os versos deste jogo saíram das letras do disco.</p>
+      <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
+      <p class="credits">
+        TRILHA: GALACTUS — FLVXL<br>
+        LETRAS E MÚSICA: FLVXL · LUTARMADA · COLETIVO MUNTU<br>
+        INSPIRAÇÃO: LUIZ RUFINO, PEDAGOGIA DAS ENCRUZILHADAS<br>
+        FORTALEÇA A ARTE INDEPENDENTE · PASSE ADIANTE
+      </p>
+    </div>
+  </div>
+</section>
+
+<div id="sharebox">
+  <img id="shareImg" alt="Card com a sua rima">
+  <p>Segure o dedo na imagem e escolha <b>salvar</b>. Depois é só postar e marcar <b>@aintifada</b>.</p>
+  <div class="row"><button class="btn ghost" id="closeShare">Fechar</button></div>
+</div>
+<div id="toast"></div>
+
+<audio id="track" src="galactus.mp3" preload="auto" loop playsinline></audio>
+
+<script>
+(() => {
+'use strict';
+const BPM = 77, BEAT = 60 / BPM, BEATS_TO_CHOOSE = 16, TOTAL = 7;
+const $ = s => document.querySelector(s);
+
+/* ------------------------------------------------------------------
+   ENCRUZILHADAS
+   d: m = magma (coletivo) · g = ginga · r = raiz · i = ilusão
+   v: verso do EP (as letras de UNDERGROUND TIPO MAGMA)
+------------------------------------------------------------------- */
+const POOL = [
+ { t:'A proposta', p:'Um engravatado quer tua música num comercial de banco. O cheque é gordo. O contrato tem 40 páginas.',
+   o:[ {l:'Assina sem ler', d:{i:2,m:-1}, w:'O cheque caiu. Agora a tua voz vende juros.', v:'Pratos não inclusos no contrato'},
+       {l:'Lê as letras miúdas', d:{g:2}, w:'Na página 38, a tua obra virava deles pra sempre.', v:'Vê se não se venda'},
+       {l:'Leva pro coletivo', d:{m:2}, w:'A tropa leu junto e achou a armadilha.', v:'A luta coletiva salva'} ]},
+ { t:'A migalha', p:'Ano de eleição. Chega cesta básica no morro, em troca de uma foto sorrindo com o candidato.',
+   o:[ {l:'Sorri pra foto', d:{i:2,m:-1}, w:'A cesta acabou em uma semana. A foto ficou pra sempre.', v:'Não queremos a migalha dividida'},
+       {l:'Horta na laje', d:{m:1,r:1}, w:'Mutirão de sábado: a laje virou roça.', v:'A fome do meu povo é pela emancipação'},
+       {l:'Pega e não posa', d:{g:2}, w:'Saiu com a cesta na mão e o rosto fora do enquadramento.', v:'A ginga se esquiva da navalha que cintila'} ]},
+ { t:'O atalho', p:'Na trilha, uma placa de neon: SUCESSO EM 30 DIAS. Do outro lado, só neblina.',
+   o:[ {l:'Segue o neon', d:{i:2,g:-1}, w:'O neon era vitrine. Do outro lado do vidro, ninguém.', v:'Armadilhas permanentes pela trilha'},
+       {l:'Encara a neblina', d:{g:1,r:1}, w:'Não dava pra ver nada. Mas dava pra ouvir os teus.', v:'Sou timoneiro e tô guiando na neblina'},
+       {l:'Pergunta pros mais velhos', d:{r:2}, w:'A tia da esquina conhecia aquele neon. Já viu ele apagar três vezes.', v:'Sirvo respeitando lutas que nos antecedem'} ]},
+ { t:'O currículo', p:'O professor diz que rap não é conhecimento. A turma inteira vira pra olhar pra você.',
+   o:[ {l:'Baixa a cabeça', d:{i:1,m:-1}, w:'Passou de ano. A rima ficou presa na garganta.', v:'A garganta molda o cérebro'},
+       {l:'Rima a matéria', d:{g:1,m:1}, w:'Fotossíntese em 16 barras. A turma decorou na hora.', v:'Currículo da rua fermenta a insurreição'},
+       {l:'Traz o griô do bairro', d:{r:2}, w:'Seu Zé deu a aula. O professor anotou.', v:'Ser griot é fardo, nada a ver com ostentação'} ]},
+ { t:'O algoritmo', p:'Teu som bateu 200 plays. Um coach de carreira avisa: “tira a política, que vira hit”.',
+   o:[ {l:'Pasteuriza', d:{i:2,m:-1}, w:'Virou hit de 15 segundos. Ninguém lembra do refrão.', v:'O mainstream pasteurizado'},
+       {l:'Dobra a aposta', d:{m:1,r:1}, w:'Menos play, mais gente cantando junto no show.', v:'O underground municia'},
+       {l:'Faz um zine', d:{m:2}, w:'Xerox, grampo, de mão em mão. Chegou onde o algoritmo não chega.', v:'A gente faz o nosso chão'} ]},
+ { t:'A quizila', p:'Treta no coletivo: dois manos brigando por crédito num som que todo mundo fez junto.',
+   o:[ {l:'Corta os dois', d:{m:-1,g:1}, w:'Ficou em paz. Ficou sozinho.', v:'Relações desgastam como sola de sapato'},
+       {l:'Chama pra roda', d:{m:2}, w:'Roda de conversa, refrigerante e crédito pra todo mundo.', v:'Joga fora essas quizila'},
+       {l:'Faz faixa sobre isso', d:{g:1,r:1}, w:'A treta virou verso. Os dois cantaram o refrão.', v:'Vê com quem se aglutina'} ]},
+ { t:'O feed', p:'No celular, imagens de Gaza. Na rua de baixo, operação. O mesmo barulho nos dois lugares.',
+   o:[ {l:'Rola pra baixo', d:{i:1,g:-1}, w:'O dedo seguiu rolando. O barulho não parou.', v:'Até silêncio denuncia'},
+       {l:'Escreve', d:{r:1,m:1}, w:'Duas faixas de terra, uma rima só.', v:'Favela é palestina, vivo na faixa de gaza'},
+       {l:'Procura os teus', d:{m:2}, w:'Avisou no grupo do bairro. Ninguém ficou sozinho.', v:'Nós tamo se organizando'} ]},
+ { t:'A Mercedes', p:'Um playboy encosta de Mercedes e oferece carona pra você “conhecer o outro lado”.',
+   o:[ {l:'Entra', d:{i:2}, w:'O outro lado era um oásis de vidro fumê.', v:'Playboy vive num oásis'},
+       {l:'Segue a pé', d:{r:1,g:1}, w:'Chinelo no asfalto quente, cabeça erguida.', v:'Eu não ligo pra sua mercedes'},
+       {l:'Chama ele pro beco', d:{g:2}, w:'Ele recusou. Achou real demais pra ele.', v:'Devolve a coroa a quem real pisa no chão'} ]},
+ { t:'A lama', p:'Choveu forte. O valão subiu e levou o estúdio caseiro de um parceiro.',
+   o:[ {l:'Lamenta no story', d:{i:1}, w:'Muito coração no story. Nenhuma mão na lama.', v:'Morre quem se afoga na preguiça'},
+       {l:'Mutirão de limpeza', d:{m:2}, w:'Vinte pessoas, dez baldes e um beat novo no fim do dia.', v:'Florescer lótus da lama'},
+       {l:'Salva os HDs primeiro', d:{g:1,r:1}, w:'Os beats sobreviveram. A memória também.', v:'Nossa ancestralidade não se apaga'} ]},
+ { t:'O palco', p:'Te chamam pra abrir um show grande. Condição: não falar de favela no microfone.',
+   o:[ {l:'Aceita', d:{i:2,m:-1}, w:'Cantou bonito. Saiu do palco sem voz.', v:'Existir em modo mínimo'},
+       {l:'Canta assim mesmo', d:{g:1,m:1}, w:'Cortaram o som. O público cantou sem microfone.', v:'Silêncio aqui grita nossa canção'},
+       {l:'Monta o próprio palco', d:{m:1,r:1}, w:'Caixa de som na praça e a quebrada inteira na plateia.', v:'Aqui quem controla as redes'} ]},
+];
+const FINAL = { t:'A última encruza', p:'Não tem placa. Só um tambor ao longe e três caminhos de terra. Atrás de você, o caminho de volta pra casa.',
+   final:true,
+   o:[ {l:'Segue o tambor', d:{r:2}, w:'O tambor sabia o caminho antes de você.', v:'Tambores denunciam o carcereiro'},
+       {l:'Espera os teus', d:{m:2}, w:'Chegaram um por um. Agora são muitos.', v:'Vamo tomar a galáxia'},
+       {l:'Ginga no meio', d:{g:2}, w:'Dançou no centro da encruza. Todos os caminhos ficaram abertos.', v:'Malandragem não é o erro da equação'},
+       {l:'Volta pra casa', d:{i:1}, back:true, w:'Voltou. Mas a encruza continua lá, te esperando.', v:'Não foge da encruza, ali tá nossa solução'} ]};
+
+const ENDINGS = {
+  erupcao:   { t:'Erupção',            x:'Gota sozinha esfria. Junto, vira magma e rompe o asfalto.', v:'Underground tipo magma' },
+  caranguejo:{ t:'Caranguejo elétrico',x:'Andou de lado, desviou de tudo e não perdeu o sinal.', v:'Sou caranguejo elétrico, as antena sempre capta' },
+  grio:      { t:'Griô',               x:'Carregou a memória de quem veio antes e não deixou ela apagar.', v:'Nosso sangue vem de África, tem conexão que é mágica' },
+  morno:     { t:'Caldeirão morno',    x:'Esquentou, mas não ferveu. Ainda falta fogo nessa panela.', v:'Caldeirão ainda tá muito morno' },
+  enlatado:  { t:'Enlatado',           x:'Brilhou, vendeu e esfriou. Mas a encruza sempre devolve o caminho.', v:'Vai morrer com os enlatados' },
+};
+const ENDING_KEYS = Object.keys(ENDINGS);
+
+/* ------------------------------------------------------------------ estado */
+let S, run, idx, timerId, beatStart, chosen = false;
+function reset(){
+  S = { m:1, g:1, r:1, i:0 };
+  const shuffled = POOL.slice().sort(() => Math.random() - .5).slice(0, TOTAL - 1);
+  run = shuffled.concat([FINAL]);
+  idx = 0; S.poem = [];
+}
+const heat = () => S.m + S.g + S.r - S.i;
+const HEAT_MAX = 17;
+
+/* ------------------------------------------------------------------ áudio */
+const audio = $('#track');
+let actx, analyser, freq, muted = false, synth = null;
+function setupAudio(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (!analyser){
+      const src = actx.createMediaElementSource(audio);
+      analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .6;
+      src.connect(analyser); analyser.connect(actx.destination);
+      freq = new Uint8Array(analyser.frequencyBinCount);
+    }
+  }catch(e){ analyser = null; }
+  audio.volume = 1;
+  const p = audio.play();
+  if (p && p.catch) p.catch(() => startSynth());
+  audio.addEventListener('error', startSynth, { once:true });
+}
+/* beat provisório (só se o MP3 falhar): boom bap 77 BPM */
+function startSynth(){
+  if (synth || !actx) return;
+  const out = actx.createGain(); out.gain.value = .5; out.connect(actx.destination);
+  synth = { out, next: actx.currentTime + .1, step: 0 };
+  const kick = t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(40,t+.25); g.gain.setValueAtTime(1,t); g.gain.exponentialRampToValueAtTime(.001,t+.45); o.connect(g); g.connect(out); o.start(t); o.stop(t+.5); };
+  const noise = (t, dur, hp, vol) => { const b = actx.createBuffer(1, actx.sampleRate*dur, actx.sampleRate), d = b.getChannelData(0); for (let k=0;k<d.length;k++) d[k] = Math.random()*2-1; const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = b; f.type='highpass'; f.frequency.value = hp; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(f); f.connect(g); g.connect(out); s.start(t); };
+  const tick = () => {
+    if (!synth) return;
+    const sixteenth = BEAT / 4;
+    while (synth.next < actx.currentTime + .2){
+      const st = synth.step % 16, t = synth.next;
+      if (st===0 || st===10 || st===11) kick(t);
+      if (st===4 || st===12) noise(t,.22,1500,.6);
+      if (st%2===0) noise(t,.05,7000,.18);
+      synth.next += sixteenth * (st%2 ? .92 : 1.08); synth.step++;
+    }
+    setTimeout(tick, 50);
+  };
+  tick();
+}
+function setMuted(v){
+  muted = v; audio.muted = v; if (synth) synth.out.gain.value = v ? 0 : .5;
+  $('#mute').textContent = v ? 'SOM OFF' : 'SOM ON';
+}
+$('#mute').addEventListener('click', () => setMuted(!muted));
+
+/* pulso do magma no grave da faixa */
+const magmaEl = $('#magma');
+function pulseLoop(){
+  let p;
+  if (analyser && !audio.paused){
+    analyser.getByteFrequencyData(freq);
+    let s = 0; for (let k = 1; k < 6; k++) s += freq[k];
+    p = Math.min(1, Math.max(0, (s / 5 - 120) / 110));
+  } else {
+    const ph = (performance.now() / 1000 / BEAT) % 1; p = Math.max(0, 1 - ph * 3);
+  }
+  magmaEl.style.setProperty('--pulse', (.25 + p * .75).toFixed(2));
+  magmaEl.style.transform = `scaleY(${1 + p * .05})`;
+  magmaEl.style.transformOrigin = 'bottom';
+  requestAnimationFrame(pulseLoop);
+}
+requestAnimationFrame(pulseLoop);
+
+function setMagma(){
+  const h = Math.max(0, Math.min(1, heat() / HEAT_MAX));
+  magmaEl.style.height = (6 + h * 30) + 'vh';
+}
+
+/* ------------------------------------------------------------------ telas */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+function drawStats(changed){
+  document.querySelectorAll('.stat').forEach(el => {
+    const k = el.dataset.k, v = Math.max(0, Math.min(8, S[k]));
+    el.querySelector('.bar').innerHTML = Array.from({length:8}, (_, n) => `<i class="${n < v ? 'f' : ''}"></i>`).join('');
+    if (changed && changed[k]) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  });
+}
+
+const timerEl = $('#timer');
+timerEl.innerHTML = Array.from({length:BEATS_TO_CHOOSE}, () => '<i></i>').join('');
+const ticks = timerEl.querySelectorAll('i');
+
+function renderScene(){
+  const sc = run[idx]; chosen = false;
+  $('#num').textContent = idx + 1;
+  $('#sceneTag').textContent = sc.final ? 'encruzilhada final' : `encruzilhada ${idx + 1}`;
+  $('#sceneTitle').textContent = sc.t;
+  $('#sceneText').textContent = sc.p;
+  const cross = $('#cross'); cross.classList.toggle('final', !!sc.final);
+  const me = $('#me'); me.classList.remove('moving'); me.style.left = '50%'; me.style.top = '';
+  const fwd = sc.o.filter(o => !o.back).sort(() => Math.random() - .5);
+  const pos = ['left','top','right'];
+  const opts = $('#opts'); opts.innerHTML = '';
+  fwd.forEach((o, n) => opts.appendChild(makeOpt(o, pos[n])));
+  sc.o.filter(o => o.back).forEach(o => opts.appendChild(makeOpt(o, 'back')));
+  drawStats(); setMagma();
+  startTimer();
+}
+function makeOpt(o, pos){
+  const b = document.createElement('button');
+  b.className = 'opt ' + pos; b.textContent = o.l; b.dataset.pos = pos;
+  b.addEventListener('click', () => choose(o, b, false));
+  return b;
+}
+
+function startTimer(){
+  clearInterval(timerId);
+  beatStart = performance.now();
+  ticks.forEach(t => t.className = '');
+  timerId = setInterval(() => {
+    const beats = (performance.now() - beatStart) / 1000 / BEAT;
+    const n = Math.min(BEATS_TO_CHOOSE, Math.floor(beats));
+    ticks.forEach((t, k) => t.className = k < n ? (k >= BEATS_TO_CHOOSE - 4 ? 'f late' : 'f') : '');
+    $('#beatsLeft').textContent = `${BEATS_TO_CHOOSE - n} TEMPOS`;
+    if (beats >= BEATS_TO_CHOOSE && !chosen){
+      const btns = [...document.querySelectorAll('.opt')].filter(b => b.dataset.pos !== 'back');
+      const b = btns[Math.floor(Math.random() * btns.length)];
+      const sc = run[idx]; const o = sc.o.find(x => x.l === b.textContent);
+      choose(o, b, true);
+    }
+  }, 50);
+}
+
+function choose(o, btn, auto){
+  if (chosen) return; chosen = true; clearInterval(timerId);
+  try { navigator.vibrate && navigator.vibrate(auto ? [30,40,30] : 25); } catch(e){}
+  document.querySelectorAll('.opt').forEach(b => b.classList.add(b === btn ? 'picked' : 'gone'));
+  // o ponto anda pelo braço da encruza
+  const me = $('#me'); me.classList.add('moving');
+  const target = { left:['14%','42%'], top:['50%','8%'], right:['86%','42%'], back:['50%','98%'] }[btn.dataset.pos];
+  me.style.left = target[0]; me.style.top = target[1];
+  // aplica
+  const changed = {};
+  for (const k in o.d){ S[k] += o.d[k]; changed[k] = true; }
+  S.poem.push(o.v);
+  setTimeout(() => showLesson(o, auto, changed), 800);
+}
+
+function showLesson(o, auto, changed){
+  $('#lsAuto').textContent = auto ? 'você travou · a encruza escolheu por você' : '';
+  $('#lsWhat').textContent = o.w;
+  // última palavra do verso em magma
+  const words = o.v.split(' '); const last = words.pop();
+  $('#lsVerse').innerHTML = `${words.join(' ')} <em>${last}</em>`;
+  const names = { m:'MAGMA', g:'GINGA', r:'RAIZ', i:'ILUSÃO' };
+  $('#lsDeltas').innerHTML = Object.entries(o.d).map(([k, v]) => {
+    const good = k === 'i' ? v < 0 : v > 0;
+    return `<span class="${good ? 'up' : 'dn'}">${names[k]} ${v > 0 ? '+' : ''}${v}</span>`;
+  }).join('');
+  $('#nextBtn').textContent = idx === TOTAL - 1 ? 'Ver o meu final' : 'Segue';
+  $('#lesson').classList.add('on');
+  drawStats(changed); setMagma();
+}
+
+$('#nextBtn').addEventListener('click', () => {
+  $('#lesson').classList.remove('on');
+  idx++;
+  if (idx >= TOTAL) return finish();
+  setTimeout(renderScene, 250);
+});
+
+/* ------------------------------------------------------------------ fim */
+function pickEnding(){
+  if (S.i >= 5) return 'enlatado';
+  if (heat() < 9) return 'morno';
+  const top = Math.max(S.m, S.g, S.r);
+  if (S.m === top) return 'erupcao';
+  if (S.g === top) return 'caranguejo';
+  return 'grio';
+}
+let lastEnding;
+function finish(){
+  const k = pickEnding(); lastEnding = k; const e = ENDINGS[k];
+  $('#endTitle').textContent = e.t;
+  $('#endText').textContent = e.x;
+  $('#endVerse').textContent = '“' + e.v + '”';
+  $('#poemList').innerHTML = S.poem.map(l => `<li>${l}</li>`).join('');
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('encruza-finais') || '[]'); if (!seen.includes(k)) seen.push(k); localStorage.setItem('encruza-finais', JSON.stringify(seen)); } catch(e){ seen = [k]; }
+  $('#found').textContent = `FINAIS DESCOBERTOS: ${seen.length}/${ENDING_KEYS.length}` + (seen.length < ENDING_KEYS.length ? ' · cada caminho tem outra lição' : ' · você fechou a encruza');
+  $('#end').scrollTop = 0;
+  show('end');
+  if (k === 'erupcao') { magmaEl.style.height = '42vh'; setTimeout(setMagma, 1800); }
+}
+
+$('#againBtn').addEventListener('click', () => { reset(); show('game'); renderScene(); });
+
+function poemText(){
+  return `NÃO FOGE DA ENCRUZA — meu final: ${ENDINGS[lastEnding].t.toUpperCase()}\n\n` + S.poem.join('\n') +
+    `\n\n(versos de UNDERGROUND TIPO MAGMA · FLVXL · @aintifada)`;
+}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
+$('#copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(poemText()); toast('Rima copiada'); }
+  catch(e){ toast('Não deu pra copiar aqui'); }
+});
+
+/* card 1080x1920 pros stories */
+function wrapLines(ctx, text, maxW){
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words){ const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+async function makeCard(){
+  try { await Promise.all([document.fonts.load('80px Anton'), document.fonts.load('italic 40px "Old Standard TT"'), document.fonts.load('700 28px "Space Mono"')]); } catch(e){}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0b0b0b'; x.fillRect(0, 0, W, H);
+  // grão
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  for (let k = 0; k < d.length; k += 4){ const n = Math.random() < .07 ? 40 + Math.random()*40 : 0; d[k] += n; d[k+1] += n; d[k+2] += n; }
+  x.putImageData(img, 0, 0);
+  // magma no rodapé
+  const g = x.createLinearGradient(0, H - 330, 0, H);
+  g.addColorStop(0, '#ffb02e'); g.addColorStop(.25, '#ff4d12'); g.addColorStop(.8, '#a3160a'); g.addColorStop(1, '#3d0603');
+  x.fillStyle = g; x.beginPath(); x.moveTo(0, H - 300);
+  for (let px = 0; px <= W; px += 20) x.lineTo(px, H - 300 + Math.sin(px / 60) * 14);
+  x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.fill();
+
+  const M = 90; let y = 150;
+  x.fillStyle = '#8d877b'; x.font = '700 28px "Space Mono", monospace'; x.fillText('UNDERGROUND TIPO MAGMA · FLVXL', M, y);
+  y += 180; x.fillStyle = '#efe9dc'; x.font = '150px Anton'; x.fillText('NÃO FOGE', M, y);
+  y += 150; x.fillText('DA ', M, y); const w = x.measureText('DA ').width; x.fillStyle = '#ff4d12'; x.fillText('ENCRUZA', M + w, y);
+  y += 90; x.fillStyle = '#8d877b'; x.font = '700 28px "Space Mono", monospace'; x.fillText('MEU FINAL', M, y);
+  y += 100; x.fillStyle = '#ff4d12'; x.font = '96px Anton'; x.fillText(ENDINGS[lastEnding].t.toUpperCase(), M, y);
+  y += 90; x.strokeStyle = '#efe9dc'; x.lineWidth = 4; x.setLineDash([18, 14]); x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke(); x.setLineDash([]);
+  y += 80; x.fillStyle = '#efe9dc'; x.font = '700 28px "Space Mono", monospace'; x.fillText('A MINHA RIMA', M, y);
+  const size = 50; x.font = `italic ${size}px "Old Standard TT"`;
+  y += 30;
+  for (const line of S.poem){ for (const l of wrapLines(x, line, W - 2*M)){ y += size * 1.32; x.fillText(l, M, y); } y += 8; }
+  x.fillStyle = '#0b0b0b'; x.font = '84px Anton'; x.fillText('@AINTIFADA', M, H - 110);
+  x.font = '700 26px "Space Mono", monospace'; x.fillText('JOGUE PELO QR CODE DO ZINE', M, H - 60);
+  return c.toDataURL('image/png');
+}
+$('#shareBtn').addEventListener('click', async () => {
+  $('#shareBtn').textContent = 'Gerando…';
+  try { $('#shareImg').src = await makeCard(); $('#sharebox').classList.add('on'); }
+  catch(e){ toast('Não deu pra gerar o card'); }
+  $('#shareBtn').textContent = 'Gerar card pros stories';
+});
+$('#closeShare').addEventListener('click', () => $('#sharebox').classList.remove('on'));
+
+/* ------------------------------------------------------------------ início */
+$('#startBtn').addEventListener('click', () => {
+  setupAudio(); reset(); show('game'); renderScene();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) audio.pause(); else if ($('#intro').classList.contains('on') === false && !muted) audio.play().catch(() => {});
+});
+reset(); drawStats(); setMagma();
+})();
+</script>
+<script src="../contador.js" defer></script>
+</body>
+</html>

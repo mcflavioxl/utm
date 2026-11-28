@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ece2c8">
+<title>Nosso Chão · UNDERGROUND TIPO MAGMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prancha geológica de 1944 achada numa gaveta da Leopoldina — paciente, precisa, com cor de lápis.
+   IDEA: H. N. Fisk, Ancient Courses, Mississippi River Meander Belt. O trilho do ramal Saracuruna é o rio.
+   PICTURE: cada pipa ligada vira uma emenda de linha na cor da época da ideia; o mapa se enche de camadas.
+   COLOUR and TYPE: papel cru, nanquim marrom, seis cores de estágio (sólido = citação, hachura = fato). Archivo largo + Crimson Text.
+   LAYOUT: uma prancha vertical rolável, lajes como etiquetas sobre o mapa, legenda e carimbo no pé. */
+:root{
+  --paper:#ece2c8; --paper2:#f6efdc; --ink:#2b241b; --dim:#6f634f; --rule:#b9ab8c; --red:#c9463a;
+  --sans:'Archivo', 'Arial Narrow', Arial, sans-serif;
+  --serif:'Crimson Text', Georgia, serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink)}
+body{font-family:var(--serif);-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+a{color:inherit}
+.paper{background-color:var(--paper);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .33  0 0 0 0 .26  0 0 0 0 .16  0 0 0 .9 -.38'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,.55), transparent 70%)}
+
+.screen{position:fixed;inset:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .45s;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.screen.on{opacity:1;pointer-events:auto}
+.wrap{width:100%;max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+.lab{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.wide{font-family:var(--sans);font-stretch:125%;font-weight:800;text-transform:uppercase;line-height:1}
+.btn{display:block;width:100%;font-family:var(--sans);font-stretch:112%;font-weight:800;font-size:17px;text-transform:uppercase;letter-spacing:.04em;text-align:center;
+  padding:15px 16px;min-height:50px;background:var(--ink);color:var(--paper2);box-shadow:3px 3px 0 rgba(43,36,27,.25)}
+.btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(43,36,27,.25)}
+.btn.hot{background:var(--red);color:#fff8ea}
+.btn.ghost{background:transparent;color:var(--ink);outline:1.5px solid var(--ink);outline-offset:-1.5px;box-shadow:none;font-size:15px}
+
+/* ===== INTRO ===== */
+#hero{position:relative;height:clamp(200px,52vw,250px);margin:0 -18px;border-bottom:1.5px solid var(--ink)}
+#hero svg{position:absolute;inset:0;width:100%;height:100%}
+.plateno{display:flex;justify-content:space-between;margin:10px 0 0}
+.plateno b{font-family:var(--sans);font-stretch:112%;font-weight:800;font-size:13px;letter-spacing:.06em}
+.tblock{margin:14px 0 18px;padding:14px 12px 12px;border:1.5px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;text-align:center;background:var(--paper2)}
+.tblock .l1{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.tblock h1{font-size:clamp(40px,12.5vw,58px);margin:8px 0 6px;letter-spacing:.01em}
+.tblock h1 span{color:var(--red)}
+.tblock .l2{font-family:var(--sans);font-stretch:112%;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+.tblock .l3{font-style:italic;font-size:15px;margin-top:6px;color:var(--dim)}
+.gloss{display:grid;gap:10px;margin-bottom:16px}
+.gloss div{font-size:17px;line-height:1.4}
+.gloss b{font-family:var(--sans);font-stretch:112%;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-right:6px}
+.how{font-size:15.5px;line-height:1.5;color:#4a4033;margin-bottom:18px;padding-left:12px;border-left:3px solid var(--red)}
+
+/* ===== MAPA ===== */
+#hud{position:sticky;top:0;z-index:10;padding:max(10px,env(safe-area-inset-top)) 14px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  max-width:480px;margin:0 auto;background:var(--paper2);border-bottom:1.5px solid var(--ink);box-shadow:0 3px 0 rgba(43,36,27,.08)}
+#hud .t{font-family:var(--sans);font-stretch:118%;font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:.02em;line-height:1}
+#hud .t small{display:block;font-family:var(--sans);font-stretch:100%;font-weight:600;font-size:10px;letter-spacing:.08em;color:var(--dim);margin-top:3px}
+#hud .r{display:flex;align-items:center;gap:6px}
+#hud .prog{font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--dim);text-align:right;line-height:1.15;margin-right:4px}
+#hud .prog b{color:var(--ink);font-size:15px}
+.hb{font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.04em;min-height:38px;padding:0 7px;white-space:nowrap;outline:1.2px solid var(--ink);outline-offset:-1.2px;text-transform:uppercase}
+#plate{position:relative;width:100%;max-width:480px;margin:0 auto}
+#plate > svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.bt{font-family:var(--sans);font-stretch:125%;font-weight:800;font-size:26px;letter-spacing:.3em;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.bs{font-family:var(--sans);font-weight:600;font-size:10.5px;letter-spacing:.12em;fill:var(--dim);paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.mb{stroke-dasharray:1;stroke-dashoffset:0}
+.fresh .mb{animation:draw 1.4s cubic-bezier(.35,.6,.2,1) .2s both}
+.fresh .splash{animation:splash 1s ease-out 1.2s both}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes splash{from{r:3;opacity:.9}to{r:34;opacity:0}}
+.glow{opacity:calc(.15 + var(--bass,0) * .7)}
+.laje{position:absolute;height:88px;padding:9px 10px 8px;background:var(--paper2);outline:1.2px solid var(--ink);outline-offset:-1.2px;box-shadow:2px 2px 0 rgba(43,36,27,.22);
+  display:flex;flex-direction:column;justify-content:space-between;transition:background .4s}
+.laje:active{background:#fff8e6}
+.laje .num{position:absolute;top:-11px;width:24px;height:24px;border-radius:50%;background:var(--paper2);border:1.2px solid var(--ink);
+  font-family:var(--sans);font-size:11px;font-weight:700;display:grid;place-items:center}
+.laje.L .num{right:-9px}.laje.R .num{left:-9px}
+.laje .n{font-family:var(--serif);font-weight:600;font-size:15.5px;line-height:1.12}
+.laje .a{font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.laje .a:empty::before{content:'toque para ligar';font-style:normal;opacity:.7}
+.laje.done .a{color:var(--ink)}
+.laje.done{background:var(--st);box-shadow:inset 7px 0 0 var(--sc),2px 2px 0 rgba(43,36,27,.22);padding-left:15px}
+.laje.done.R{box-shadow:inset -7px 0 0 var(--sc),2px 2px 0 rgba(43,36,27,.22);padding-left:10px;padding-right:15px}
+.verso{position:absolute;height:104px;padding:9px 12px;border:1.2px solid var(--ink);background:rgba(246,239,220,.93);display:flex;flex-direction:column;justify-content:center}
+.verso .lab{font-size:10px}
+.verso p{font-style:italic;font-size:15px;line-height:1.3;color:var(--dim);margin-top:4px}
+.verso.on{border-width:1.5px;outline:1px solid var(--ink);outline-offset:2px}
+.verso.on p{font-size:clamp(17px,5vw,21px);font-weight:600;color:var(--ink);line-height:1.15}
+.verso.on .lab{color:var(--red)}
+
+/* legenda + carimbo */
+#legend{max-width:480px;margin:0 auto;padding:6px 14px max(30px,env(safe-area-inset-bottom))}
+.lbox{border:1.5px solid var(--ink);background:var(--paper2)}
+.lbox .hd{display:grid;grid-template-columns:1fr 1fr;border-bottom:1.2px solid var(--ink)}
+.lbox .hd div{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.08em;text-align:center;padding:6px 0}
+.lbox .hd div + div{border-left:1.2px solid var(--ink)}
+.lrow{display:grid;grid-template-columns:1fr 1fr;align-items:center;border-bottom:1px solid var(--rule)}
+.lrow > div{padding:6px 10px}
+.lrow > div + div{border-left:1.2px solid var(--ink);display:flex;gap:6px}
+.lrow .st{font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow .st small{color:var(--dim);font-weight:500}
+.sw{height:15px;flex:1;border:1px solid var(--ink)}
+.lnotes{padding:10px 12px;font-size:14px;line-height:1.4}
+.lnotes p + p{margin-top:6px}
+.lnotes b{font-family:var(--sans);font-size:11px;letter-spacing:.06em}
+.stamp{margin-top:14px;border:1.5px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;padding:12px;text-align:center;background:var(--paper2)}
+.stamp .s1{font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.1em}
+.stamp .s2{font-family:var(--sans);font-stretch:125%;font-weight:800;font-size:19px;margin:4px 0}
+.stamp .s3{font-style:italic;font-size:14px;color:var(--dim)}
+
+/* ===== FOLHA DE ESCOLHA ===== */
+#sheet{position:fixed;inset:0;z-index:30;background:rgba(43,36,27,.55);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s}
+#sheet.on{opacity:1;pointer-events:auto}
+#sheet .panel{width:100%;max-width:480px;margin:0 auto;border-top:2px solid var(--ink);max-height:92vh;overflow-y:auto;
+  padding:16px 18px max(22px,env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .35s}
+#sheet.on .panel{transform:none}
+.close{float:right;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.06em;min-height:36px;padding:0 10px;outline:1.2px solid var(--ink);outline-offset:-1.2px}
+#sheet h4{font-size:clamp(24px,7.4vw,32px);margin-top:8px;clear:both;line-height:1.02}
+#sheet .desc{font-size:18px;line-height:1.4;margin-top:8px}
+#sheet .ask{font-family:var(--sans);font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--red);margin:16px 0 10px;text-transform:uppercase}
+.pipas{display:grid;gap:10px}
+.pipa{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--paper2);outline:1.2px solid var(--ink);outline-offset:-1.2px;box-shadow:2px 2px 0 rgba(43,36,27,.18);transition:opacity .25s}
+.pipa svg{flex:0 0 26px;width:26px;margin-top:2px}
+.pipa .q{font-size:17px;line-height:1.35}
+.pipa .q.quote{font-style:italic}
+.pipa .a{display:block;font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.05em;color:var(--dim);margin-top:6px;text-transform:uppercase}
+.pipa:active{background:#fff8e6}
+.pipa.wrong{opacity:.3;pointer-events:none;outline-style:dashed;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#sheet .msg{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--red);min-height:18px;margin-top:10px}
+.res .first{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-top:10px}
+.res .big{font-size:22px;line-height:1.3;margin-top:10px}
+.res .big.quote{font-style:italic}
+.res .who{font-family:var(--sans);font-stretch:118%;font-weight:800;font-size:19px;text-transform:uppercase;margin-top:10px}
+.res .src{font-size:14px;font-style:italic;line-height:1.45;color:var(--dim);margin-top:3px}
+.res .stage{display:flex;align-items:center;gap:8px;margin-top:12px;font-family:var(--sans);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.res .stage i{width:42px;height:14px;border:1px solid var(--ink);flex:none}
+.res .why{font-size:17px;line-height:1.45;margin:14px 0 18px;padding-left:12px;border-left:3px solid var(--sc,var(--red))}
+
+/* ===== FIM ===== */
+#end h2{font-size:clamp(38px,12vw,56px);margin-top:12px}
+#end h2 span{color:var(--red)}
+#end .lede{font-size:19px;line-height:1.38;font-style:italic;margin-top:10px}
+#end .score{font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.05em;margin:14px 0 14px;color:var(--dim)}
+#end .score b{color:var(--ink)}
+figure{margin:0 0 16px}
+figure img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--paper2);border:1.5px solid var(--ink);box-shadow:4px 4px 0 rgba(43,36,27,.2)}
+figcaption{font-size:14px;font-style:italic;color:var(--dim);margin-top:8px;line-height:1.4}
+#end .stack{display:grid;gap:12px}
+.sec{margin-top:28px;padding-top:14px;border-top:1.2px solid var(--ink)}
+.sec h3{font-size:22px;margin-top:4px}
+#refs p.i{font-size:16px;line-height:1.4;margin:8px 0 12px;color:#4a4033}
+#refs ol{list-style:none;display:grid;gap:10px}
+#refs li{font-size:14.5px;line-height:1.45;-webkit-user-select:text;user-select:text}
+#refs li a{color:var(--red);word-break:break-all}
+.ep p{font-size:16px;line-height:1.45;margin-top:8px;color:#4a4033}
+.ep a.ig{display:inline-block;font-family:var(--sans);font-stretch:118%;font-weight:800;font-size:28px;color:var(--red);text-decoration:none;margin-top:10px}
+.credits{font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.05em;line-height:1.7;color:var(--dim);margin-top:16px}
+
+#sharebox{position:fixed;inset:0;z-index:40;background:rgba(43,36,27,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;gap:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#sharebox.on{opacity:1;pointer-events:auto}
+#sharebox img{max-height:70vh;max-width:100%;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#sharebox p{font-family:var(--sans);font-size:13px;line-height:1.5;text-align:center;max-width:34ch;color:var(--paper2)}
+#sharebox .btn{max-width:380px;background:var(--paper2);color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--paper2);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:9px 13px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.fresh .mb,.fresh .splash,.pipa.wrong{animation:none}.screen{transition:none}}
+</style>
+</head>
+<body class="paper">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pats"></defs></svg>
+
+<!-- INTRO -->
+<section id="intro" class="screen on paper">
+  <div class="wrap">
+    <div id="hero" aria-hidden="true"></div>
+    <div class="plateno"><span class="lab">Underground tipo magma · FLVXL</span><b>PRANCHA 1</b></div>
+    <div class="tblock">
+      <div class="l1">Investigação de chão · Vale da Leopoldina</div>
+      <h1 class="wide">Nosso <span>chão</span></h1>
+      <div class="l2">Cinturão de emendas da resistência</div>
+      <div class="l3">De Caxias à Maré · um jogo de pipa, laje e mutirão</div>
+    </div>
+    <div class="gloss">
+      <div><b>Laje</b>é onde a quebrada se organiza: a cozinha solidária, a rádio, a horta, a assembleia. Cada laje do mapa é um núcleo comunitário.</div>
+      <div><b>Pipa</b>é ideia no céu. Cada uma carrega o pensamento de quem lutou antes da gente, de Carolina Maria de Jesus aos zapatistas.</div>
+      <div><b>Linha</b>é o que liga as duas. Ligou certo, você emenda a linha até o trilho, e ela ganha a cor da época daquela ideia. Quanto mais emenda, maior a linha da quebrada.</div>
+    </div>
+    <p class="how">
+      16 lajes em 4 quebradas. Toque numa laje e escolha a pipa que conversa com ela. Errou? A linha embola e você tenta de novo.
+      Cada quebrada completa libera um verso do disco. No fim, o mapa cheio de camadas é seu, junto com a lista de referências.
+    </p>
+    <button class="btn hot" id="startBtn">Soltar a linha</button>
+    <p class="lab" style="margin-top:12px;text-align:center">Liga o som · trilha: intro do EP</p>
+  </div>
+</section>
+
+<!-- MAPA -->
+<section id="map" class="screen paper">
+  <div id="hud">
+    <div class="t">Nosso chão<small>Ramal Saracuruna</small></div>
+    <div class="r">
+      <div class="prog"><b id="count">0</b>/16<br>linhas</div>
+      <button class="hb" id="legBtn">Legenda</button>
+      <button class="hb" id="mute">Som on</button>
+    </div>
+  </div>
+  <div id="plate"></div>
+  <div id="legend"></div>
+</section>
+
+<!-- FOLHA -->
+<div id="sheet"><div class="panel paper" id="panel"></div></div>
+
+<!-- FIM -->
+<section id="end" class="screen paper">
+  <div class="wrap">
+    <div class="lab">16 lajes · 16 pipas · 4 quebradas</div>
+    <h2 class="wide">A rede tá <span>tecida</span></h2>
+    <p class="lede">Nenhuma laje se sustenta sozinha. Cada núcleo que você ligou existe em alguma quebrada de verdade, agora, enquanto você lê.</p>
+    <p class="score" id="score"></p>
+    <figure>
+      <img id="plateImg" alt="Sua prancha de emendas do Nosso Chão">
+      <figcaption>Sua prancha. Cada emenda é uma ideia que você ligou, na cor da época dela. Sólido é citação; hachurado é fato contado com outras palavras.</figcaption>
+    </figure>
+    <div class="stack">
+      <button class="btn hot" id="shareBtn">Salvar a prancha pros stories</button>
+      <button class="btn ghost" id="copyRefs">Copiar referências</button>
+      <button class="btn ghost" id="againBtn">Jogar de novo</button>
+    </div>
+    <div class="sec" id="refs">
+      <div class="lab">A vida é quântica</div>
+      <h3 class="wide">Busque as referências</h3>
+      <p class="i">Tudo o que apareceu nas pipas tem fonte. Aqui está a lista para ler, ouvir e passar adiante.</p>
+      <ol id="refList"></ol>
+    </div>
+    <div class="sec ep">
+      <div class="lab">O disco</div>
+      <h3 class="wide">Underground tipo magma</h3>
+      <p>Você jogou ao som da intro do EP de FLVXL. Rap político periférico, feito em casa, de Caxias à Penha, de Manguinhos à Maré. Os versos que apareceram no mapa são do disco.</p>
+      <p>O desenho homenageia as pranchas de Harold N. Fisk sobre os cursos antigos do rio Mississippi (1944). Lá, cada curva é um meandro do rio; aqui, cada curva é uma emenda de linha de pipa, e o rio é o trilho do ramal Saracuruna. Posições esquemáticas, fora de escala.</p>
+      <a class="ig" href="https://www.instagram.com/aintifada/" target="_blank" rel="noopener">@aintifada</a>
+      <p class="credits">TRILHA: INTRO · UNDERGROUND TIPO MAGMA — FLVXL<br>LUTARMADA · COLETIVO MUNTU<br>FORTALEÇA A ARTE INDEPENDENTE · PASSE ADIANTE</p>
+    </div>
+  </div>
+</section>
+
+<div id="sharebox">
+  <img id="shareImg" alt="Prancha do Nosso Chão">
+  <p>Segure o dedo na imagem e escolha <b>salvar</b>. Depois é só postar e marcar <b>@aintifada</b>.</p>
+  <button class="btn" id="closeShare">Fechar</button>
+</div>
+<div id="toast"></div>
+<audio id="track" src="intro.mp3" preload="auto" loop playsinline></audio>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const ACESSO = 'Acesso em: 18 nov. 2026.';
+const INK = '#2b241b', PAPER = '#ece2c8', PAPER2 = '#f6efdc';
+
+/* ------------------------------------------------------------------
+   PIPAS: referências verificadas.
+   tipo 'cit' = citação literal curta (com aspas) · 'fato' = paráfrase de um fato
+   g = grupo temático (não aparecem juntas como alternativa, para evitar ambiguidade)
+------------------------------------------------------------------- */
+const REFS = {
+ freire:  { tipo:'cit', g:'educa', autor:'Paulo Freire', q:'Ninguém educa ninguém, ninguém educa a si mesmo, os homens se educam entre si […]',
+   src:'Pedagogia do oprimido (1968)',
+   why:'No pré-vest comunitário, quem já passou ensina quem vai tentar, e aprende de novo ensinando. Ninguém chega com a verdade pronta.',
+   abnt:'FREIRE, Paulo. <i>Pedagogia do oprimido</i>. 17. ed. Rio de Janeiro: Paz e Terra, 1987.' },
+ rufino:  { tipo:'fato', g:'educa', autor:'Luiz Rufino', q:'Uma pedagogia que nasce da encruzilhada e dos saberes que a escola costuma expulsar.',
+   src:'Pedagogia das encruzilhadas (2019)',
+   why:'Rufino propõe uma educação antirracista a partir da encruzilhada. Ele é professor da Faculdade de Educação da Baixada Fluminense (FEBF/UERJ), em Duque de Caxias.',
+   abnt:'RUFINO, Luiz. <i>Pedagogia das encruzilhadas</i>. Rio de Janeiro: Mórula, 2019.' },
+ zulu:    { tipo:'fato', g:'hiphop', autor:'Universal Zulu Nation', q:'DJ, MC, grafite e break. O quinto elemento é o conhecimento.',
+   src:'Bronx, Nova York, a partir de 1973',
+   why:'O coletivo que virou a Universal Zulu Nation somou o conhecimento aos quatro elementos do hip-hop. É isso que faz a batalha de rima virar escola.',
+   abnt:'UNIVERSAL ZULU NATION. <i>Zulu Beliefs</i>. Disponível em: <a href="https://www.zulunation.com" target="_blank" rel="noopener">https://www.zulunation.com</a>. ' },
+ fanon:   { tipo:'cit', g:'luta', autor:'Frantz Fanon', q:'Cada geração […] tem de descobrir a sua missão, cumpri-la ou atraiçoá-la.',
+   src:'Os condenados da terra (1961)',
+   why:'Grêmio estudantil é uma geração descobrindo a própria missão, sem esperar autorização de quem veio antes.',
+   abnt:'FANON, Frantz. <i>Os condenados da terra</i>. Tradução de Serafim Ferreira. Lisboa: Ulisseia, 1965. Disponível em: <a href="https://www.marxists.org/portugues/fanon/1961/condenados/04.htm" target="_blank" rel="noopener">https://www.marxists.org/portugues/fanon/1961/condenados/04.htm</a>. ' },
+ carolina:{ tipo:'cit', g:'fome', autor:'Carolina Maria de Jesus', q:'A fome também é professora.',
+   src:'Quarto de despejo (1960)',
+   why:'Carolina escreveu a fome por dentro, catando papel na favela do Canindé. A cozinha solidária é a fome virando organização.',
+   abnt:'JESUS, Carolina Maria de. <i>Quarto de despejo</i>: diário de uma favelada. São Paulo: Francisco Alves, 1960.' },
+ lelia:   { tipo:'cit', g:'voz', autor:'Lélia Gonzalez', q:'o lixo vai falar, e numa boa.',
+   src:'Racismo e sexismo na cultura brasileira (1984)',
+   why:'Lélia decidiu assumir a própria fala em vez de ser falada pelos outros. A rádio comunitária é a quebrada narrando a própria notícia.',
+   abnt:'GONZALEZ, Lélia. Racismo e sexismo na cultura brasileira. <i>Revista Ciências Sociais Hoje</i>, Brasília, ANPOCS, p. 223-244, 1984. Disponível em: <a href="https://edisciplinas.usp.br/pluginfile.php/4584956/mod_resource/content/1/06%20-%20GONZALES%2C%20L%C3%A9lia%20-%20Racismo_e_Sexismo_na_Cultura_Brasileira%20%281%29.pdf" target="_blank" rel="noopener">e-Disciplinas USP (PDF)</a>. ' },
+ mutirao: { tipo:'fato', g:'coletivo', autor:'Língua tupi', q:'Mutirão vem do tupi motyrõ: trabalho em comum.',
+   src:'Etimologia da palavra',
+   why:'Bater laje é o mutirão mais carioca que existe: vizinho ajuda vizinho, e a casa de um vira obra de todos.',
+   abnt:'WIKIFAVELAS. Convite à política e poética dos mutirões. <i>Outras Palavras</i>. Disponível em: <a href="https://outraspalavras.net/cidadesemtranse/wikifavelas-convite-a-politica-e-poetica-dos-mutiroes/" target="_blank" rel="noopener">https://outraspalavras.net/cidadesemtranse/wikifavelas-convite-a-politica-e-poetica-dos-mutiroes/</a>. ' },
+ malcolm: { tipo:'cit', g:'luta', autor:'Malcolm X', q:'Queremos liberdade por todos os meios necessários.',
+   src:'Discurso de fundação da OAAU, Nova York, 28 jun. 1964 (tradução livre)',
+   why:'Quando a remoção chega, a comissão de moradores usa todas as ferramentas que tem: lei, rua, imprensa, corpo presente.',
+   abnt:'X, Malcolm. Speech at the founding rally of the Organization of Afro-American Unity. Nova York, 28 jun. 1964. Disponível em: <a href="https://www.blackpast.org/african-american-history/speeches-african-american-history/1964-malcolm-x-s-speech-founding-rally-organization-afro-american-unity/" target="_blank" rel="noopener">https://www.blackpast.org/african-american-history/speeches-african-american-history/1964-malcolm-x-s-speech-founding-rally-organization-afro-american-unity/</a>. ' },
+ mst:     { tipo:'cit', g:'coletivo', autor:'MST', q:'Ocupar, resistir, produzir.',
+   src:'Lema reafirmado no 2º Congresso Nacional do MST, Brasília, 1990',
+   why:'Terreno parado vira comida. É o lema dos sem-terra em escala de quintal.',
+   abnt:'MOVIMENTO DOS TRABALHADORES RURAIS SEM TERRA. <i>Calendário histórico dos trabalhadores</i>. 3. ed. São Paulo: MST, Setor de Educação, 1999. Ver também: <a href="https://landlessvoices.qmul.ac.uk/vieira/archive-132ad1.html" target="_blank" rel="noopener">Landless Voices (QMUL)</a>. ' },
+ krenak:  { tipo:'cit', g:'memoria', autor:'Ailton Krenak', q:'adiar o fim do mundo é exatamente sempre poder contar mais uma história.',
+   src:'Ideias para adiar o fim do mundo (2019)',
+   why:'Cada história que um mais velho conta na calçada é um mundo que não acaba.',
+   abnt:'KRENAK, Ailton. <i>Ideias para adiar o fim do mundo</i>. São Paulo: Companhia das Letras, 2019.' },
+ racionais:{ tipo:'fato', g:'hiphop', autor:"Racionais MC's", q:'Um disco de rap virou leitura obrigatória no vestibular.',
+   src:'Sobrevivendo no inferno (1997)',
+   why:'A Unicamp colocou o disco na lista de obras obrigatórias do vestibular 2020, e ele saiu em livro pela Companhia das Letras em 2018. Se a universidade lê Racionais, a quebrada lê com mais propriedade ainda.',
+   abnt:"RACIONAIS MC'S. <i>Sobrevivendo no inferno</i>. São Paulo: Companhia das Letras, 2018." },
+ beatriz: { tipo:'fato', g:'quilombo', autor:'Beatriz Nascimento', q:'Uma historiadora negra conta o quilombo com a própria voz, num filme.',
+   src:'Ôrí (1989), direção de Raquel Gerber',
+   why:'Beatriz Nascimento, sergipana criada no Rio, estudou o quilombo e narra o documentário Ôrí. Exibir Ôrí na laje é ver o quilombo pela lente de quem pesquisou e viveu ele.',
+   abnt:'ÔRÍ. Direção: Raquel Gerber. Roteiro e narração: Beatriz Nascimento. Brasil: Angra Filmes, 1989. Documentário.' },
+ ezln:    { tipo:'cit', g:'coletivo', autor:'EZLN · Subcomandante Marcos', q:'O mundo que queremos é um onde caibam muitos mundos.',
+   src:'Quarta Declaração da Selva Lacandona, 1996 (tradução livre)',
+   why:'Assembleia boa não apaga ninguém: cabe a opinião da tia, do moleque e do trabalhador que chegou cansado.',
+   abnt:'EJÉRCITO ZAPATISTA DE LIBERACIÓN NACIONAL. <i>Cuarta Declaración de la Selva Lacandona</i>. Chiapas, 1 ene. 1996. Disponível em: <a href="https://es.wikisource.org/wiki/EZLN:_Cuarta_Declaraci%C3%B3n_de_la_Selva_Lacandona" target="_blank" rel="noopener">https://es.wikisource.org/wiki/EZLN:_Cuarta_Declaración_de_la_Selva_Lacandona</a>. ' },
+ bispo:   { tipo:'cit', g:'coletivo', autor:'Nêgo Bispo', q:'Quando a gente confluencia, a gente não deixa de ser a gente […]',
+   src:'A terra dá, a terra quer (2023)',
+   why:'Confluência é juntar sem apagar: quatro favelas na mesma rede, cada uma do seu jeito. E a rede rende.',
+   abnt:'SANTOS, Antônio Bispo dos. <i>A terra dá, a terra quer</i>. São Paulo: Ubu Editora/PISEAGRAMA, 2023.' },
+ panteras:{ tipo:'fato', g:'fome', autor:'Partido dos Panteras Negras', q:'Criança com fome não aprende: café da manhã grátis antes da aula.',
+   src:'Free Breakfast for Children, Oakland, 1969',
+   why:'O programa começou em janeiro de 1969 numa igreja de Oakland, com 11 crianças. No fim daquele ano, alimentava cerca de 20 mil em várias cidades.',
+   abnt:'BLACKPAST. <i>Black Panther Party’s Free Breakfast Program (1969-1980)</i>. Disponível em: <a href="https://www.blackpast.org/african-american-history/black-panther-partys-free-breakfast-program-1969-1980/" target="_blank" rel="noopener">https://www.blackpast.org/african-american-history/black-panther-partys-free-breakfast-program-1969-1980/</a>. ' },
+ abdias:  { tipo:'cit', g:'quilombo', autor:'Abdias Nascimento', q:'Quilombo quer dizer reunião fraterna e livre, solidariedade, convivência […]',
+   src:'O quilombismo (1980)',
+   why:'Abdias viu no quilombo um projeto de sociedade, não só um capítulo do passado. A casa de cultura negra é esse quilombo no meio da cidade.',
+   abnt:'NASCIMENTO, Abdias. <i>O quilombismo</i>: documentos de uma militância pan-africanista. Petrópolis: Vozes, 1980.' },
+};
+/* ano de cada referência (o mesmo das fontes acima) -> estágio do meandro, como na legenda do Fisk */
+const YR = { carolina:1960, fanon:1961, malcolm:1964, freire:1968, panteras:1969, zulu:1973, abdias:1980, lelia:1984, beatriz:1989,
+  mst:1990, ezln:1996, racionais:1997, rufino:2019, krenak:2019, bispo:2023, mutirao:null };
+const STAGES = [
+  { id:'s10', range:'2019–2023', color:'#d97c88', tint:'#f1c3c3' },
+  { id:'s90', range:'1990–1999', color:'#4f938f', tint:'#b9d4ce' },
+  { id:'s80', range:'1980–1989', color:'#93ab68', tint:'#d5ddb7' },
+  { id:'s70', range:'1970–1979', color:'#e0904a', tint:'#f3d0a6' },
+  { id:'s60', range:'1960–1969', color:'#c9463a', tint:'#edb9aa' },
+  { id:'pre', range:'antes da cidade', color:'#968c78', tint:'#d8d0bc' },
+];
+const stageOf = k => { const y = YR[k]; const id = y == null ? 'pre' : y >= 2010 ? 's10' : y >= 1990 ? 's90' : y >= 1980 ? 's80' : y >= 1970 ? 's70' : 's60'; return STAGES.find(s => s.id === id); };
+const paint = k => REFS[k].tipo === 'cit' ? stageOf(k).color : `url(#h-${stageOf(k).id})`;
+
+/* ------------------------------------------------------------------ LAJES */
+const BAIRROS = [
+ { id:'caxias', nome:'Caxias', sub:'Baixada', verso:'Currículo da rua fermenta a insurreição', lajes:[
+   { n:'Pré-vestibular comunitário', d:'Sábado de manhã, sala emprestada. Quem passou na federal volta pra ensinar quem vai tentar.', ref:'freire' },
+   { n:'Escola que ouve o terreiro', d:'A professora leva a turma pra ouvir os saberes que nunca entraram no livro didático.', ref:'rufino' },
+   { n:'Batalha de rima na praça', d:'Toda sexta, caixa de som e roda. Quem perde a rima ganha um livro.', ref:'zulu' },
+   { n:'Grêmio estudantil', d:'A direção disse que não era hora. A turma decidiu que era.', ref:'fanon' } ]},
+ { id:'penha', nome:'Penha', sub:'Zona Norte', verso:'A gente faz o nosso chão', lajes:[
+   { n:'Cozinha solidária', d:'Panela grande, fila na porta, quentinha pra quem precisa. Ninguém pergunta por quê.', ref:'carolina' },
+   { n:'Rádio comunitária', d:'Um transmissor velho e um microfone. A quebrada narrando a própria notícia.', ref:'lelia' },
+   { n:'Bater laje', d:'Domingo cedo: concreto, balde, vinte braços. A casa de um vira obra de todos.', ref:'mutirao' },
+   { n:'Comissão contra remoção', d:'Chegou a notícia da remoção. Os moradores se reúnem na mesma noite.', ref:'malcolm' } ]},
+ { id:'manguinhos', nome:'Manguinhos', sub:'Av. Brasil', verso:'Florescer lótus da lama', lajes:[
+   { n:'Horta no terreno baldio', d:'O terreno tava largado faz dez anos. Agora tem couve, quiabo e briga com a prefeitura.', ref:'mst' },
+   { n:'Roda com os mais velhos', d:'Banquinho na calçada. Seu Zé conta como era o bairro antes do asfalto.', ref:'krenak' },
+   { n:'Clube de leitura de rap', d:'Letra impressa, marca-texto e discussão até tarde.', ref:'racionais' },
+   { n:'Cineclube na laje', d:'Lençol branco, projetor emprestado, documentário sobre quilombo.', ref:'beatriz' } ]},
+ { id:'mare', nome:'Maré', sub:'16 favelas, uma rede', verso:'A luta coletiva salva', lajes:[
+   { n:'Assembleia de moradores', d:'Cada um fala três minutos. Até quem nunca tinha falado.', ref:'ezln' },
+   { n:'Rede entre favelas', d:'Coletivos de várias favelas trocam contato, tática e merenda, sem ninguém virar dono.', ref:'bispo' },
+   { n:'Café antes da aula', d:'Pão, leite e fruta pras crianças antes da escola.', ref:'panteras' },
+   { n:'Casa de cultura negra', d:'Capoeira de manhã, jongo à tarde, estudo à noite.', ref:'abdias' } ]},
+];
+const ALL = BAIRROS.flatMap(b => b.lajes.map(l => ({ ...l, b:b.id })));
+const TOTAL = ALL.length;
+
+/* ------------------------------------------------------------------ estado */
+let done, firstTry, pending = null;
+function reset(){ done = {}; firstTry = 0; pending = null; }
+reset();
+
+/* ------------------------------------------------------------------ geometria comum */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const f1 = n => Math.round(n * 10) / 10;
+function crD(p){ // Catmull-Rom -> bézier (SVG)
+  let d = `M${f1(p[0][0])},${f1(p[0][1])}`;
+  for (let i = 0; i < p.length - 1; i++){
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
+    d += ` C${f1(b[0] + (c[0] - a[0]) / 6)},${f1(b[1] + (c[1] - a[1]) / 6)} ${f1(c[0] - (e[0] - b[0]) / 6)},${f1(c[1] - (e[1] - b[1]) / 6)} ${f1(c[0])},${f1(c[1])}`;
+  }
+  return d;
+}
+function crCanvas(x, p){
+  x.beginPath(); x.moveTo(p[0][0], p[0][1]);
+  for (let i = 0; i < p.length - 1; i++){
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
+    x.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]);
+  }
+}
+function lerpX(pts, y){
+  for (let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1]; if (y >= a[1] && y <= b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1); }
+  return pts[pts.length - 1][0];
+}
+/* meandros antigos de fundo: arcos de elipse tremidos */
+function oxbows(r, n, area, riverPts, spread){
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const y = area.y0 + r() * (area.y1 - area.y0);
+    const cx = lerpX(riverPts, y) + (r() - .5) * spread, rx = 14 + r() * 46, ry = 10 + r() * 34;
+    const a0 = r() * Math.PI * 2, sw = Math.PI * (1.1 + r() * .7), wob = r() * 6.28, pts = [];
+    for (let k = 0; k <= 16; k++){ const a = a0 + sw * k / 16, q = 1 + .12 * Math.sin(a * 3 + wob); pts.push([cx + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q]); }
+    const st = STAGES[Math.floor(r() * STAGES.length)];
+    out.push({ pts, w: 4 + r() * 11, st, hatch: r() < .45 });
+  }
+  return out;
+}
+function contours(r, n, area){
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const cx = area.x0 + r() * (area.x1 - area.x0), cy = area.y0 + r() * (area.y1 - area.y0), r0 = 16 + r() * 40, ph = r() * 6.28, ph2 = r() * 6.28;
+    for (let ring = 0; ring < 2 + Math.floor(r() * 2); ring++){
+      const rr = r0 + ring * 11, pts = [];
+      for (let k = 0; k < 24; k++){ const a = k / 24 * 6.283; const q = rr * (1 + .17 * Math.sin(3 * a + ph) + .08 * Math.sin(5 * a + ph2)); pts.push([cx + Math.cos(a) * q * 1.3, cy + Math.sin(a) * q]); }
+      pts.push(pts[0], pts[1]); out.push(pts);
+    }
+  }
+  return out;
+}
+
+/* padrões de hachura (SVG) */
+$('#pats').innerHTML = STAGES.map(s => `<pattern id="h-${s.id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+  <rect width="6" height="6" fill="${s.tint}"/><rect width="2.4" height="6" fill="${s.color}"/></pattern>`).join('');
+
+function bandSVG(o, op){
+  const d = crD(o.pts), fill = o.hatch ? `url(#h-${o.st.id})` : o.st.color;
+  return `<g opacity="${op}"><path d="${d}" fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width="${f1(o.w + 1.6)}"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${f1(o.w)}"/></g>`;
+}
+function riverSVG(pts, w){
+  const d = crD(pts);
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 2.6}"/>
+    <path d="${d}" fill="none" stroke="${PAPER2}" stroke-width="${w}"/>
+    <path class="glow" d="${d}" fill="none" stroke="#bfdcdc" stroke-width="${w - 6}"/>
+    <path d="${d}" fill="none" stroke="${INK}" stroke-width="1.3"/>
+    <path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-dasharray="1.3 7"/>`;
+}
+
+/* ------------------------------------------------------------------ hero da abertura */
+function drawHero(){
+  const el = $('#hero'), W = el.clientWidth || 360, H = el.clientHeight || 220, r = rng(1944);
+  const river = [[W * .52, -20], [W * .7, H * .22], [W * .36, H * .5], [W * .62, H * .8], [W * .48, H + 20]];
+  let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect width="${W}" height="${H}" fill="${PAPER}"/>`;
+  s += `<g transform="rotate(-9 ${W / 2} ${H / 2})" stroke="${INK}" stroke-opacity=".18" stroke-width=".7">`;
+  for (let i = -W; i < W * 2; i += 46) s += `<line x1="${i}" y1="${-H}" x2="${i}" y2="${H * 2}"/><line x1="${-W}" y1="${i - W / 2}" x2="${W * 2}" y2="${i - W / 2}"/>`;
+  s += `</g>`;
+  contours(r, 5, { x0:0, x1:W, y0:0, y1:H }).forEach(p => s += `<path d="${crD(p)}" fill="none" stroke="${INK}" stroke-opacity=".28" stroke-width=".7"/>`);
+  oxbows(r, 46, { y0:-10, y1:H + 10 }, river, W * .95).forEach(o => s += bandSVG(o, .88));
+  s += riverSVG(river, 24) + `</svg>`;
+  el.innerHTML = s;
+}
+
+/* ------------------------------------------------------------------ prancha jogável */
+const TOP = 6, HEAD = 70, ROW = 110, VBOX = 124, SEC = HEAD + 4 * ROW + VBOX;
+let G = null;
+function layout(){
+  const W = $('#plate').clientWidth || 360, A = Math.round(W * .1), bw = Math.round(W * .4);
+  const rows = [], river = [[W / 2, -10]];
+  BAIRROS.forEach((b, bi) => {
+    const y0 = TOP + bi * SEC;
+    b.lajes.forEach((l, r) => {
+      const gi = bi * 4 + r, side = gi % 2 ? 'R' : 'L', yc = y0 + HEAD + r * ROW + ROW / 2;
+      const rx = W / 2 + (side === 'L' ? A : -A); river.push([rx, yc]);
+      const bx = side === 'L' ? 12 : W - 12 - bw;
+      rows.push({ b, bi, r, gi, side, yc, rx, bx, key: b.id + r });
+    });
+    river.push([W / 2 - A * 1.55, y0 + HEAD + 4 * ROW + VBOX / 2]);
+  });
+  const Ht = TOP + 4 * SEC + 16; river.push([W / 2, Ht + 10]);
+  return { W, A, bw, rows, river, Ht };
+}
+function meanderD(o){
+  const dir = o.side === 'L' ? -1 : 1, xe = o.side === 'L' ? o.bx + G.bw : o.bx, xa = xe + dir * 24, R = o.rx, y = o.yc;
+  return { d:`M${R},${y - 34} C${R + dir * 34},${y - 84} ${xa - dir * 2},${y - 70} ${xa},${y} C${xa - dir * 2},${y + 70} ${R + dir * 34},${y + 84} ${R},${y + 34}`, ax: xe - dir * 6, ay: y };
+}
+function renderPlate(){
+  G = layout();
+  const { W, Ht, river } = G, r = rng(77);
+  const plate = $('#plate'); plate.style.height = Ht + 'px';
+  let s = `<svg viewBox="0 0 ${W} ${Ht}" aria-hidden="true">`;
+  s += `<g transform="rotate(-9 ${W / 2} ${Ht / 2})" stroke="${INK}" stroke-opacity=".16" stroke-width=".7">`;
+  for (let i = -Ht; i < Ht * 2; i += 52) s += `<line x1="${i}" y1="${-Ht}" x2="${i}" y2="${Ht * 2}"/><line x1="${-Ht}" y1="${i}" x2="${Ht * 2}" y2="${i}"/>`;
+  s += `</g>`;
+  contours(r, 22, { x0:0, x1:W, y0:0, y1:Ht }).forEach(p => s += `<path d="${crD(p)}" fill="none" stroke="${INK}" stroke-opacity=".22" stroke-width=".7"/>`);
+  oxbows(r, 90, { y0:0, y1:Ht }, river, W * .9).forEach(o => s += bandSVG(o, .24));
+  // linhas-fantasma: onde cada meandro vai correr
+  G.rows.forEach(o => s += `<path d="${meanderD(o).d}" fill="none" stroke="${INK}" stroke-opacity=".38" stroke-width="1" stroke-dasharray="3 4"/>`);
+  s += `<g id="mLayer"></g>`;
+  s += riverSVG(river, 28);
+  BAIRROS.forEach((b, bi) => {
+    const y0 = TOP + bi * SEC;
+    s += `<text class="bt" x="14" y="${y0 + 36}">${b.nome.toUpperCase()}</text><text class="bs" x="15" y="${y0 + 54}">${b.sub.toUpperCase()}</text>`;
+  });
+  s += `</svg>`;
+  plate.querySelector('svg')?.remove();
+  plate.insertAdjacentHTML('afterbegin', s);
+  G.rows.forEach(o => {
+    const el = plate.querySelector(`.laje[data-k="${o.key}"]`);
+    Object.assign(el.style, { left: o.bx + 'px', top: (o.yc - 44) + 'px', width: G.bw + 'px' });
+  });
+  BAIRROS.forEach((b, bi) => {
+    const el = $('#v-' + b.id), y = TOP + bi * SEC + HEAD + 4 * ROW + 10, x = Math.round(W * .42);
+    Object.assign(el.style, { left: x + 'px', top: y + 'px', width: (W - x - 12) + 'px' });
+  });
+  refreshMap();
+}
+function drawMap(){
+  const plate = $('#plate');
+  plate.innerHTML = BAIRROS.map((b, bi) => b.lajes.map((l, r) => {
+    const gi = bi * 4 + r;
+    return `<button class="laje ${gi % 2 ? 'R' : 'L'}" id="b-${b.id}${r}" data-k="${b.id}${r}" data-b="${b.id}" data-i="${r}">
+      <span class="num">${gi + 1}</span><span class="n">${l.n}</span><span class="a"></span></button>`;
+  }).join('') + `<div class="verso" id="v-${b.id}"><div class="lab">Nota · verso do disco</div><p></p></div>`).join('');
+  plate.querySelectorAll('.laje').forEach(el => el.addEventListener('click', () => openLaje(el.dataset.b, +el.dataset.i)));
+  new ResizeObserver(() => { if (G && G.W === plate.clientWidth) return; renderPlate(); }).observe(plate);
+}
+function refreshMap(fresh){
+  if (!G) return;
+  let m = '';
+  G.rows.forEach(o => {
+    if (!done[o.key] || o.key === pending) return;
+    const l = o.b.lajes[o.r], k = l.ref, md = meanderD(o), cls = o.key === fresh ? 'fresh' : '', w = 22;
+    m += `<g class="${cls}"><path class="mb" pathLength="1" d="${md.d}" fill="none" stroke="${INK}" stroke-opacity=".6" stroke-width="${w + 2.2}"/>
+      <path class="mb" pathLength="1" d="${md.d}" fill="none" stroke="${paint(k)}" stroke-width="${w}"/>
+      <path class="mb" pathLength="1" d="${md.d}" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width=".8"/>
+      ${cls ? `<circle class="splash" cx="${md.ax}" cy="${md.ay}" r="3" fill="none" stroke="${stageOf(k).color}" stroke-width="2.5"/>` : ''}</g>`;
+  });
+  const layer = $('#mLayer'); if (layer) layer.innerHTML = m;
+  document.querySelectorAll('.laje').forEach(el => {
+    const b = BAIRROS.find(x => x.id === el.dataset.b), l = b.lajes[+el.dataset.i], key = el.dataset.k, on = !!done[key];
+    el.classList.toggle('done', on);
+    el.style.setProperty('--sc', on ? stageOf(l.ref).color : 'transparent'); el.style.setProperty('--st', on ? stageOf(l.ref).tint : '');
+    el.querySelector('.a').textContent = on ? REFS[l.ref].autor : '';
+    el.setAttribute('aria-label', l.n + (on ? ', ligada a ' + REFS[l.ref].autor : ', ainda sem linha'));
+  });
+  BAIRROS.forEach(b => {
+    const ok = b.lajes.every((_, i) => done[b.id + i]), v = $('#v-' + b.id);
+    v.classList.toggle('on', ok);
+    v.querySelector('p').textContent = ok ? b.verso : `Ligue as 4 lajes de ${b.nome} para revelar o verso.`;
+    v.querySelector('.lab').textContent = ok ? 'Nota · verso do disco' : 'Nota · trancada';
+  });
+  $('#count').textContent = Object.keys(done).length;
+}
+
+/* ------------------------------------------------------------------ legenda */
+function drawLegend(){
+  const cnt = id => Object.keys(REFS).filter(k => stageOf(k).id === id).length;
+  $('#legend').innerHTML = `<div class="lbox">
+    <div class="hd"><div>ESTÁGIO</div><div>LEGENDA</div></div>
+    ${STAGES.map(s => `<div class="lrow"><div class="st">${s.range} <small>· ${cnt(s.id)}</small></div>
+      <div><span class="sw" style="background:${s.color}"></span><span class="sw" style="background:repeating-linear-gradient(45deg,${s.color} 0 2px,${s.tint} 2px 5px)"></span></div></div>`).join('')}
+    <div class="lnotes">
+      <p><b>SÓLIDO</b> citação literal: as palavras de quem escreveu. <b>HACHURADO</b> fato contado com outras palavras.</p>
+      <p><b>PONTILHADO</b> emenda que ainda não foi feita: laje sem linha.</p>
+      <p>O trilho do ramal Saracuruna, antiga Leopoldina, faz o papel do rio. Posições esquemáticas, fora de escala.</p>
+    </div></div>
+    <div class="stamp"><div class="s1">INVESTIGAÇÃO DE CHÃO · VALE DA LEOPOLDINA</div><div class="s2">CURSOS ANTIGOS</div>
+      <div class="s1">CINTURÃO DE EMENDAS DA RESISTÊNCIA · CAXIAS – MARÉ</div>
+      <div class="s3">Em homenagem a H. N. Fisk, 1944 · Coletivo Muntu, 2026</div></div>`;
+}
+$('#legBtn').addEventListener('click', () => $('#map').scrollTo({ top: $('#legend').offsetTop - 60, behavior: 'smooth' }));
+
+/* ------------------------------------------------------------------ áudio */
+const audio = $('#track'); let actx, analyser, freq, muted = false;
+function startAudio(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (!analyser){
+      const s = actx.createMediaElementSource(audio); analyser = actx.createAnalyser(); analyser.fftSize = 256;
+      s.connect(analyser); analyser.connect(actx.destination); freq = new Uint8Array(analyser.frequencyBinCount);
+    }
+  }catch(e){ analyser = null; }
+  audio.play().catch(() => {});
+}
+$('#mute').addEventListener('click', () => { muted = !muted; audio.muted = muted; $('#mute').textContent = muted ? 'Som off' : 'Som on'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); else if (!$('#intro').classList.contains('on')) audio.play().catch(() => {}); });
+/* o trilho-rio brilha com o grave */
+const pulse = () => {
+  let p = 0;
+  if (analyser && !audio.paused){ analyser.getByteFrequencyData(freq); let s = 0; for (let k = 1; k < 6; k++) s += freq[k]; p = Math.max(0, Math.min(1, (s / 5 - 110) / 120)); }
+  document.documentElement.style.setProperty('--bass', p.toFixed(2));
+  requestAnimationFrame(pulse);
+};
+pulse();
+
+/* ------------------------------------------------------------------ escolha */
+let cur = null;
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+const pipaSVG = k => `<svg viewBox="0 0 44 90" aria-hidden="true"><path d="M22 2 L40 22 L22 46 L4 22 Z" fill="${paint(k)}" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M22 2 V46 M4 22 H40" stroke="${INK}" stroke-width="1"/><path d="M22 46 C 18 56, 27 62, 21 72 S 25 84, 22 90" stroke="${INK}" stroke-width="1.5" fill="none"/>
+  <path d="M17 60 l5 -3 l0 6 z M23 74 l5 -3 l0 6 z" fill="${stageOf(k).color}"/></svg>`;
+function openLaje(bid, i){
+  const b = BAIRROS.find(x => x.id === bid), l = b.lajes[i], key = bid + i;
+  if (done[key]) return showResult(l, b, true);
+  const right = REFS[l.ref];
+  const pool = Object.keys(REFS).filter(k => k !== l.ref && REFS[k].g !== right.g);
+  const opts = shuffle([l.ref, ...shuffle(pool).slice(0, 2)]);
+  cur = { key, l, b, miss: 0 };
+  $('#panel').innerHTML = `
+    <button class="close" id="x">Fechar</button>
+    <div class="lab">${b.nome} · laje ${BAIRROS.indexOf(b) * 4 + i + 1}</div>
+    <h4 class="wide">${l.n}</h4>
+    <p class="desc">${l.d}</p>
+    <div class="ask">Qual pipa sustenta essa laje?</div>
+    <div class="pipas">${opts.map(k => {
+      const r = REFS[k];
+      return `<button class="pipa" data-k="${k}">${pipaSVG(k)}
+        <span><span class="q ${r.tipo === 'cit' ? 'quote' : ''}">${r.tipo === 'cit' ? '“' + r.q + '”' : r.q}</span>
+        <span class="a">${r.autor}</span></span></button>`; }).join('')}
+    </div>
+    <div class="msg" id="msg"></div>`;
+  $('#x').onclick = closeSheet;
+  document.querySelectorAll('.pipa').forEach(p => p.addEventListener('click', () => pick(p)));
+  $('#sheet').classList.add('on'); $('#panel').scrollTop = 0;
+}
+function pick(p){
+  const k = p.dataset.k;
+  if (k === cur.l.ref){
+    done[cur.key] = true; pending = cur.key; if (cur.miss === 0) firstTry++;
+    try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
+    showResult(cur.l, cur.b, false, cur.miss === 0);
+    refreshMap();
+  } else {
+    cur.miss++; p.classList.add('wrong');
+    try { navigator.vibrate && navigator.vibrate([20,40,20]); } catch(e){}
+    $('#msg').textContent = 'Linha embolou. Essa pipa é de outra laje. Tenta outra.';
+  }
+}
+function showResult(l, b, revisit, first){
+  const r = REFS[l.ref], st = stageOf(l.ref), n = Object.keys(done).length;
+  const swatch = r.tipo === 'cit' ? st.color : `repeating-linear-gradient(45deg,${st.color} 0 2px,${st.tint} 2px 5px)`;
+  $('#panel').innerHTML = `
+    <button class="close" id="x">Fechar</button>
+    <div class="lab">${b.nome} · ${l.n}</div>
+    <div class="res" style="--sc:${st.color}">
+      ${revisit ? '' : `<div class="first">${first ? 'Linha firme de primeira' : 'Linha firme'} · ${n}/${TOTAL}</div>`}
+      <p class="big ${r.tipo === 'cit' ? 'quote' : ''}">${r.tipo === 'cit' ? '“' + r.q + '”' : r.q}</p>
+      <div class="who">${r.autor}</div>
+      <div class="src">${r.src}${r.tipo === 'fato' ? ' · fato, não citação' : ''}</div>
+      <div class="stage"><i style="background:${swatch}"></i>Estágio ${st.range} · ${r.tipo === 'cit' ? 'sólido' : 'hachurado'}</div>
+      <p class="why">${r.why}</p>
+      <button class="btn" id="ok">${n === TOTAL && !revisit ? 'Ver a prancha' : revisit ? 'Voltar pro mapa' : 'Ver a linha emendar'}</button>
+    </div>`;
+  $('#x').onclick = closeSheet;
+  $('#ok').onclick = () => { closeSheet(); if (n === TOTAL && !revisit) setTimeout(finish, 1900); };
+  $('#sheet').classList.add('on'); $('#panel').scrollTop = 0;
+}
+function closeSheet(){
+  $('#sheet').classList.remove('on');
+  if (pending){
+    const k = pending; pending = null;
+    const el = $('#b-' + k), sc = $('#map'), top = el.offsetTop + $('#plate').offsetTop - sc.clientHeight / 2 + 44;
+    const off = el.getBoundingClientRect(); const vis = off.top > 70 && off.bottom < innerHeight - 20;
+    if (!vis) sc.scrollTo({ top, behavior: 'smooth' });
+    setTimeout(() => refreshMap(k), vis ? 150 : 450);
+  }
+}
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+/* ------------------------------------------------------------------ fim */
+function refText(k){ const d = document.createElement('div'); d.innerHTML = REFS[k].abnt; return d.textContent.trim() + (/Disponível|Ver também/.test(REFS[k].abnt) ? ' ' + ACESSO : ''); }
+function sortedRefs(){ return Object.keys(REFS).sort((a, b) => refText(a).localeCompare(refText(b), 'pt')); }
+async function finish(){
+  $('#score').innerHTML = `LINHAS FIRMES DE PRIMEIRA: <b>${firstTry}/${TOTAL}</b>` + (firstTry === TOTAL ? ' · leitura em dia' : ' · cada erro também ensina');
+  $('#refList').innerHTML = sortedRefs().map(k => `<li>${REFS[k].abnt}${/Disponível|Ver também/.test(REFS[k].abnt) ? ACESSO : ''}</li>`).join('');
+  show('end'); $('#end').scrollTop = 0;
+  try { const url = await makeCard(); $('#plateImg').src = url; $('#shareImg').src = url; } catch(e){ toast('Não deu pra desenhar a prancha'); }
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); }
+$('#copyRefs').addEventListener('click', async () => {
+  const txt = 'NOSSO CHÃO · BUSQUE AS REFERÊNCIAS\n\n' + sortedRefs().map(refText).join('\n\n') + '\n\n(UNDERGROUND TIPO MAGMA · FLVXL · @aintifada)';
+  try { await navigator.clipboard.writeText(txt); toast('Referências copiadas'); } catch(e){ toast('Não deu pra copiar aqui'); }
+});
+$('#againBtn').addEventListener('click', () => { reset(); refreshMap(); show('map'); $('#map').scrollTop = 0; });
+$('#shareBtn').addEventListener('click', () => { if ($('#shareImg').src) $('#sharebox').classList.add('on'); else toast('A prancha ainda tá sendo desenhada'); });
+$('#closeShare').addEventListener('click', () => $('#sharebox').classList.remove('on'));
+
+/* ------------------------------------------------------------------ prancha final (1080 × 1920) */
+function wrapText(x, t, maxW){
+  const out = []; let line = '';
+  t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > maxW && line){ out.push(line); line = w; } else line = tt; });
+  out.push(line); return out;
+}
+function spaced(t){ return t.toUpperCase().split('').join(' '); }
+async function makeCard(){
+  try { await Promise.all([document.fonts.load('800 80px Archivo'), document.fonts.load('600 30px Archivo'), document.fonts.load('italic 30px "Crimson Text"'), document.fonts.load('600 30px "Crimson Text"')]); } catch(e){}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = rng(1944);
+  const wide = (wt, px) => { x.font = `${wt} ${px}px Archivo, Arial, sans-serif`; try { x.fontStretch = 'expanded'; } catch(e){} };
+  const plain = (wt, px) => { x.font = `${wt} ${px}px Archivo, Arial, sans-serif`; try { x.fontStretch = 'normal'; } catch(e){} };
+  // papel
+  x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  for (let k = 0; k < d.length; k += 4){ const n = Math.random(); const v = n < .05 ? -22 : n > .985 ? 14 : (n - .5) * 8; d[k] += v; d[k + 1] += v; d[k + 2] += v * .8; }
+  x.putImageData(img, 0, 0);
+  // hachuras
+  const pat = {};
+  STAGES.forEach(s => { const p = document.createElement('canvas'); p.width = p.height = 10; const q = p.getContext('2d');
+    q.fillStyle = s.tint; q.fillRect(0, 0, 10, 10); q.strokeStyle = s.color; q.lineWidth = 3.2;
+    q.beginPath(); q.moveTo(-2, 12); q.lineTo(12, -2); q.moveTo(-2, 2); q.lineTo(2, -2); q.moveTo(8, 12); q.lineTo(12, 8); q.stroke(); pat[s.id] = x.createPattern(p, 'repeat'); });
+  // grade de seções
+  x.save(); x.translate(W / 2, H / 2); x.rotate(-9 * Math.PI / 180); x.strokeStyle = 'rgba(64,50,32,.17)'; x.lineWidth = 1.3;
+  for (let i = -1500; i <= 1500; i += 96){ x.beginPath(); x.moveTo(i, -1500); x.lineTo(i, 1500); x.moveTo(-1500, i); x.lineTo(1500, i); x.stroke(); }
+  x.restore();
+  // geometria
+  const T = 330, S = 285, rows = [], river = [[540, T - 6]];
+  BAIRROS.forEach((b, bi) => { b.lajes.forEach((l, ri) => { const gi = bi * 4 + ri, side = gi % 2 ? 'R' : 'L', y = T + bi * S + 72 + ri * 56, rx = 540 + (side === 'L' ? 46 : -46);
+    river.push([rx, y]); rows.push({ b, l, gi, side, y, rx }); }); river.push([520, T + (bi + 1) * S - 8]); });
+  river.push([540, T + 4 * S + 60]);
+  contours(r, 16, { x0:40, x1:1040, y0:T - 40, y1:T + 4 * S }).forEach(p => { crCanvas(x, p); x.strokeStyle = 'rgba(43,36,27,.24)'; x.lineWidth = 1.2; x.stroke(); });
+  const band = (pts, w, st, hatch, a) => { x.save(); x.globalAlpha = a; x.lineCap = 'butt'; x.lineJoin = 'round';
+    crCanvas(x, pts); x.strokeStyle = 'rgba(43,36,27,.6)'; x.lineWidth = w + 3; x.stroke();
+    crCanvas(x, pts); x.strokeStyle = hatch ? pat[st.id] : st.color; x.lineWidth = w; x.stroke(); x.restore(); };
+  oxbows(r, 110, { y0:T - 40, y1:T + 4 * S + 30 }, river, 980).forEach(o => band(o.pts.map(p => [p[0], p[1]]), o.w * 1.7, o.st, o.hatch, .22));
+  // os 16 meandros do jogador
+  const lab = [];
+  rows.forEach(o => {
+    const dir = o.side === 'L' ? -1 : 1, ax = o.rx + dir * 300, y = o.y, R = o.rx, st = stageOf(o.l.ref);
+    const j = (r() - .5) * 14, k2 = (r() - .5) * 30;
+    const pts = [[R, y - 22], [R + dir * 70, y - 44 + j], [ax - dir * 60 + k2, y - 40], [ax, y + j / 2], [ax - dir * 60 - k2, y + 42], [R + dir * 70, y + 46 - j], [R, y + 22]];
+    band(pts, 24, st, REFS[o.l.ref].tipo !== 'cit', 1);
+    lab.push({ ax, y, dir, o });
+  });
+  // rio-trilho
+  crCanvas(x, river); x.strokeStyle = INK; x.lineWidth = 40; x.stroke();
+  crCanvas(x, river); x.strokeStyle = PAPER2; x.lineWidth = 35; x.stroke();
+  crCanvas(x, river); x.strokeStyle = 'rgba(191,220,220,.45)'; x.lineWidth = 24; x.stroke();
+  crCanvas(x, river); x.strokeStyle = INK; x.lineWidth = 2; x.stroke();
+  x.setLineDash([2, 11]); crCanvas(x, river); x.lineWidth = 11; x.stroke(); x.setLineDash([]);
+  // números e nomes
+  lab.forEach(({ ax, y, dir, o }) => {
+    x.beginPath(); x.arc(ax, y, 17, 0, 6.283); x.fillStyle = PAPER2; x.fill(); x.strokeStyle = INK; x.lineWidth = 2; x.stroke();
+    plain(700, 17); x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(o.gi + 1), ax, y + 1);
+    x.font = 'italic 25px "Crimson Text", Georgia, serif'; x.textAlign = dir < 0 ? 'right' : 'left';
+    const name = REFS[o.l.ref].autor.replace(' · Subcomandante Marcos', ''), lines = wrapText(x, name, 178), tx = ax + dir * 26;
+    x.lineWidth = 6; x.strokeStyle = PAPER; x.lineJoin = 'round';
+    lines.forEach((ln, i) => { const ly = y + (i - (lines.length - 1) / 2) * 25; x.strokeText(ln, tx, ly); x.fillText(ln, tx, ly); });
+  });
+  x.textBaseline = 'alphabetic';
+  // nomes das quebradas
+  BAIRROS.forEach((b, bi) => { const y = T + bi * S + 30; wide(800, 30); x.textAlign = 'left'; x.lineWidth = 8; x.strokeStyle = PAPER; x.fillStyle = INK;
+    x.strokeText(spaced(b.nome), 60, y); x.fillText(spaced(b.nome), 60, y); });
+  // cabeçalho
+  x.textAlign = 'left'; plain(700, 24); x.fillStyle = INK; x.fillText('UNDERGROUND TIPO MAGMA · FLVXL', 60, 150);
+  x.textAlign = 'right'; wide(800, 24); x.fillText('PRANCHA 1', 1020, 150);
+  x.textAlign = 'left'; let tpx = 104; wide(800, tpx); while (x.measureText('NOSSO CHÃO').width > 960 && tpx > 60){ tpx -= 4; wide(800, tpx); } x.fillText('NOSSO', 60, 252); x.fillStyle = '#c9463a'; x.fillText('CHÃO', 60 + x.measureText('NOSSO ').width, 252);
+  x.fillStyle = INK; plain(600, 23); x.fillText('CINTURÃO DE EMENDAS DA RESISTÊNCIA · DE CAXIAS À MARÉ', 62, 292);
+  // legenda
+  const lx = 60, ly = 1486, lw = 520, rh = 34;
+  x.fillStyle = PAPER2; x.fillRect(lx, ly, lw, 48 + rh * 6 + 46); x.strokeStyle = INK; x.lineWidth = 2.4; x.strokeRect(lx, ly, lw, 48 + rh * 6 + 46);
+  x.beginPath(); x.moveTo(lx, ly + 44); x.lineTo(lx + lw, ly + 44); x.moveTo(lx + 300, ly); x.lineTo(lx + 300, ly + 44 + rh * 6); x.lineWidth = 1.6; x.stroke();
+  plain(700, 19); x.fillStyle = INK; x.textAlign = 'center'; x.fillText('ESTÁGIO', lx + 150, ly + 30); x.fillText('LEGENDA', lx + 410, ly + 30);
+  STAGES.forEach((s, i) => { const y = ly + 44 + i * rh; x.textAlign = 'left'; plain(600, 19); x.fillStyle = INK;
+    const n = Object.keys(REFS).filter(k => stageOf(k).id === s.id).length; x.fillText(`${s.range} · ${n}`, lx + 16, y + 24);
+    x.fillStyle = s.color; x.fillRect(lx + 318, y + 8, 88, 19); x.fillStyle = pat[s.id]; x.fillRect(lx + 416, y + 8, 88, 19);
+    x.strokeStyle = INK; x.lineWidth = 1.2; x.strokeRect(lx + 318, y + 8, 88, 19); x.strokeRect(lx + 416, y + 8, 88, 19); });
+  x.font = 'italic 21px "Crimson Text", Georgia, serif'; x.textAlign = 'left'; x.fillStyle = INK;
+  x.fillText('Sólido: citação literal. Hachurado: fato recontado.', lx + 16, ly + 48 + rh * 6 + 28);
+  // carimbo
+  const bx = 610, bw2 = 410, bh = 48 + rh * 6 + 46;
+  x.fillStyle = PAPER2; x.fillRect(bx, ly, bw2, bh); x.lineWidth = 2.4; x.strokeRect(bx, ly, bw2, bh); x.lineWidth = 1.2; x.strokeRect(bx + 7, ly + 7, bw2 - 14, bh - 14);
+  x.textAlign = 'center'; x.fillStyle = INK; const cx = bx + bw2 / 2;
+  plain(600, 16); x.fillText('INVESTIGAÇÃO DE CHÃO', cx, ly + 44); x.fillText('VALE DA LEOPOLDINA', cx, ly + 68);
+  wide(800, 30); x.fillText('CURSOS ANTIGOS', cx, ly + 112);
+  plain(700, 17); x.fillText('NOSSO CHÃO · CAXIAS – MARÉ', cx, ly + 142);
+  x.font = 'italic 22px "Crimson Text", Georgia, serif'; x.fillText(`${TOTAL} linhas · ${firstTry} de primeira`, cx, ly + 182);
+  plain(600, 14); x.fillStyle = '#6f634f'; x.fillText('EM HOMENAGEM A H. N. FISK, 1944', cx, ly + 218); x.fillText('FORA DE ESCALA · COLETIVO MUNTU, 2026', cx, ly + 240);
+  // rodapé
+  x.textAlign = 'left'; wide(800, 50); x.fillStyle = '#c9463a'; x.fillText('@AINTIFADA', 60, 1858);
+  plain(700, 20); x.fillStyle = INK; x.textAlign = 'right'; x.fillText('JOGUE PELO QR CODE DO ZINE', 1020, 1832); x.fillText('TRILHA: INTRO DO EP', 1020, 1858);
+  return c.toDataURL('image/png');
+}
+
+/* ------------------------------------------------------------------ início */
+drawMap(); drawLegend(); drawHero();
+new ResizeObserver(drawHero).observe($('#hero'));
+$('#startBtn').addEventListener('click', () => { startAudio(); show('map'); requestAnimationFrame(renderPlate); });
+renderPlate();
+}
+</script>
+<script src="../contador.js" defer></script>
+</body>
+</html>

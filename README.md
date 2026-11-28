@@ -1,0 +1,21 @@
+# UNDERGROUND TIPO MAGMA · os jogos
+
+Sete jogos de navegador para o EP de FLVXL (Coletivo Muntu). Cada pasta é um jogo, com a faixa que ele toca.
+
+Endereço: https://mcflavioxl.github.io/utm/
+
+## Como atualizar um jogo
+1. Abra a pasta do jogo aqui no GitHub.
+2. Clique em **Add file → Upload files** e arraste o `index.html` novo (ou o MP3).
+3. Clique em **Commit changes**. Em alguns minutos o site se atualiza sozinho.
+
+## Contador (GoatCounter)
+O arquivo `contador.js` liga o contador em todos os jogos de uma vez.
+Para ativar, escreva o código da conta GoatCounter em `var CODIGO = '';`.
+O contador não usa cookies e não identifica ninguém: mostra quantas visitas, de onde vieram (campanha do zine) e os marcos de cada jogo
+(`tela-…` quando a pessoa chega numa tela, `card` quando gera o card pros stories, `instagram` quando clica no @aintifada).
+
+## QR dos zines
+Use o endereço do jogo com a marca do zine, por exemplo:
+`https://mcflavioxl.github.io/utm/nosso-chao/?utm_campaign=zine-v13`
+O painel do GoatCounter mostra cada zine como uma campanha.
