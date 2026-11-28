@@ -100,10 +100,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <p class="sub">O rio tá cheio de rejeito de mineração.<br>Sozinho, ninguém atravessa.</p>
     <div class="legend">
       <div><canvas data-icon="loose" width="88" height="88"></canvas><span><b>Mutante solto.</b> Encosta nele e ele entra pra irmandade. Cada irmão segura uma pancada por você.</span></div>
-      <div><canvas data-icon="cash" width="88" height="88"></canvas><span><b>Cifrão.</b> Desvia. O valor não é cifrão.</span></div>
+      <div><canvas data-icon="cash" width="88" height="88"></canvas><span><b>Etiqueta de preço.</b> Desvia. Gente e rio não têm preço.</span></div>
       <div><canvas data-icon="mud" width="88" height="88"></canvas><span><b>Rejeito.</b> Lama tóxica da mineração. Grande e lenta.</span></div>
       <div><canvas data-icon="wall" width="88" height="88"></canvas><span><b>Muralha.</b> Só passa pela brecha.</span></div>
-      <div><canvas data-icon="leaf" width="88" height="88"></canvas><span><b>Vitória-régia.</b> Limpa os cifrões da tela e traz mais um irmão.</span></div>
+      <div><canvas data-icon="leaf" width="88" height="88"></canvas><span><b>Vitória-régia.</b> Limpa as etiquetas da tela e traz mais um irmão.</span></div>
     </div>
     <p class="how"><b>Arraste o dedo</b> em qualquer lugar da tela para mover o seu mutante. Tudo cai no tempo da faixa. Quando a pancada chega e não tem mais irmão do seu lado, o corre acaba.</p>
     <button class="btn hot" id="startBtn" disabled>Carregando a faixa…</button>
@@ -180,9 +180,17 @@ function blob(c, x, y, r, fill, eyes, t, ring){
   e.forEach(([ex, ey]) => { c.beginPath(); c.arc(ex, ey, r * .15, 0, 7); c.fill(); });
   c.restore();
 }
-function cash(c, x, y, s, rot){
-  c.save(); c.translate(x, y); c.rotate(rot); c.font = `${s}px Anton, Impact, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = 5; c.strokeStyle = COL.paper; c.strokeText('$', 0, 2); c.fillStyle = COL.ink; c.fillText('$', 0, 2); c.restore();
+function cash(c, x, y, s, rot){ // etiqueta de preço: gente e rio não têm preço
+  const w = s * 1.15, h = s * .66, p = s * .28;
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.beginPath(); c.moveTo(-w/2, 0); c.lineTo(-w/2 + p, -h/2); c.lineTo(w/2, -h/2); c.lineTo(w/2, h/2); c.lineTo(-w/2 + p, h/2); c.closePath();
+  c.lineWidth = 5; c.strokeStyle = COL.paper; c.stroke(); c.fillStyle = COL.ink; c.fill();
+  c.lineWidth = 1.6; c.strokeStyle = COL.magma; c.stroke();
+  c.fillStyle = COL.paper; c.beginPath(); c.arc(-w/2 + p * .75, 0, s * .07, 0, 7); c.fill();
+  c.strokeStyle = COL.magma2; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-w/2 + p * .75, 0); c.quadraticCurveTo(-w/2 - s * .15, -s * .25, -w/2 - s * .3, -s * .05); c.stroke();
+  c.fillStyle = COL.paper; const bars = [2,1,1,3,1,2,1,1,2,3,1,2], bw = s * .032, top = -h/2 + s * .1, bh = h - s * .2; let bx = -w/2 + p + s * .06;
+  for (let i = 0; i < bars.length; i++){ const ww = bars[i] * bw; if (bx + ww > w/2 - s * .08) break; if (i % 2 === 0) c.fillRect(bx, top, ww, bh); bx += ww + bw * .6; }
+  c.restore();
 }
 function mud(c, x, y, r, t, seed){
   c.save(); c.translate(x, y);
@@ -264,7 +272,7 @@ const speed = () => Math.min(520, 210 + S.beatsTotal * 1.3);
 function spawnBeat(n){
   const lvl = Math.floor(n / 32);
   const rx = m => m + Math.random() * (W - 2*m);
-  // cifrões
+  // etiquetas de preço
   const cashCount = n < 8 ? 0 : (n < 24 && n % 2) ? 0 : 1 + (Math.random() < Math.min(.65, lvl * .12) ? 1 : 0);
   for (let k = 0; k < cashCount; k++) S.objs.push({ k:'cash', x: rx(24), y: -30 - k * 40, r: 15, rot: Math.random() * 6, vr: (Math.random() - .5) * 4, vx: (Math.random() - .5) * 30 });
   // mutantes soltos
