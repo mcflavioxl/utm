@@ -1,6 +1,6 @@
 # UNDERGROUND TIPO MAGMA · os jogos
 
-Sete jogos de navegador para o EP de FLVXL (Coletivo Muntu). Cada pasta é um jogo, com a faixa que ele toca.
+Oito jogos de navegador para o EP de FLVXL (Coletivo Muntu). Cada pasta é um jogo, com a faixa que ele toca.
 
 Endereço: https://mcflavioxl.github.io/utm/
 
@@ -13,7 +13,7 @@ Endereço: https://mcflavioxl.github.io/utm/
 O arquivo `contador.js` liga o contador em todos os jogos de uma vez.
 Para ativar, escreva o código da conta GoatCounter em `var CODIGO = '';`.
 O contador não usa cookies e não identifica ninguém: mostra quantas visitas, de onde vieram (campanha do zine) e os marcos de cada jogo
-(`tela-…` quando a pessoa chega numa tela, `card` quando gera o card pros stories, `instagram` quando clica no @aintifada).
+(`inicio` quando começa a partida, `tela-…` quando a pessoa chega numa tela, `card` quando gera o card pros stories, `instagram` quando clica no @aintifada).
 
 ## QR dos zines
 Use o endereço do jogo com a marca do zine, por exemplo:

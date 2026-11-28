@@ -26,7 +26,7 @@
     new MutationObserver(function (ms) {
       ms.forEach(function (m) {
         var el = m.target;
-        if (el.classList && el.classList.contains('screen') && el.classList.contains('on') && el.id) marco('tela-' + el.id);
+        if (el.classList && (el.classList.contains('screen') || el.classList.contains('ov')) && el.classList.contains('on') && el.id) marco('tela-' + el.id);
       });
     }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
   }
@@ -35,6 +35,7 @@
     var b = e.target.closest && e.target.closest('button, a');
     if (!b) return;
     if (b.id === 'shareBtn') marco('card');
+    if (b.id === 'startBtn' || b.id === 'bStart') marco('inicio');
     if (/instagram\.com/.test(b.getAttribute('href') || '')) marco('instagram');
   }, true);
 })();
