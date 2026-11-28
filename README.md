@@ -1,6 +1,6 @@
 # UNDERGROUND TIPO MAGMA · os jogos
 
-Oito jogos de navegador para o EP de FLVXL (Coletivo Muntu). Cada pasta é um jogo, com a faixa que ele toca.
+Sete jogos de navegador para o EP de FLVXL (Coletivo Muntu). Cada pasta é um jogo, com a faixa que ele toca.
 
 Endereço: https://mcflavioxl.github.io/utm/
 
