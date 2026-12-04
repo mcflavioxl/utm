@@ -11,7 +11,7 @@ Endereço: https://mcflavioxl.github.io/utm/
 
 ## Contador (GoatCounter)
 O arquivo `contador.js` liga o contador em todos os jogos de uma vez.
-Para ativar, escreva o código da conta GoatCounter em `var CODIGO = '';`.
+Ligado desde 04/12/2026 com a conta `flvxl`: o painel fica em https://flvxl.goatcounter.com.
 O contador não usa cookies e não identifica ninguém: mostra quantas visitas, de onde vieram (campanha do zine) e os marcos de cada jogo
 (`inicio` quando começa a partida, `tela-…` quando a pessoa chega numa tela, `card` quando gera o card pros stories, `instagram` quando clica no @aintifada).
 

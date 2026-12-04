@@ -2,7 +2,7 @@
    Para ligar: escreva o código da sua conta GoatCounter entre as aspas.
    Ex.: se o painel é flvxl.goatcounter.com, o código é 'flvxl'. */
 (function () {
-  var CODIGO = '';
+  var CODIGO = 'flvxl';
   if (!CODIGO) return;
   var partes = location.pathname.split('/').filter(Boolean);
   var jogo = partes.length > 1 ? partes[partes.length - 1].replace(/\.html$/, '') : 'entrada';
