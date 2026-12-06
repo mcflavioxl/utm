@@ -19,3 +19,7 @@ O contador não usa cookies e não identifica ninguém: mostra quantas visitas, 
 Use o endereço do jogo com a marca do zine, por exemplo:
 `https://mcflavioxl.github.io/utm/nosso-chao/?utm_campaign=zine-v13`
 O painel do GoatCounter mostra cada zine como uma campanha.
+
+## FUNDIÇÃO.EXE · gerador de cartazes
+Na pasta `fundicao/`: o app que gera cartazes do EP sozinho. Ele junta uma frase (versos do EP, frases novas ou geradas na hora) e gravuras em domínio público, em dez estéticas, e entrega PNG 300 dpi e PDF, A4 ou A3, em cor e em P&B.
+Endereço: https://mcflavioxl.github.io/utm/fundicao/ · instruções em `fundicao/LEIA-ME.md`.

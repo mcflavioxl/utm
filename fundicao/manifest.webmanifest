@@ -1,0 +1,16 @@
+{
+  "name": "FUNDIÇÃO.EXE · cartazes do Underground Tipo Magma",
+  "short_name": "FUNDIÇÃO",
+  "description": "Gerador de cartazes do EP Underground Tipo Magma: frases, gravuras em domínio público, PNG 300 dpi e PDF.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e0c0b",
+  "theme_color": "#0e0c0b",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
