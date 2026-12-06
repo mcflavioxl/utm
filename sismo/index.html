@@ -272,10 +272,12 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
     <div class="inl"><button class="btn hot" type="button" id="zipBtn">Baixar pacote .zip</button><span class="note" id="zipNote"></span></div>
     <ul class="pack">
       <li>MIDI com tempo e tom: melodia, baixo, acordes e bateria, num arquivo só e um por instrumento.</li>
-      <li>WAV 44,1 kHz: mix, melodia e baixo, cada um com o tamanho exato do loop (cola sem emenda), mais a sua voz como guia.</li>
+      <li>Áudio 44,1 kHz de mix, melodia e baixo, cada um com o tamanho exato do loop, mais a sua voz como guia: em WAV, MP3 ou os dois.</li>
       <li>LEIA-ME com tom, BPM, acordes e o passo a passo no REAPER.</li>
     </ul>
   </div>
+  <div class="row"><span class="lab">Áudio no pacote</span><div class="chips" data-k="exp.fmt"><button class="chip" data-v="wav">WAV</button><button class="chip" data-v="mp3">MP3</button><button class="chip" data-v="ambos">WAV e MP3</button></div><p class="desc">WAV pro REAPER, MP3 pra ouvir e mandar.</p></div>
+  <div class="row"><span class="lab">MP3 do mix</span><div class="inl"><button class="btn" type="button" id="mp3Btn">Baixar MP3</button><div class="chips" data-k="exp.reps" aria-label="Voltas do loop"><button class="chip" data-v="1">1 volta</button><button class="chip" data-v="2">2</button><button class="chip" data-v="4">4</button><button class="chip" data-v="8">8</button></div></div><p class="desc" id="mp3Desc"></p><span class="note" id="mp3Note"></span></div>
   <div class="row full"><span class="lab">Gaveta de ideias (fica só neste navegador)</span><div class="inl"><button class="btn" type="button" id="saveIdea">Guardar esta ideia</button></div><div class="ideas" id="ideas"></div></div>
 </section>
 
@@ -285,7 +287,7 @@ footer{margin-top:28px;padding-top:12px;border-top:2px solid var(--ink);display:
 .toast.on{transform:translate(-50%,0);visibility:visible}
 .err{border:2px solid var(--acc);padding:12px;margin-top:12px}
 </style>
-<footer><span>FLVXL · NERD CRIA</span><span>Tudo roda no seu aparelho: nenhum áudio sai daqui.</span></footer>
+<footer><span>FLVXL · NERD CRIA</span><span>Tudo roda no seu aparelho: nenhum áudio sai daqui.</span><span>MP3 pelo <a href="https://github.com/zhuker/lamejs" style="color:inherit">lamejs</a>, do projeto <a href="https://lame.sourceforge.io" style="color:inherit">LAME</a> (LGPL)</span></footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -1433,6 +1435,24 @@ function zipParts(files, date) {
   return parts.concat(central, [new Uint8Array(end.buffer)]);
 }
 
+function keyId3(root, mode) {
+  const md = MODES[mode] || MODES.menor;
+  const names = usesFlats(root, mode) ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] : ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  return names[mod12(root)] + (md.fam === 'menor' ? 'm' : '');
+}
+function id3Tag(t) {
+  const out = [];
+  const latin1 = s => { const b = []; for (const ch of String(s)) { const c = ch.charCodeAt(0); b.push(c < 256 ? c : 63); } return b; };
+  const add = (id, text) => {
+    if (text === undefined || text === null || text === '') return;
+    const body = [0, ...latin1(text)], n = body.length;
+    out.push(...asciiBytes(id), (n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255, 0, 0, ...body);
+  };
+  add('TIT2', t.title); add('TPE1', t.artist); add('TBPM', t.bpm); add('TKEY', t.key); add('TSSE', t.encoder);
+  const n = out.length;
+  return new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, (n >>> 21) & 127, (n >>> 14) & 127, (n >>> 7) & 127, n & 127, ...out]);
+}
+
 /* ---------- 9. Cantarolado sintético (exemplo e testes) ---------- */
 const DEMO = {
   bpm: 90,
@@ -1500,7 +1520,7 @@ const API = {
   candidates, inferChords, chordName, roman, chordPcs,
   BASS_STYLES, MEL_STYLES, VARIATIONS, genBass, genMelody, vary, nearestPitch, stepScale, monoClean,
   DRUMS, drumNotes, swingTick, schedule,
-  midiFile, wavFile, zipParts, crc32,
+  midiFile, wavFile, zipParts, crc32, id3Tag, keyId3,
   DEMO, synthHum,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -1541,6 +1561,7 @@ const DEF = {
   drums: 'boombap',
   mix: { mel: 0.72, bass: 0.9, drums: 0.55, voice: 0, dirt: 0.3 },
   rec: { click: true, countIn: true, along: true, bars: 4 },
+  exp: { fmt: 'wav', reps: 4 },
   locks: [], touched: [],
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -1915,6 +1936,8 @@ function renderPanels() {
   byId('undoBtn').disabled = !U.length;
   $$('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
   $$('.panel').forEach(p => { p.hidden = p.id !== 'p-' + S.tab; });
+  const secs = S.exp.reps * R.nBars * 240 / S.bpm;
+  byId('mp3Desc').textContent = `${S.exp.reps} ${S.exp.reps === 1 ? 'volta' : 'voltas'} do loop · ${Math.round(secs)} s · 192 kbps · cerca de ${(secs * 24 / 1024).toFixed(1).replace('.', ',')} MB. Pra ouvir e mandar; pra loop no REAPER, use o WAV do pacote.`;
   renderHint();
   renderIdeas();
 }
@@ -2531,7 +2554,8 @@ function readme() {
     'ARQUIVOS',
     `- ${baseName()}.mid: MIDI com tempo e tom. Faixas: melodia, baixo, acordes e bateria guia (canal 10, mapa GM).`,
     '- Um .mid por instrumento, para arrastar só o que quiser.',
-    '- WAV 44,1 kHz / 16 bits: mix, melodia e baixo. Cada um tem o tamanho exato do loop e cola sem emenda.',
+    ...(S.exp.fmt !== 'mp3' ? ['- WAV 44,1 kHz / 16 bits: mix, melodia e baixo. Cada um tem o tamanho exato do loop e cola sem emenda.'] : []),
+    ...(S.exp.fmt !== 'wav' ? ['- MP3 192 kbps: mix, melodia e baixo, pra ouvir e mandar. Não use o MP3 como loop no REAPER: o codificador põe um silêncio curto no começo e a volta não fecha exata. Pra loop, use o WAV.'] : []),
     '- Voz guia (se houver): o seu cantarolado alinhado ao compasso 1.',
     '',
     'NO REAPER',
@@ -2556,15 +2580,76 @@ async function exportZip() {
     const mix = await renderPart(sc, 'mix'); note.textContent = 'Renderizando a melodia…';
     const mel = await renderPart(sc, 'mel'); note.textContent = 'Renderizando o baixo…';
     const bass = await renderPart(sc, 'bass');
-    files.push({ name: base + ' - mix.wav', data: C.wavFile(mix, 44100) }, { name: base + ' - melodia.wav', data: C.wavFile(mel, 44100) }, { name: base + ' - baixo.wav', data: C.wavFile(bass, 44100) });
+    const wantWav = S.exp.fmt !== 'mp3', wantMp3 = S.exp.fmt !== 'wav';
+    const parts = [['mix', mix], ['melodia', mel], ['baixo', bass]];
+    if (wantWav) for (const [nm, ch] of parts) files.push({ name: `${base} - ${nm}.wav`, data: C.wavFile(ch, 44100) });
+    if (wantMp3) for (const [nm, ch] of parts) {
+      const m = await encodeMp3(ch, 44100, 192, p => { note.textContent = `MP3 de ${nm}… ${Math.round(p * 100)}%`; });
+      files.push({ name: `${base} - ${nm}.mp3`, data: cat(id3For(nm), m) });
+    }
     const vt = T.melodia && T.melodia.pcm ? T.melodia : T.baixo && T.baixo.pcm ? T.baixo : null;
-    if (vt && vt.t0 !== undefined) { const v = voiceLoop(vt, sc.loopDur); files.push({ name: base + ' - voz guia.wav', data: C.wavFile([v.data], v.sr) }); }
+    if (vt && vt.t0 !== undefined) {
+      const v = voiceLoop(vt, sc.loopDur);
+      if (wantWav) files.push({ name: base + ' - voz guia.wav', data: C.wavFile([v.data], v.sr) });
+      if (wantMp3 && [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000].includes(v.sr)) files.push({ name: base + ' - voz guia.mp3', data: cat(id3For('voz guia'), await encodeMp3([v.data], v.sr, 96)) });
+    }
     files.push({ name: 'LEIA-ME.txt', data: enc.encode(readme()) });
     note.textContent = 'Empacotando…';
     const blob = new Blob(C.zipParts(files), { type: 'application/zip' });
     note.textContent = '';
     await saveFile(base + '.zip', blob);
   } catch (e) { console.error(e); note.textContent = 'Falhou ao exportar: ' + e.message; }
+  btn.disabled = false;
+}
+const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+function id3For(part) { return C.id3Tag({ title: `${baseName()} - ${part}`, artist: 'FLVXL', bpm: Math.round(S.bpm), key: C.keyId3(S.key.root, S.key.mode), encoder: 'SISMO.EXE + lamejs 1.2.1' }); }
+let lameP = null;
+function loadLame() {
+  if (window.lamejs && window.lamejs.Mp3Encoder) return Promise.resolve(window.lamejs);
+  if (!lameP) lameP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'lame.min.js';
+    sc.onload = () => (window.lamejs && window.lamejs.Mp3Encoder ? res(window.lamejs) : rej(new Error('o codificador MP3 não carregou')));
+    sc.onerror = () => { lameP = null; rej(new Error('não achei o codificador MP3 (lame.min.js) ao lado do app')); };
+    document.head.appendChild(sc);
+  });
+  return lameP;
+}
+async function encodeMp3(chs, sr, kbps, prog) {
+  const L = await loadLame();
+  const enc = new L.Mp3Encoder(chs.length, sr, kbps);
+  const i16 = f => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i] < -1 ? -1 : f[i] > 1 ? 1 : f[i]; o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
+  const a = i16(chs[0]), b = chs.length > 1 ? i16(chs[1]) : null, blk = 1152 * 32, parts = [];
+  let total = 0;
+  const keep = out => { if (out.length) { parts.push(new Uint8Array(out.buffer, out.byteOffset, out.length)); total += out.length; } };
+  for (let i = 0; i < a.length; i += blk) {
+    keep(b ? enc.encodeBuffer(a.subarray(i, i + blk), b.subarray(i, i + blk)) : enc.encodeBuffer(a.subarray(i, i + blk)));
+    if (prog) prog(Math.min(1, (i + blk) / a.length));
+    await wait(0);
+  }
+  keep(enc.flush());
+  const res = new Uint8Array(total); let o = 0;
+  for (const p of parts) { res.set(p, o); o += p.length; }
+  return res;
+}
+async function exportMp3() {
+  const btn = byId('mp3Btn'), note = byId('mp3Note');
+  if (!DLP) initDownloads();
+  if (IN_FRAME && !DL && DLP) { note.textContent = 'Preparando…'; DL = await DLP; }
+  if (IN_FRAME && !DL) { note.textContent = 'Baixar não está disponível neste visualizador. Abra o SISMO.EXE no navegador para baixar.'; return; }
+  btn.disabled = true; note.textContent = 'Renderizando o mix…';
+  try {
+    const sc = C.schedule(schedOpts()), loop = await renderPart(sc, 'mix'), reps = S.exp.reps, n = loop[0].length;
+    const chs = loop.map(ch => {
+      const o = new Float32Array(n * reps);
+      for (let k = 0; k < reps; k++) o.set(ch, k * n);
+      const f = Math.min(o.length, Math.round(0.03 * 44100));
+      for (let i = 0; i < f; i++) o[o.length - 1 - i] *= i / f;
+      return o;
+    });
+    const mp3 = await encodeMp3(chs, 44100, 192, p => { note.textContent = `Codificando o MP3… ${Math.round(p * 100)}%`; });
+    note.textContent = '';
+    await saveFile(`${baseName()} - mix.mp3`, new Blob([id3For('mix'), mp3], { type: 'audio/mpeg' }));
+  } catch (e) { console.error(e); note.textContent = 'Falhou ao gerar o MP3: ' + e.message; }
   btn.disabled = false;
 }
 async function saveFile(name, blob) {
@@ -2630,7 +2715,7 @@ const LEVELS = {
   'mel.src': [GEN, { mel: true }], 'mel.style': [GEN, { mel: true }], 'mel.variation': [GEN, { mel: true }], 'mel.sound': [SCHED],
   drums: [GEN, { bass: true }], cpb: [HARM], grid: [PLACE], barsMode: [PLACE], qStrength: [PLACE],
 };
-const NUMK = new Set(['cpb', 'grid', 'qStrength']);
+const NUMK = new Set(['cpb', 'grid', 'qStrength', 'exp.reps']);
 let taps = [];
 function bind() {
   document.addEventListener('click', e => {
@@ -2735,6 +2820,7 @@ function bind() {
   byId('tuneBtn').addEventListener('click', () => { snap(); S.autoTune = !S.autoTune; update(READ); });
   byId('snapBtn').addEventListener('click', () => { snap(); S.snap = !S.snap; update(KEY); });
   byId('zipBtn').addEventListener('click', exportZip);
+  byId('mp3Btn').addEventListener('click', exportMp3);
   byId('saveIdea').addEventListener('click', saveIdea);
   byId('recBtn').addEventListener('click', () => { if (REC.on) stopRec(); else startRec(); });
   document.addEventListener('keydown', e => {
@@ -2766,7 +2852,7 @@ async function init() {
   render();
   await loadDemo(false);
 }
-window.__cantarola = { S: () => S, R, T, P, update, exportZip, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
+window.__cantarola = { S: () => S, R, T, P, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
 init().catch(e => {
   console.error(e);
   const d = document.createElement('div'); d.className = 'err';
