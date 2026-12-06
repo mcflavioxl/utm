@@ -78,7 +78,6 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 #ph{position:absolute;inset:0;pointer-events:none}
 .veil{position:absolute;inset:0;display:none;place-items:center;background:var(--pan);background:color-mix(in srgb,var(--pan) 82%,transparent);text-align:center;padding:20px}
 .veil.on{display:grid}
-.veil .big{font:400 clamp(44px,12vw,96px)/1 Anton,Impact,sans-serif;color:var(--acc)}
 .veil .msg{font:600 18px/1.3 'Archivo Narrow',sans-serif;max-width:30ch}
 .bar{height:8px;background:var(--line);margin-top:12px;width:min(320px,70vw)}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
@@ -92,7 +91,7 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
       <div class="cv"><canvas id="roll"></canvas><canvas id="ph"></canvas></div>
     </div>
   </div>
-  <div class="veil on" id="veil"><div><div class="big" id="veilBig"></div><div class="msg" id="veilMsg">Ouvindo o exemplo…</div><div class="bar"><i id="veilBar"></i></div></div></div>
+  <div class="veil on" id="veil"><div><div class="msg" id="veilMsg">Ouvindo o exemplo…</div><div class="bar"><i id="veilBar"></i></div></div></div>
   <p class="sample" id="sampleNote" hidden>Exemplo sintético em Lá menor, 90 BPM. Envie o seu cantarolado no lugar.</p>
 </section>
 
@@ -103,18 +102,32 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 .btn.hot{background:var(--acc);border-color:var(--acc);color:#120c08}
 .btn.on{background:var(--ink);color:var(--bg)}
 .btn:disabled{opacity:.4;cursor:default}
-.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,select:focus-visible,input:focus-visible,.bpm button:focus-visible,.sq:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn svg{width:18px;height:18px;flex:none}
-.spacer{flex:1}
-.tempo{font:400 13px/1 Silkscreen,monospace;color:var(--mut);white-space:nowrap}
-.edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1.5px dashed var(--acc);margin-top:6px}
-.edit[hidden]{display:none}
-.edit .lbl{font:400 13px/1 Silkscreen,monospace;margin-right:4px}
-.sq{min-width:46px;min-height:46px;border:2px solid var(--ink);background:var(--bg);font:400 18px/1 Anton,Impact,sans-serif;cursor:pointer}
+.bpm{display:inline-flex;align-items:stretch;border:2px solid var(--ink);background:var(--bg)}
+.bpm button{min-width:44px;min-height:42px;border:0;background:none;color:var(--ink);font:700 24px/1 'Archivo Narrow',sans-serif;cursor:pointer}
+.bpm button:hover{background:var(--pan2)}
+.bpm #bpmVal{min-width:86px;border-inline:1.5px solid var(--line);font:400 24px/1 Anton,Impact,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 6px}
+.bpm #bpmVal small{font:400 11px/1 Silkscreen,monospace;color:var(--mut)}
+.bpm #bpmVal{transition:background .4s,color .4s}
+.bpm.flash #bpmVal{background:var(--acc);color:#120c08}
+.bpm.flash #bpmVal small{color:#120c08}
+.sq{min-width:46px;min-height:46px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:400 18px/1 Anton,Impact,sans-serif;cursor:pointer}
 .sq:hover{background:var(--pan2)}
+.mul{display:inline-flex;gap:6px;flex:none}
+.spacer{flex:1}
+.tempo{font:400 13px/1 Silkscreen,monospace;color:var(--mut)}
+.edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1.5px dashed var(--acc);margin-top:6px}
+.edit .lbl{font:400 13px/1 Silkscreen,monospace;margin-right:4px}
 </style>
 <div class="transport">
   <button class="btn hot" id="playBtn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg><span>Tocar</span></button>
+  <div class="bpm" role="group" aria-label="Andamento do beat">
+    <button type="button" id="bpmDn" aria-label="Menos 1 BPM">−</button>
+    <button type="button" id="bpmVal" aria-label="Toque no tempo para medir o BPM"><span id="bpmNum">90</span><small>BPM · TAP</small></button>
+    <button type="button" id="bpmUp" aria-label="Mais 1 BPM">+</button>
+  </div>
+  <span class="mul"><button class="sq" type="button" id="bpmD2" aria-label="Metade do andamento, mesma velocidade da voz">÷2</button><button class="sq" type="button" id="bpmX2" aria-label="Dobro do andamento, mesma velocidade da voz">×2</button></span>
   <button class="btn" id="editBtn" type="button" aria-pressed="false">Editar notas</button>
   <button class="btn" id="undoBtn" type="button" disabled>Desfazer</button>
   <span class="spacer"></span>
@@ -132,8 +145,10 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 </div>
 
 <style>
-.sing{margin-top:16px;border-top:2px solid var(--ink);padding-top:14px;display:grid;gap:12px}
-.sing h2,.panel h3{font:400 24px/1.05 Anton,Impact,sans-serif;margin:0;text-transform:uppercase}
+.step{margin-top:16px;border-top:2px solid var(--ink);padding-top:14px;display:grid;gap:12px}
+.step h2,.panel h3{font:400 24px/1.05 Anton,Impact,sans-serif;margin:0;text-transform:uppercase}
+.panel h3{font-size:22px;grid-column:1/-1;margin-top:6px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .seg{display:inline-flex;border:2px solid var(--ink)}
 .seg button{min-height:44px;padding:0 16px;border:0;background:none;font:400 17px/1 Anton,Impact,sans-serif;text-transform:uppercase;cursor:pointer;color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -147,9 +162,13 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 .tuner.on{display:flex}
 .tuner small{font:400 13px/1 Silkscreen,monospace;color:var(--mut)}
 .recopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vibes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vibe{min-height:64px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font:400 19px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;padding:8px 6px}
+.vibe[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#120c08}
+.vibe:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
-<section class="sing" aria-labelledby="singH">
-  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<section class="step" aria-labelledby="singH">
+  <div class="head">
     <h2 id="singH">Cantarolar</h2>
     <div class="seg" role="group" aria-label="O que você vai cantarolar">
       <button type="button" data-target="melodia" aria-pressed="true">Melodia</button>
@@ -168,13 +187,30 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
   <div class="drop" id="drop">Ou arraste um arquivo de áudio pra cá (m4a, mp3, wav, ogg). Até 45 segundos.</div>
 </section>
 
+<section class="step" aria-labelledby="vibeH">
+  <h2 id="vibeH">Vibe</h2>
+  <div class="vibes" id="vibes" role="group" aria-label="Vibe do beat"></div>
+  <div class="chips" id="funkTempo" role="group" aria-label="Andamento do funk" hidden><button class="chip" type="button" data-funk="130">Funk 130</button><button class="chip" type="button" data-funk="150">Funk 150</button></div>
+  <p class="hint" id="vibeDesc"></p>
+</section>
+
+<section class="step" aria-labelledby="takeH">
+  <h2 id="takeH">Ouvir e levar</h2>
+  <div class="acts">
+    <button class="btn hot" type="button" id="ideaBtn">Outra ideia</button>
+    <button class="btn" type="button" id="mp3Btn">Baixar MP3</button>
+    <div class="chips" data-k="exp.reps" aria-label="Voltas do loop no MP3"><button class="chip" data-v="1">1 volta</button><button class="chip" data-v="2">2</button><button class="chip" data-v="4">4</button><button class="chip" data-v="8">8</button></div>
+  </div>
+  <p class="hint" id="mp3Desc"></p>
+  <span class="hint" id="mp3Note" aria-live="polite"></span>
+</section>
+
 <style>
-.tabs{display:flex;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:22px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs{display:flex;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:24px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;min-height:46px;padding:0 13px;border:0;border-bottom:5px solid transparent;background:none;color:var(--mut);font:400 18px/1 Anton,Impact,sans-serif;text-transform:uppercase;cursor:pointer}
+.tab{flex:none;min-height:46px;padding:0 14px;border:0;border-bottom:5px solid transparent;background:none;color:var(--mut);font:400 18px/1 Anton,Impact,sans-serif;text-transform:uppercase;cursor:pointer}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .panel{padding:16px 0 8px;display:grid;gap:20px}
-.panel[hidden]{display:none}
 @media (min-width:900px){.panel{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.panel .full{grid-column:1/-1}}
 .row{display:grid;gap:8px;align-content:start}
 .lab{font:700 15px/1.2 'Archivo Narrow',sans-serif;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
@@ -191,9 +227,9 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
 .stepper{display:inline-flex;align-items:center;border:2px solid var(--ink);justify-self:start;width:max-content}
 .stepper button{min-width:48px;min-height:44px;border:0;background:none;font:700 26px/1 'Archivo Narrow',sans-serif;cursor:pointer;color:var(--ink)}
 .stepper button:hover{background:var(--pan2)}
-.stepper input{width:72px;min-height:44px;border:0;border-inline:1.5px solid var(--line);background:none;text-align:center;font:400 22px/1 Anton,Impact,sans-serif;-moz-appearance:textfield}
-.stepper input::-webkit-inner-spin-button{display:none}
 .stepper output{min-width:64px;text-align:center;font:400 22px/1 Anton,Impact,sans-serif}
+.stepper input{width:76px;min-height:44px;border:0;border-inline:1.5px solid var(--line);background:none;text-align:center;font:400 22px/1 Anton,Impact,sans-serif;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
 .note{font-size:15px;color:var(--mut);margin:0}
 .ideas{display:grid;gap:6px}
 .idea{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);padding:6px 6px 6px 10px;background:var(--pan)}
@@ -202,35 +238,31 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
 .idea .chip{min-height:40px}
 .pack{margin:0;padding-left:1.1em;color:var(--mut);font-size:15px}
 </style>
-<nav class="tabs" role="tablist" aria-label="Controles">
-  <button class="tab" role="tab" data-tab="baixo" aria-selected="true">Baixo</button>
-  <button class="tab" role="tab" data-tab="melodia" aria-selected="false">Melodia</button>
+<nav class="tabs" role="tablist" aria-label="Ajustes finos">
+  <button class="tab" role="tab" data-tab="partes" aria-selected="true">Partes</button>
   <button class="tab" role="tab" data-tab="harmonia" aria-selected="false">Harmonia</button>
-  <button class="tab" role="tab" data-tab="ritmo" aria-selected="false">Ritmo</button>
-  <button class="tab" role="tab" data-tab="leitura" aria-selected="false">Leitura</button>
-  <button class="tab" role="tab" data-tab="mix" aria-selected="false">Mix</button>
-  <button class="tab" role="tab" data-tab="exportar" aria-selected="false">Exportar</button>
+  <button class="tab" role="tab" data-tab="vibe" aria-selected="false">Vibe</button>
+  <button class="tab" role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
 </nav>
 
-<section class="panel" id="p-baixo" role="tabpanel">
+<section class="panel" id="p-partes" role="tabpanel">
+  <h3>Baixo</h3>
   <div class="row full"><span class="lab">De onde vem o baixo</span><div class="chips" data-k="bass.src"><button class="chip" data-v="gen">Gerado</button><button class="chip" data-v="hum">Meu cantarolado</button></div></div>
   <div class="row full"><span class="lab">Estilo</span><div class="chips" data-k="bass.style" data-list="BASS_STYLES"></div><p class="desc" id="bassDesc"></p></div>
   <div class="row"><span class="lab">Som</span><div class="chips" data-k="bass.sound" data-list="BASS_SOUNDS"></div></div>
   <div class="row"><span class="lab">Oitava</span><div class="stepper"><button type="button" data-step="bass.oct" data-d="-1" aria-label="Oitava abaixo">−</button><output id="o-bass.oct">0</output><button type="button" data-step="bass.oct" data-d="1" aria-label="Oitava acima">+</button></div></div>
   <div class="row"><label class="lab" for="r-bd">Densidade <output id="v-bass.density"></output></label><input id="r-bd" type="range" min="0" max="1" step="0.01" data-k="bass.density"></div>
   <div class="row"><label class="lab" for="r-bb">Ousadia <output id="v-bass.bold"></output></label><input id="r-bb" type="range" min="0" max="1" step="0.01" data-k="bass.bold"></div>
-  <div class="row full"><div class="inl"><button class="btn" type="button" data-reroll="bass">Outra versão</button><span class="note">Mesmo estilo, outra sorte. Desfazer volta a anterior.</span></div></div>
-</section>
-
-<section class="panel" id="p-melodia" role="tabpanel" hidden>
+  <div class="row full"><div class="inl"><button class="btn" type="button" data-reroll="bass">Outro baixo</button></div></div>
+  <h3>Melodia</h3>
   <div class="row full"><span class="lab">De onde vem a melodia</span><div class="chips" data-k="mel.src"><button class="chip" data-v="hum">Meu cantarolado</button><button class="chip" data-v="gen">Gerada</button></div></div>
   <div class="row full" id="rowStyle"><span class="lab">Estilo da melodia gerada</span><div class="chips" data-k="mel.style" data-list="MEL_STYLES"></div></div>
   <div class="row full"><span class="lab">Variação</span><div class="chips" data-k="mel.variation" data-list="VARIATIONS"></div><p class="desc" id="melDesc"></p></div>
-  <div class="row"><span class="lab">Som</span><div class="chips" data-k="mel.sound" data-list="MEL_SOUNDS"></div></div>
+  <div class="row"><span class="lab">Som</span><div class="chips" data-k="mel.sound" data-list="MEL_SOUNDS"></div><p class="desc" id="soundDesc"></p></div>
   <div class="row"><span class="lab">Oitava</span><div class="stepper"><button type="button" data-step="mel.oct" data-d="-1" aria-label="Oitava abaixo">−</button><output id="o-mel.oct">0</output><button type="button" data-step="mel.oct" data-d="1" aria-label="Oitava acima">+</button></div></div>
   <div class="row"><label class="lab" for="r-md">Densidade (gerada) <output id="v-mel.density"></output></label><input id="r-md" type="range" min="0" max="1" step="0.01" data-k="mel.density"></div>
   <div class="row"><label class="lab" for="r-mb">Ousadia <output id="v-mel.bold"></output></label><input id="r-mb" type="range" min="0" max="1" step="0.01" data-k="mel.bold"></div>
-  <div class="row full"><div class="inl"><button class="btn" type="button" data-reroll="mel">Outra versão</button></div></div>
+  <div class="row full"><div class="inl"><button class="btn" type="button" data-reroll="mel">Outra melodia</button></div></div>
 </section>
 
 <section class="panel" id="p-harmonia" role="tabpanel" hidden>
@@ -242,32 +274,30 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
   <div class="row full"><div class="inl"><button class="btn" type="button" id="reharmBtn">Rearmonizar</button><button class="btn" type="button" id="rereadBtn">Reler do cantarolado</button></div></div>
 </section>
 
-<section class="panel" id="p-ritmo" role="tabpanel" hidden>
-  <div class="row"><span class="lab">Andamento</span><div class="inl"><div class="stepper"><button type="button" id="bpmDn" aria-label="Menos BPM">−</button><input id="bpmOut" type="number" inputmode="decimal" min="50" max="180" step="0.5" value="90" aria-label="BPM"><button type="button" id="bpmUp" aria-label="Mais BPM">+</button></div><button class="chip" id="tapBtn" type="button">Tap</button><button class="chip" id="bpmAuto" type="button" aria-pressed="true">Estimar do cantarolado</button></div><p class="desc" id="bpmDesc"></p></div>
+<section class="panel" id="p-vibe" role="tabpanel" hidden>
+  <div class="row full"><span class="lab">Bateria guia</span><div class="chips" data-k="drums" data-list="DRUMS"></div></div>
   <div class="row"><label class="lab" for="r-sw">Swing <output id="v-swing"></output></label><input id="r-sw" type="range" min="50" max="70" step="1" data-k="swing"></div>
-  <div class="row"><span class="lab">Bateria guia</span><div class="chips" data-k="drums" data-list="DRUMS"></div></div>
   <div class="row"><span class="lab">Grade de quantização</span><div class="chips" data-k="grid"><button class="chip" data-v="48">Colcheia</button><button class="chip" data-v="24">Semicolcheia</button><button class="chip" data-v="32">Tercina</button></div></div>
   <div class="row"><span class="lab">Tamanho do loop</span><div class="chips" data-k="barsMode"><button class="chip" data-v="auto">Auto</button><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="4">4</button><button class="chip" data-v="8">8</button></div></div>
   <div class="row"><span class="lab">Deslocar o cantarolado na grade</span><div class="stepper"><button type="button" data-step="shift" data-d="-1" aria-label="Antes">◀</button><output id="o-shift">0</output><button type="button" data-step="shift" data-d="1" aria-label="Depois">▶</button></div></div>
 </section>
 
-<section class="panel" id="p-leitura" role="tabpanel" hidden>
+<section class="panel" id="p-ajustes" role="tabpanel" hidden>
+  <h3>Leitura do cantarolado</h3>
   <div class="row full"><p class="note" id="readInfo"></p></div>
+  <div class="row"><span class="lab">Andamento lido</span><div class="inl"><div class="stepper"><button type="button" id="readDn" aria-label="Menos BPM na leitura">−</button><input id="readVal" type="number" inputmode="decimal" min="40" max="200" step="0.5" value="90" aria-label="BPM da leitura"><button type="button" id="readUp" aria-label="Mais BPM na leitura">+</button></div><button class="chip" id="readAuto" type="button" aria-pressed="true">Ler do cantarolado</button></div><p class="desc" id="readDesc">Mudar aqui realinha as notas na grade. O BPM da tela principal só acelera ou desacelera o beat.</p></div>
   <div class="row"><span class="lab">Afinação</span><div class="chips"><button class="chip" id="tuneBtn" type="button" aria-pressed="true">Corrigir minha afinação</button><button class="chip" id="snapBtn" type="button" aria-pressed="true">Forçar escala</button></div><p class="desc" id="tuneDesc"></p></div>
   <div class="row"><label class="lab" for="r-gate">Sensibilidade <output id="v-gateDb"></output></label><input id="r-gate" type="range" min="-48" max="-14" step="1" data-k="gateDb"><p class="desc">Mais pra esquerda pega notas fracas; mais pra direita ignora ruído.</p></div>
   <div class="row"><label class="lab" for="r-min">Nota mais curta <output id="v-minNote"></output></label><input id="r-min" type="range" min="40" max="180" step="5" data-k="minNote"></div>
   <div class="row"><span class="lab">Força da quantização</span><div class="chips" data-k="qStrength"><button class="chip" data-v="1">Total</button><button class="chip" data-v="0.75">75%</button><button class="chip" data-v="0.5">Metade</button></div></div>
-</section>
-
-<section class="panel" id="p-mix" role="tabpanel" hidden>
+  <h3>Mix</h3>
   <div class="row"><label class="lab" for="r-vm">Melodia <output id="v-mix.mel"></output></label><input id="r-vm" type="range" min="0" max="1" step="0.01" data-k="mix.mel"></div>
   <div class="row"><label class="lab" for="r-vb">Baixo <output id="v-mix.bass"></output></label><input id="r-vb" type="range" min="0" max="1" step="0.01" data-k="mix.bass"></div>
   <div class="row"><label class="lab" for="r-vd">Bateria guia <output id="v-mix.drums"></output></label><input id="r-vd" type="range" min="0" max="1" step="0.01" data-k="mix.drums"></div>
   <div class="row"><label class="lab" for="r-vv">Minha voz <output id="v-mix.voice"></output></label><input id="r-vv" type="range" min="0" max="1" step="0.01" data-k="mix.voice"></div>
-  <div class="row full"><label class="lab" for="r-dirt">Sujeira: de limpo a fita gasta <output id="v-mix.dirt"></output></label><input id="r-dirt" type="range" min="0" max="1" step="0.01" data-k="mix.dirt"><p class="desc">Saturação, filtro, oscilação de fita e chiado de vinil. Acima de 60% entra o bitcrusher.</p></div>
-</section>
-
-<section class="panel" id="p-exportar" role="tabpanel" hidden>
+  <div class="row"><label class="lab" for="r-verb">Ambiência na melodia <output id="v-mix.verb"></output></label><input id="r-verb" type="range" min="0" max="1" step="0.01" data-k="mix.verb"></div>
+  <div class="row"><label class="lab" for="r-dirt">Sujeira: de limpo a fita gasta <output id="v-mix.dirt"></output></label><input id="r-dirt" type="range" min="0" max="1" step="0.01" data-k="mix.dirt"><p class="desc">Saturação, filtro, oscilação de fita e chiado de vinil. Acima de 60% entra o bitcrusher.</p></div>
+  <h3>Pacote pro REAPER</h3>
   <div class="row full">
     <div class="inl"><button class="btn hot" type="button" id="zipBtn">Baixar pacote .zip</button><span class="note" id="zipNote"></span></div>
     <ul class="pack">
@@ -277,18 +307,27 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
     </ul>
   </div>
   <div class="row"><span class="lab">Áudio no pacote</span><div class="chips" data-k="exp.fmt"><button class="chip" data-v="wav">WAV</button><button class="chip" data-v="mp3">MP3</button><button class="chip" data-v="ambos">WAV e MP3</button></div><p class="desc">WAV pro REAPER, MP3 pra ouvir e mandar.</p></div>
-  <div class="row"><span class="lab">MP3 do mix</span><div class="inl"><button class="btn" type="button" id="mp3Btn">Baixar MP3</button><div class="chips" data-k="exp.reps" aria-label="Voltas do loop"><button class="chip" data-v="1">1 volta</button><button class="chip" data-v="2">2</button><button class="chip" data-v="4">4</button><button class="chip" data-v="8">8</button></div></div><p class="desc" id="mp3Desc"></p><span class="note" id="mp3Note"></span></div>
   <div class="row full"><span class="lab">Gaveta de ideias (fica só neste navegador)</span><div class="inl"><button class="btn" type="button" id="saveIdea">Guardar esta ideia</button></div><div class="ideas" id="ideas"></div></div>
 </section>
 
 <style>
 footer{margin-top:28px;padding-top:12px;border-top:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;font:400 13px/1.4 Silkscreen,monospace;color:var(--mut)}
+footer a{color:inherit}
 .toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 16px;font:600 16px/1.3 'Archivo Narrow',sans-serif;max-width:min(92vw,520px);transition:transform .25s;z-index:60;border-left:6px solid var(--acc)}
 .toast.on{transform:translate(-50%,0);visibility:visible}
 .err{border:2px solid var(--acc);padding:12px;margin-top:12px}
+.count{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:var(--bg);background:color-mix(in srgb,var(--bg) 95%,transparent);text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none}
+.count .n{font:400 clamp(120px,40vw,260px)/.9 Anton,Impact,sans-serif;color:var(--acc)}
+.count .m{font:600 20px/1.3 'Archivo Narrow',sans-serif;margin-top:10px}
+.recbar{position:fixed;left:0;right:0;bottom:0;z-index:65;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg)}
+.recbar .dot{width:12px;height:12px;border-radius:50%;background:var(--acc);display:inline-block;margin-right:8px}
+.recbar span{font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase}
+.recbar .btn{background:var(--acc);border-color:var(--acc);color:#120c08}
 </style>
-<footer><span>FLVXL · NERD CRIA</span><span>Tudo roda no seu aparelho: nenhum áudio sai daqui.</span><span>MP3 pelo <a href="https://github.com/zhuker/lamejs" style="color:inherit">lamejs</a>, do projeto <a href="https://lame.sourceforge.io" style="color:inherit">LAME</a> (LGPL)</span></footer>
+<footer><span>FLVXL · NERD CRIA</span><span>Tudo roda no seu aparelho: nenhum áudio sai daqui.</span><span>MP3 pelo <a href="https://github.com/zhuker/lamejs">lamejs</a>, do projeto <a href="https://lame.sourceforge.io">LAME</a> (LGPL) · flauta: <a href="http://vis.versilstudios.net/vsco-community.html">VSCO 2 CE</a>, Versilian Studios (CC0)</span></footer>
 </div>
+<div class="count" id="count" hidden><div><div class="n" id="countN">4</div><div class="m" id="countM">Prepare a voz</div></div></div>
+<div class="recbar" id="recbar" hidden><span><i class="dot"></i><b id="recTime">Gravando 0:00</b></span><button class="btn" type="button" id="recStop">Parar</button></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* SISMO.EXE (universo FLVXL) — núcleo: escuta (YIN), notas, tom, BPM, harmonia, geradores e exportação.
@@ -940,6 +979,7 @@ const BASS_STYLES = [
   ['funk', 'Funk oitavas', 'Semicolcheias, oitavas e ghost notes.'],
   ['tresillo', 'Tresillo 3-3-2', 'A célula afro-diaspórica de 3+3+2 semicolcheias.'],
   ['contra', 'Contracanto', 'Responde à melodia: toca nos espaços que ela deixa.'],
+  ['tamborzao', 'Tamborzão 808', 'O 808 nas batidas graves do tamborzão: tum, pu-tum.'],
 ];
 const FUNK_T = [
   [[0, 'R', 2], [3, 'O', 1], [4, 'G', 1], [6, 'R', 1], [7, 'O', 1], [10, 'R', 2], [12, '5', 1], [14, 'O', 1], [15, 'G', 1]],
@@ -1066,6 +1106,26 @@ function genBass(style, o) {
         add(t, e[1] * STEP - (c.density > 0.6 ? 0 : 6), p, k % 3 === 0 ? 110 : 92);
         if (k === 0 || k === 3) prev = root;
       });
+    }
+  } else if (style === 'tamborzao') {
+    for (let b = 0; b < c.nBars; b++) {
+      let hits = c.density < 0.3 ? [0, 10] : [0, 8, 10];
+      if (c.density > 0.55) hits.push(12);
+      if (c.density > 0.8) hits.push(3);
+      hits = [...new Set(hits)].sort((x, y) => x - y);
+      for (let h = 0; h < hits.length; h++) {
+        const st = hits[h], t = b * BAR + st * STEP, ch = c.chordAt(t);
+        let p = nearestPitch(ch.root, prev, c.lo, c.hi);
+        if (st !== 0 && st !== 10 && R() < 0.3 + 0.5 * c.bold && p + 12 <= c.hi + 7) p += 12;
+        const nx = h + 1 < hits.length ? hits[h + 1] : 16;
+        add(t, (nx - st) * STEP - (c.density > 0.6 ? 0 : 4), p, st === 0 ? 116 : st === 10 ? 110 : 94);
+        if (st === 0 || st === 10) prev = p;
+      }
+      const nch = c.chordAt((b + 1) * BAR), cch = c.chordAt(b * BAR + BAR - 1);
+      if (c.bold > 0.35 && nch.root !== cch.root && R() < 0.3 + 0.5 * c.bold) {
+        const tgt = nearestPitch(nch.root, prev, c.lo, c.hi), t = b * BAR + 14 * STEP;
+        cutAt(out, t); add(t, 2 * STEP, R() < 0.5 ? tgt - 1 : stepScale(tgt, 1, c.heptPcs), 86);
+      }
     }
   } else if (style === 'contra') {
     const mel = (o.mel || []).slice().sort((x, y) => x.s - y.s);
@@ -1314,6 +1374,10 @@ const DRUMS = {
   boombap: { nome: 'Boom bap', k: [0, 7, 10], s: [4, 12], gs: [15], h: 16 },
   boombap2: { nome: 'Boom bap 2', k: [0, 8, 11], s: [4, 12], gs: [9], h: 16 },
   meio: { nome: 'Meio-tempo', k: [0, 7, 11], s: [8], gs: [], h: 8 },
+  trap: { nome: 'Trap', k: [0, 7, 10], s: [8], gs: [], h: 16, clap: true, roll: true },
+  // Tamborzão: célula de DJ Luciano Oliveira com a variante de Sany Pitbull ("tum pa-pá pu-tum pá"),
+  // posições segundo Caceres, Ferrari e Palombini (Rev. IEB, 2014, p. 196), em compasso de dois tempos.
+  tamborzao: { nome: 'Tamborzão', k: [0, 10], s: [], gs: [], h: 0, tom: [0, 8], cs: [3, 6], co: [12] },
   clique: { nome: 'Só clique', k: [], s: [], gs: [], h: 0, click: true },
   sem: { nome: 'Sem bateria', k: [], s: [], gs: [], h: 0 },
 };
@@ -1327,8 +1391,14 @@ function drumNotes(pat, nBars) {
     d.k.forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 36, v: st === 0 ? 120 : 104, k: 'bumbo' }));
     d.s.forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 38, v: 112, k: 'caixa' }));
     d.gs.forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 38, v: 44, k: 'caixa' }));
-    if (d.h === 16) for (let st = 0; st < 16; st++) out.push({ s: B + st * STEP, d: STEP, p: 42, v: HAT_V[st], k: 'chimbal' });
+    if (d.clap) d.s.forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 39, v: 104, k: 'palma' }));
+    (d.tom || []).forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 47, v: st === 0 ? 118 : 108, k: 'tom' }));
+    (d.cs || []).forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 62, v: 104, k: 'conga' }));
+    (d.co || []).forEach(st => out.push({ s: B + st * STEP, d: STEP, p: 64, v: 110, k: 'congaA' }));
+    const rollBar = d.roll && b % 2 === 1;
+    if (d.h === 16) for (let st = 0; st < 16; st++) { if (rollBar && st >= 12) continue; out.push({ s: B + st * STEP, d: STEP, p: 42, v: HAT_V[st], k: 'chimbal' }); }
     else if (d.h === 8) for (let st = 0; st < 16; st += 2) out.push({ s: B + st * STEP, d: STEP, p: 42, v: HAT_V[st], k: 'chimbal' });
+    if (rollBar) for (let i = 0; i < 8; i++) out.push({ s: B + 12 * STEP + i * (STEP / 2), d: STEP / 2, p: 42, v: 48 + i * 9, k: 'chimbal' });
   }
   return out;
 }
@@ -1546,21 +1616,26 @@ const ANDROID = /Android/i.test(navigator.userAgent);
 
 const BASS_SOUNDS = [['808', '808 sujo'], ['sub', 'Sub limpo'], ['dedo', 'Baixo de dedo'], ['synth', 'Synth analógico'], ['acustico', 'Acústico']];
 const BASS_RANGE = { '808': [26, 41], sub: [26, 41], dedo: [28, 47], synth: [28, 47], acustico: [28, 45] };
-const MEL_SOUNDS = [['rhodes', 'Rhodes'], ['chip', 'Chip 8-bit'], ['assobio', 'Assobio G-funk'], ['flauta', 'Flauta'], ['vibra', 'Vibrafone'], ['pluck', 'Pluck']];
+const MEL_SOUNDS = [['rhodes', 'Rhodes'], ['flauta', 'Flauta'], ['808', '808 melódico'], ['pluck', 'Pluck'], ['vibra', 'Vibrafone'], ['chip', 'Chip 8-bit'], ['assobio', 'Assobio G-funk']];
 const GM = { rhodes: 4, chip: 80, assobio: 78, flauta: 73, vibra: 11, pluck: 46, '808': 38, sub: 38, dedo: 33, synth: 39, acustico: 32 };
 const LISTS = {
   BASS_STYLES: C.BASS_STYLES, MEL_STYLES: C.MEL_STYLES, VARIATIONS: C.VARIATIONS, BASS_SOUNDS, MEL_SOUNDS,
   DRUMS: Object.keys(C.DRUMS).map(k => [k, C.DRUMS[k].nome]),
 };
+const VIBES = {
+  boombap: { nome: 'Boom bap grimey', desc: 'Swing de MPC, 808 sujo, Rhodes empoeirado e fita gasta.', bpm: 90, lo: 70, hi: 105, swing: 56, drums: 'boombap', bass: ['boombap', '808'], mel: 'rhodes', dirt: 0.38, verb: 0.15 },
+  trap: { nome: 'Trap', desc: 'Bateria em meio-tempo com palma no 3, chimbal com rolos, 808 deslizante e flauta.', bpm: 140, lo: 120, hi: 165, swing: 50, drums: 'trap', bass: ['slide808', '808'], mel: 'flauta', dirt: 0.12, verb: 0.32 },
+  funk: { nome: 'Funk tamborzão', desc: 'O tamborzão, "tum pa-pá pu-tum pá", com o 808 estourado nas batidas graves. 130 é o andamento clássico; 150, a onda acelerada.', bpm: 130, lo: 115, hi: 155, swing: 50, drums: 'tamborzao', bass: ['tamborzao', '808'], mel: 'pluck', dirt: 0.3, verb: 0.12 },
+};
 const DEF = {
-  v: 1, bpm: 90, bpmAuto: true, tempoFrom: 'melodia', swing: 56, grid: 24, cpb: 1, sev: false, borrow: true, harmBold: 0.5, harmSeed: 0,
+  v: 2, bpm: 90, readBpm: 90, readRaw: 0, readEst: true, tempoFrom: 'melodia', swing: 56, grid: 24, cpb: 1, sev: false, borrow: true, harmBold: 0.5, harmSeed: 0,
   barsMode: 'auto', key: { root: 9, mode: 'menor' }, keyAuto: true, snap: true, autoTune: true, gateDb: -30, minNote: 70, qStrength: 1, shift: 0,
-  target: 'melodia', tab: 'baixo',
-  mel: { src: 'hum', variation: 'original', style: 'motivo', sound: 'rhodes', oct: 1, seed: 1, bold: 0.4, density: 0.5 },
+  target: 'melodia', tab: 'partes', vibe: 'boombap', funk150: false,
+  mel: { src: 'hum', variation: 'original', style: 'motivo', sound: 'rhodes', oct: 1, prevOct: 1, seed: 1, bold: 0.4, density: 0.5 },
   bass: { src: 'gen', style: 'boombap', sound: '808', oct: 0, seed: 1, bold: 0.45, density: 0.55 },
   drums: 'boombap',
-  mix: { mel: 0.72, bass: 0.9, drums: 0.55, voice: 0, dirt: 0.3 },
-  rec: { click: true, countIn: true, along: true, bars: 4 },
+  mix: { mel: 0.72, bass: 0.9, drums: 0.55, voice: 0, dirt: 0.38, verb: 0.15 },
+  rec: { mode: 'livre', along: true, bars: 4 },
   exp: { fmt: 'wav', reps: 4 },
   locks: [], touched: [],
 };
@@ -1586,13 +1661,14 @@ const getK = k => k.split('.').reduce((o, p) => o[p], S);
 function setK(k, v) { const ps = k.split('.'); let o = S; for (let i = 0; i < ps.length - 1; i++) o = o[ps[i]]; o[ps[ps.length - 1]] = v; }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const flats = () => C.usesFlats(S.key.root, S.key.mode);
+const fmtBpm = b => String(Math.round(b * 2) / 2).replace('.', ',');
+const TABS = ['partes', 'harmonia', 'vibe', 'ajustes'];
 const keyText = () => `${C.ptName(S.key.root, flats())} ${C.MODES[S.key.mode].nome}`;
 
 let toastT = 0;
 function toast(msg) { const t = byId('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
-function veil(msg, frac, big) {
+function veil(msg, frac) {
   byId('veil').classList.add('on'); byId('veilMsg').textContent = msg || '';
-  byId('veilBig').textContent = big || '';
   const bar = byId('veilBar'); bar.parentNode.style.display = frac === null ? 'none' : ''; bar.style.width = Math.round((frac || 0) * 100) + '%';
 }
 const veilOff = () => byId('veil').classList.remove('on');
@@ -1645,17 +1721,12 @@ function readTakes() {
 }
 function placeTakes() {
   const slots = SLOTS.filter(s => T[s] && T[s].raw && T[s].raw.length);
-  R.bpmEst = false;
-  if (S.bpmAuto && slots.length) {
-    const lead = slots.includes(S.tempoFrom) ? S.tempoFrom : slots[0];
-    const tk = T[lead];
-    if (tk.clickZero == null) { const e = C.estimateTempo(tk.raw); if (e) { S.bpm = e.bpm; R.bpmEst = true; } }
-  }
   let need = 0;
   for (const s of slots) {
     const tk = T[s], base = tk.clickZero != null ? tk.clickZero : tk.raw[0].t0;
-    tk.t0 = base + C.bestPhase(tk.raw, S.bpm, S.grid, base);
-    tk.q = C.quantize(tk.raw, { bpm: S.bpm, t0: tk.t0, grid: S.grid, strength: S.qStrength, shift: S.shift * S.grid });
+    const rb = rbOf(s);
+    tk.t0 = base + C.bestPhase(tk.raw, rb, S.grid, base);
+    tk.q = C.quantize(tk.raw, { bpm: rb, t0: tk.t0, grid: S.grid, strength: S.qStrength, shift: S.shift * S.grid });
     need = Math.max(need, C.chooseBars(tk.q.filter(n => n.s >= 0)));
   }
   for (const s of SLOTS) if (T[s] && !slots.includes(s)) T[s].q = [];
@@ -1663,6 +1734,105 @@ function placeTakes() {
   const L = R.nBars * BAR;
   for (const s of slots) T[s].q = C.fitLoop(T[s].q.filter(n => n.s < L), L);
   if (S.locks.length !== R.nBars * S.cpb) { S.locks = []; S.touched = []; }
+}
+// Dois andamentos: o de leitura (readBpm) diz como o cantarolado cai na grade; o do beat (bpm) só diz a velocidade de tocar.
+// O take que manda no andamento usa S.readBpm; um take gravado junto com o loop guarda o andamento em que foi gravado (tk.bpm).
+function leadSlot() {
+  const sl = SLOTS.filter(s => T[s] && T[s].raw && T[s].raw.length);
+  return sl.includes(S.tempoFrom) ? S.tempoFrom : sl[0];
+}
+function rbOf(s) { const tk = T[s]; return tk && tk.bpm && s !== leadSlot() ? tk.bpm : S.readBpm; }
+function estimateRead() {
+  const lead = leadSlot(), tk = lead && T[lead];
+  if (!tk || tk.clickZero != null) return false;
+  const e = C.estimateTempo(tk.raw); if (!e) return false;
+  S.readRaw = e.bpm; S.readBpm = e.bpm; S.bpm = Math.round(e.bpm); S.readEst = true;
+  return true;
+}
+// Take solto que não manda no andamento (outro arquivo, por exemplo): lê o andamento dele e encaixa na grade do principal.
+function ownTempo(s) {
+  const tk = T[s]; if (!tk || tk.clickZero != null || !tk.raw || !tk.raw.length) return;
+  const e = C.estimateTempo(tk.raw); tk.bpm = null; if (!e) return;
+  let b = e.bpm, bd = Infinity;
+  for (const k of [1, 0.5, 2]) { const d = Math.abs(Math.log2(e.bpm * k / S.readBpm)); if (d < bd - 1e-9) { bd = d; b = e.bpm * k; } }
+  if (Math.abs(b / S.readBpm - 1) > 0.06) tk.bpm = b;
+}
+function vibeSettings(v) {
+  const V = VIBES[v]; if (!V) return;
+  S.vibe = v; S.swing = V.swing; S.drums = V.drums; S.bass.style = V.bass[0]; S.bass.sound = V.bass[1];
+  setMelSound(V.mel); S.mix.dirt = V.dirt; S.mix.verb = V.verb;
+}
+// ×2 ou ÷2 na leitura: a voz continua na mesma velocidade, a grade fica mais fina ou mais larga.
+function scaleRead(k) {
+  S.readBpm *= k; S.shift = clamp(Math.round(S.shift * k), -16, 16);
+  for (const s of SLOTS) if (T[s] && T[s].bpm) T[s].bpm *= k;
+  if (S.barsMode !== 'auto') S.barsMode = String(clamp(Math.round(+S.barsMode * k), 1, 8));
+}
+const vibeTarget = () => S.vibe === 'funk' && S.funk150 ? 150 : VIBES[S.vibe].bpm;
+// Leva a leitura pra perto do andamento da vibe (só dobrando ou dividindo por 2). Se o seu tempo cabe na faixa da vibe,
+// o beat toca no seu tempo; se não cabe, toca no andamento típico dela. 'explicit' (os botões 130/150) sempre usa o alvo.
+function vibeTempo(how) {
+  const V = VIBES[S.vibe]; if (!V) return;
+  const tgt = vibeTarget();
+  if (!leadSlot()) { S.readBpm = S.bpm = tgt; return; }
+  let best = 1, bd = Infinity;
+  for (const k of [1, 0.5, 2, 0.25, 4]) { const b = S.readBpm * k; if (b < 40 || b > 220) continue; const d = Math.abs(Math.log2(b / tgt)); if (d < bd - 1e-9) { bd = d; best = k; } }
+  if (best !== 1) scaleRead(best);
+  S.bpm = how === 'explicit' || S.readBpm < V.lo || S.readBpm > V.hi ? tgt : Math.round(S.readBpm);
+}
+// Quanto o que você cantou muda de velocidade quando o beat não está no andamento da leitura.
+function speedNote() {
+  const r = S.bpm / S.readBpm;
+  if (!leadSlot() || Math.abs(r - 1) <= 0.03) return '';
+  return `o que você cantou toca ${Math.round(Math.abs(r - 1) * 100)}% mais ${r > 1 ? 'rápido' : 'devagar'}`;
+}
+function applyVibe(v) {
+  snap();
+  vibeSettings(v);
+  if (S.bass.src === 'hum' && !R.hum.baixo.length) S.bass.src = 'gen';
+  vibeTempo('auto');
+  applyMix();
+  update(PLACE);
+  const V = VIBES[v];
+  const sn = speedNote();
+  toast(`${V.nome} · ${fmtBpm(S.bpm)} BPM` + (sn ? ` · ${sn}` : ''));
+}
+function setFunkTempo(is150) {
+  snap(); S.funk150 = is150;
+  if (S.vibe !== 'funk') vibeSettings('funk');
+  vibeTempo('explicit'); applyMix(); update(PLACE);
+}
+function setMelSound(name) {
+  const old = S.mel.sound; if (old === name) return;
+  const base = R.mel.length ? C.median(R.mel.map(n => n.p)) : 62;
+  if (name === '808') { S.mel.prevOct = S.mel.oct; S.mel.oct = clamp(S.mel.oct + Math.round((46 - (base + 12 * S.mel.oct)) / 12), -3, 1); }
+  else if (old === '808') S.mel.oct = clamp(S.mel.prevOct, -2, 3);
+  S.mel.sound = name;
+  if (name === 'flauta') loadFlute().then(() => renderPanels());
+}
+function tempoMul(k) {
+  const nr = S.readBpm * k, nb = S.bpm * k;
+  if (nr < 40 || nr > 220 || nb < 40 || nb > 220) { toast('Fica fora do alcance do app (40 a 220 BPM).'); return; }
+  snap(); scaleRead(k); S.bpm = nb;
+  update(PLACE);
+  toast(`${fmtBpm(S.bpm)} BPM: a voz segue na mesma velocidade, a grade fica ${k > 1 ? 'mais fina' : 'mais larga'}.`);
+}
+function setPlayBpm(v) { S.bpm = clamp(Math.round(v * 2) / 2, 40, 220); update(SCHED); }
+function setRead(v) {
+  v = clamp(Math.round(v * 2) / 2, 40, 220);
+  if (v === S.readBpm) { byId('readVal').value = v; return; }
+  snap();
+  if (Math.abs(S.bpm - S.readBpm) < 0.01) S.bpm = v;
+  S.readBpm = v; S.readEst = false; update(PLACE);
+}
+function outraIdeia() {
+  snap();
+  const nx = x => (x * 7 + 13) % 99991 + 1;
+  S.bass.seed = nx(S.bass.seed); S.mel.seed = nx(S.mel.seed);
+  if (melSrc() === 'hum') { const opts = C.VARIATIONS.map(v => v[0]).filter(v => v !== S.mel.variation); S.mel.variation = opts[Math.floor(Math.random() * opts.length)]; }
+  update(GEN, { which: { mel: true, bass: true } });
+  const vr = C.VARIATIONS.find(x => x[0] === S.mel.variation), bs = C.BASS_STYLES.find(x => x[0] === S.bass.style);
+  toast(`Outra ideia: ${bassSrc() === 'gen' ? 'baixo ' + bs[1].toLowerCase() + ' novo' : 'baixo cantarolado'} · melodia ${melSrc() === 'hum' ? vr[1].toLowerCase() : 'gerada nova'}. Desfazer volta.`);
 }
 function keyStage(autoOct) {
   const all = [...(T.melodia && T.melodia.q || []), ...(T.baixo && T.baixo.q || [])];
@@ -1706,7 +1876,7 @@ function genStage(which) {
 function update(level, o) {
   o = o || {};
   try {
-    if (level <= READ) readTakes();
+    if (level <= READ) { readTakes(); if (o.tempo) o.tempo(); }
     if (level <= PLACE) placeTakes();
     if (level <= KEY) keyStage(o.autoOct);
     if (level <= HARM) harmStage();
@@ -1799,9 +1969,9 @@ function drawRoll() {
   drawNotes(g, 'bass'); drawNotes(g, 'mel');
 }
 function drawContour(g, kind) {
-  const tk = kind === 'mel' ? T.melodia : (bassSrc() === 'hum' ? T.baixo : null);
+  const slot = kind === 'mel' ? 'melodia' : 'baixo', tk = kind === 'mel' ? T.melodia : (bassSrc() === 'hum' ? T.baixo : null);
   if (!tk || !tk.contour || !tk.contour.length || tk.t0 === undefined) return;
-  const ln = RL.lanes[kind], tps = S.bpm / 60 * PPQ, L = R.nBars * BAR, sh = contourShift(kind) + (kind === 'bass' ? 0 : 0);
+  const ln = RL.lanes[kind], tps = rbOf(slot) / 60 * PPQ, L = R.nBars * BAR, sh = contourShift(kind);
   g.save(); g.beginPath(); g.rect(RL.gut, ln.top, RL.w - RL.gut, ln.bot - ln.top); g.clip();
   g.strokeStyle = COL.ink; g.globalAlpha = 0.6; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath();
   let last = null;
@@ -1880,6 +2050,7 @@ function buildLists() {
   });
   byId('keyRoot').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i}">${esc(C.ptName(i, [1, 3, 6, 8, 10].includes(i)))}</option>`).join('');
   byId('keyMode').innerHTML = Object.keys(C.MODES).map(k => `<option value="${k}">${esc(C.MODES[k].nome)}</option>`).join('');
+  byId('vibes').innerHTML = Object.keys(VIBES).map(k => `<button type="button" class="vibe" data-vibe="${k}" aria-pressed="false">${esc(VIBES[k].nome)}</button>`).join('');
 }
 const pressed = (el, v) => el && el.setAttribute('aria-pressed', String(!!v));
 function fmtK(k) {
@@ -1918,10 +2089,17 @@ function renderPanels() {
   byId('keyDesc').textContent = R.keyRank.length ? (S.keyAuto ? 'Detectado no cantarolado.' : 'Escolhido à mão.') + (alt ? ` Também cabe: ${C.ptName(alt.root, C.usesFlats(alt.root, alt.mode))} ${alt.mode}.` : '') : 'Sem cantarolado: escolha o tom.';
   byId('harmList').innerHTML = R.chords.map((c, i) => `<button type="button" class="chip" data-seg="${i}" aria-pressed="${!!S.touched[i]}">${esc(C.chordName(c, flats(), S.sev))} <small>${esc(C.roman(c, S.sev))}</small></button>`).join('');
   pressed(byId('sevBtn'), S.sev); pressed(byId('borBtn'), S.borrow);
-  byId('bpmOut').value = S.bpm;
-  pressed(byId('bpmAuto'), S.bpmAuto);
+  byId('bpmNum').textContent = fmtBpm(S.bpm);
+  byId('readVal').value = S.readBpm;
+  pressed(byId('readAuto'), S.readEst);
   const anyTake = SLOTS.some(s => T[s]);
-  byId('bpmDesc').textContent = !anyTake ? 'Sem cantarolado: o andamento é o que você escolher.' : (R.bpmEst ? 'Estimado do seu cantarolado. Se a grade parecer torta, ajuste com − + ou Tap.' : 'Fixo. O cantarolado é encaixado nesse andamento.');
+  byId('readDesc').textContent = readText() + ' Mudar aqui realinha as notas na grade; o BPM da tela principal só acelera ou desacelera o beat.';
+  renderRecOpts();
+  $$('#vibes .vibe').forEach(b => pressed(b, b.dataset.vibe === S.vibe));
+  byId('funkTempo').hidden = S.vibe !== 'funk';
+  $$('#funkTempo [data-funk]').forEach(b => pressed(b, (b.dataset.funk === '150') === !!S.funk150));
+  byId('vibeDesc').textContent = vibeText();
+  byId('soundDesc').textContent = soundText();
   pressed(byId('tuneBtn'), S.autoTune); pressed(byId('snapBtn'), S.snap);
   const tk = T.melodia || T.baixo;
   if (tk && tk.tuning !== undefined) {
@@ -1934,6 +2112,7 @@ function renderPanels() {
   byId('clearBtn').disabled = !T[S.target];
   byId('sampleNote').hidden = !(T.melodia && T.melodia.src === 'exemplo');
   byId('undoBtn').disabled = !U.length;
+  if (!TABS.includes(S.tab)) S.tab = 'partes';
   $$('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
   $$('.panel').forEach(p => { p.hidden = p.id !== 'p-' + S.tab; });
   const secs = S.exp.reps * R.nBars * 240 / S.bpm;
@@ -1941,10 +2120,32 @@ function renderPanels() {
   renderHint();
   renderIdeas();
 }
+function vibeText() {
+  const V = VIBES[S.vibe]; if (!V) return '';
+  const sn = speedNote();
+  return V.desc + (sn ? ` A ${fmtBpm(S.bpm)} BPM, ${sn}; − + ajusta.` : '');
+}
+function readText() {
+  const lead = leadSlot();
+  if (!lead) return 'Sem cantarolado ainda.';
+  if (T[lead].clickZero != null) return `Gravado no clique de ${fmtBpm(S.readBpm)} BPM.`;
+  if (!S.readEst || !S.readRaw) return `Leitura fixa em ${fmtBpm(S.readBpm)} BPM.`;
+  const r = S.readBpm / S.readRaw;
+  if (Math.abs(r - 1) < 0.01) return `Lido do seu cantarolado: ~${Math.round(S.readRaw)} BPM (aproximado).`;
+  if (Math.abs(r - 2) < 0.02) return `Lido ~${Math.round(S.readRaw)} BPM; a grade usa o dobro, ${fmtBpm(S.readBpm)}.`;
+  if (Math.abs(r - 0.5) < 0.01) return `Lido ~${Math.round(S.readRaw)} BPM; a grade usa a metade, ${fmtBpm(S.readBpm)}.`;
+  return `Lido ~${Math.round(S.readRaw)} BPM; leitura em ${fmtBpm(S.readBpm)}.`;
+}
+function soundText() {
+  if (S.mel.sound === 'flauta') return FL.bufs ? 'Flauta gravada (VSCO 2 CE, domínio público).' : FL.failed ? 'Flauta sintetizada: as gravações não carregaram neste modo.' : 'Carregando a flauta gravada…';
+  if (S.mel.sound === '808') return '808 tocando a melodia, com glide entre notas ligadas, uma ou duas oitavas abaixo.';
+  return '';
+}
 function renderStatus() {
   const tk = T.melodia || T.baixo;
   const short = S.key.mode === 'menor' || S.key.mode === 'maior' ? S.key.mode : C.MODES[S.key.mode].nome;
-  const parts = [`<b>${esc(C.ptName(S.key.root, flats()) + ' ' + short)}</b>`, `${S.bpm} BPM${R.bpmEst ? ' <b>est.</b>' : ''}`, `${R.nBars} comp.`];
+  const lido = S.readEst && leadSlot() && T[leadSlot()].clickZero == null && Math.abs(S.bpm / S.readBpm - 1) < 0.012;
+  const parts = [`<b>${esc(C.ptName(S.key.root, flats()) + ' ' + short)}</b>`, `${fmtBpm(S.bpm)} BPM${lido ? ' <b>lido</b>' : ''}`, `${R.nBars} comp.`];
   byId('status').innerHTML = parts.map(p => `<span class="st">${p}</span>`).join('') + (tk && tk.tuning !== undefined ? `<span class="st opt">Lá4 ${Math.round(440 * Math.pow(2, tk.tuning / 12))} Hz</span>` : '');
   const bsn = BASS_SOUNDS.find(x => x[0] === S.bass.sound)[1], msn = MEL_SOUNDS.find(x => x[0] === S.mel.sound)[1];
   byId('tempoLbl').textContent = `${bsn} + ${msn} · loop de ${(R.nBars * 240 / S.bpm).toFixed(1).replace('.', ',')} s`;
@@ -1952,11 +2153,14 @@ function renderStatus() {
 function renderHint() {
   const what = S.target === 'melodia' ? 'Cantarole a melodia: mmm, lá-lá ou assobio.' : 'Cantarole a linha de baixo na sua região mesmo: o app leva pro grave e usa as notas como raiz dos acordes.';
   const lock = ' Aqui dentro do Claude a página não consegue abrir o microfone, e o app nunca usa a câmera.';
-  const how = MIC ? ` Use fone de ouvido para o clique não vazar. Grava ${S.rec.bars ? S.rec.bars + ' compassos' : 'até você parar'} a ${S.bpm} BPM.`
+  const rk = MIC ? recKind() : '';
+  const how = MIC ? (rk === 'junto' ? ` Grava uma volta do loop por cima do que já existe: contagem de 4 no clique e o loop entra no 1, a ${fmtBpm(S.bpm)} BPM. Use fone pro som não vazar no microfone.`
+      : rk === 'metronomo' ? ` Use fone de ouvido para o clique não vazar: contagem de 4 no clique e ${S.rec.bars} compassos a ${fmtBpm(S.bpm)} BPM.`
+      : ' Cantarole no seu tempo, sem clique: depois da contagem 4-3-2-1, cante e toque em Parar. O app lê o BPM aproximado.')
     : IOS ? lock + ' Grave no app Gravador, toque em ••• › Compartilhar › Salvar em Arquivos e escolha o arquivo em Enviar áudio.'
     : ANDROID ? lock + ' Grave no gravador de voz do celular e escolha o arquivo em Enviar áudio.'
-    : lock + ' Grave em qualquer gravador e arraste o arquivo pra cá, ou abra o arquivo sismo.html direto no Chrome para gravar pelo microfone.';
-  byId('hint').textContent = what + how;
+    : lock + ' Grave em qualquer gravador e arraste o arquivo pra cá, ou abra o SISMO.EXE no site para gravar pelo microfone.';
+  byId('hint').textContent = what + how + (MIC ? '' : ' O app lê o BPM aproximado do áudio.');
 }
 function render() { renderStatus(); renderRoll(); renderPanels(); renderEdit(); }
 
@@ -2027,10 +2231,13 @@ function ensureCtx() {
     AC = new K({ latencyHint: 'interactive' });
     EN = makeEngine(AC, true);
     applyMix();
+    audioSession('playback');
   }
   if (AC.state !== 'running') { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
   return AC;
 }
+// iPhone com iOS 16.4 ou mais novo: 'playback' toca mesmo com a chave do silencioso; 'play-and-record' durante a gravação.
+function audioSession(type) { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
 function tanhCurve(k) { const n = 2048, c = new Float32Array(n), d = Math.tanh(k); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / d; } return c; }
 function stairCurve(bits) { const n = 4096, c = new Float32Array(n), lv = Math.pow(2, bits - 1); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.round(x * lv) / lv; } return c; }
 function pulseWave(c, d) {
@@ -2067,6 +2274,8 @@ function makeEngine(ctx, withCrackle) {
   E.bus.connect(E.wob); E.wob.connect(E.sat); E.sat.connect(E.crush); E.crush.connect(E.lp); E.lp.connect(E.comp); E.comp.connect(E.out); E.out.connect(ctx.destination);
   E.tr = {};
   for (const k of ['mel', 'bass', 'drums']) { E.tr[k] = ctx.createGain(); E.tr[k].connect(E.bus); }
+  E.verbIn = ctx.createGain(); E.verbIn.gain.value = 0; E.verb = ctx.createConvolver(); E.verb.buffer = irBuffer(ctx, 2.0);
+  E.tr.mel.connect(E.verbIn); E.verbIn.connect(E.verb); E.verb.connect(E.bus);
   E.tr.voice = ctx.createGain(); E.tr.voice.connect(E.out);
   E.tr.click = ctx.createGain(); E.tr.click.gain.value = 0.6; E.tr.click.connect(ctx.destination);
   if (withCrackle) {
@@ -2082,6 +2291,17 @@ function makeEngine(ctx, withCrackle) {
   };
   return E;
 }
+function irBuffer(c, dur) {
+  const sr = c.sampleRate, len = Math.floor(sr * dur), b = c.createBuffer(2, len, sr), r = C.rng(77), pre = Math.floor(0.012 * sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const y = b.getChannelData(ch); let lp = 0;
+    for (let i = pre; i < len; i++) { const tt = (i - pre) / sr; lp += ((r() * 2 - 1) - lp) * (0.3 + 0.5 * Math.exp(-tt * 3)); y[i] = lp * Math.pow(10, -3 * tt / dur); }
+    for (const e of [[17, 0.5], [29, 0.35], [41, 0.28], [53, 0.2]]) { const i = Math.floor((e[0] + ch * 3) / 1000 * sr); if (i < len) y[i] += e[1] * (ch ? -1 : 1); }
+  }
+  return b;
+}
+// Calibrado pela medida: com 32% (trap) o reverb fica cerca de 9 dB abaixo do som seco; com 15% (boom bap), cerca de 15 dB.
+function setVerb(E, x) { E.verbIn.gain.value = x * 2.4; }
 function setDirt(E, x) {
   E.lfoG.gain.value = x * 0.0012; E.fltG.gain.value = x * 0.00012;
   E.sat.curve = tanhCurve(1 + x * 4);
@@ -2094,7 +2314,7 @@ function applyMix() {
   const vol = x => x * x * 1.25;
   EN.tr.mel.gain.value = vol(S.mix.mel); EN.tr.bass.gain.value = vol(S.mix.bass); EN.tr.drums.gain.value = vol(S.mix.drums);
   EN.tr.voice.gain.value = S.mix.voice * 1.4;
-  setDirt(EN, S.mix.dirt);
+  setDirt(EN, S.mix.dirt); setVerb(EN, S.mix.verb);
 }
 
 const end0 = (t, d, min) => t + Math.max(min || 0.06, d);
@@ -2174,6 +2394,7 @@ const INST = {
     o.onended = () => g.disconnect();
   },
   flauta(E, out, p, v, t, d) {
+    if (FL.bufs) return flutePlay(E, out, p, v, t, d);
     const c = E.ctx, f = mtof(p), o = c.createOscillator(), h2 = c.createOscillator(), h2g = c.createGain(), g = c.createGain(), nz = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     o.frequency.value = f; h2.frequency.value = f * 2; h2g.gain.value = 0.16;
     lfo.frequency.value = 5; lg.gain.value = 0; lg.gain.setValueAtTime(0, t + 0.2); lg.gain.linearRampToValueAtTime(f * 0.007, t + 0.45);
@@ -2202,6 +2423,31 @@ const INST = {
     lfo.start(t); lfo.stop(end + 1.2); oscs[0].onended = () => g.disconnect();
   },
 };
+// Flauta gravada: VSCO 2 Community Edition (Versilian Studios, CC0), dez notas de C4 a C7.
+const FL = { notes: [60, 64, 69, 72, 76, 81, 84, 88, 93, 96], bufs: null, p: null, failed: false };
+function loadFlute() {
+  if (FL.bufs || FL.failed) return Promise.resolve(FL.bufs);
+  if (!FL.p) FL.p = (async () => {
+    const K = window.OfflineAudioContext || window.webkitOfflineAudioContext, dc = AC || new K(1, 1, 44100), out = {};
+    await Promise.all(FL.notes.map(async m => {
+      const r = await fetch(`flauta/${m}.mp3`); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const ab = await r.arrayBuffer();
+      out[m] = await new Promise((res, rej) => { const q = dc.decodeAudioData(ab, res, rej); if (q && q.then) q.then(res, rej); });
+    }));
+    FL.bufs = out; return out;
+  })().catch(e => { FL.failed = true; console.warn('Flauta gravada indisponível; usando a sintetizada.', e); return null; });
+  return FL.p;
+}
+function flutePlay(E, out, p, v, t, d) {
+  let m = FL.notes[0], bd = 99;
+  for (const x of FL.notes) { const dd = Math.abs(x - p); if (dd < bd) { bd = dd; m = x; } }
+  const c = E.ctx, s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter();
+  s.buffer = FL.bufs[m]; s.playbackRate.value = Math.pow(2, (p - m) / 12);
+  lp.type = 'lowpass'; lp.frequency.value = 9000;
+  const end = end0(t, d, 0.08), pk = 0.55 * (0.45 + 0.55 * v), last = t + s.buffer.duration / s.playbackRate.value - 0.03;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.02); g.gain.setTargetAtTime(0, Math.max(t + 0.03, Math.min(end, last - 0.12)), 0.07);
+  s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(Math.max(t + 0.05, Math.min(end + 0.4, last))); s.onended = () => g.disconnect();
+}
 function ksBuf(E, p, o) {
   const key = p + ':' + o.bright + ':' + o.decay;
   if (E.ks[key]) return E.ks[key];
@@ -2245,6 +2491,32 @@ function hat(E, out, v, t) {
   g.gain.setValueAtTime(0.17 * v, t); g.gain.setTargetAtTime(0, t + 0.002, 0.016);
   n.connect(hp); hp.connect(g); g.connect(out); n.start(t, 0.7, 0.12); n.onended = () => g.disconnect();
 }
+function tom(E, out, v, t) {
+  const c = E.ctx, o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(92, t + 0.18);
+  g.gain.setValueAtTime(0.8 * v, t); g.gain.setTargetAtTime(0, t + 0.01, 0.13);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8); o.onended = () => g.disconnect();
+}
+function conga(E, out, v, t, open) {
+  const c = E.ctx, o = c.createOscillator(), g = c.createGain(), f = open ? 196 : 360;
+  o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.02);
+  g.gain.setValueAtTime(0.62 * v, t); g.gain.setTargetAtTime(0, t + 0.004, open ? 0.12 : 0.035);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + (open ? 0.8 : 0.3)); o.onended = () => g.disconnect();
+  if (!open) {
+    const n = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain();
+    n.buffer = E.noise; bp.type = 'bandpass'; bp.frequency.value = 2500; bp.Q.value = 1.2;
+    ng.gain.setValueAtTime(0.45 * v, t); ng.gain.setTargetAtTime(0, t + 0.002, 0.018);
+    n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t, 0.2, 0.12); n.onended = () => ng.disconnect();
+  }
+}
+function palma(E, out, v, t) {
+  const c = E.ctx, n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  n.buffer = E.noise; bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 0.9;
+  g.gain.setValueAtTime(0, t);
+  for (const k of [0, 0.011, 0.022]) { g.gain.setValueAtTime(0.55 * v, t + k); g.gain.setTargetAtTime(0.08 * v, t + k + 0.001, 0.004); }
+  g.gain.setValueAtTime(0.4 * v, t + 0.033); g.gain.setTargetAtTime(0, t + 0.034, 0.06);
+  n.connect(bp); bp.connect(g); g.connect(out); n.start(t, 0.6, 0.4); n.onended = () => g.disconnect();
+}
 function clickSnd(E, out, acc, t) {
   const c = E.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = acc ? 2637 : 1760;
   g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
@@ -2253,12 +2525,21 @@ function clickSnd(E, out, acc, t) {
 function playEv(E, sess, e, t, snd) {
   snd = snd || { mel: S.mel.sound, bass: S.bass.sound };
   try {
-    if (e.k === 'mel') INST[snd.mel](E, sess.mel, e.p, e.v, t, e.d, e.lg);
+    if (e.k === 'mel' && snd.mel === '808') {
+      // o 808 é bem mais encorpado que os outros timbres de melodia: entra uns 4 dB mais baixo
+      if (!sess.mel808) { sess.mel808 = E.ctx.createGain(); sess.mel808.gain.value = 0.6; sess.mel808.connect(sess.mel); }
+      INST['808'](E, sess.mel808, e.p, e.v, t, e.d, e.lg);
+    }
+    else if (e.k === 'mel') INST[snd.mel](E, sess.mel, e.p, e.v, t, e.d, e.lg);
     else if (e.k === 'bass') INST[snd.bass](E, sess.bass, e.p, e.v, t, e.d, e.g);
     else if (e.k === 'bumbo') kick(E, sess.drums, e.v, t);
     else if (e.k === 'caixa') snare(E, sess.drums, e.v, t);
     else if (e.k === 'chimbal') hat(E, sess.drums, e.v, t);
     else if (e.k === 'clique') clickSnd(E, sess.drums, e.p === 76, t);
+    else if (e.k === 'tom') tom(E, sess.drums, e.v, t);
+    else if (e.k === 'conga') conga(E, sess.drums, e.v, t, false);
+    else if (e.k === 'congaA') conga(E, sess.drums, e.v, t, true);
+    else if (e.k === 'palma') palma(E, sess.drums, e.v, t);
   } catch (err) { console.error(err); }
 }
 
@@ -2282,12 +2563,11 @@ function scheduleVoice(at) {
     const tk = T[s]; if (!tk || !tk.pcm || tk.t0 === undefined) continue;
     if (P.exclude && ((s === 'melodia' && P.exclude === 'mel') || (s === 'baixo' && P.exclude === 'bass'))) continue;
     if (!tk.buf) { tk.buf = AC.createBuffer(1, tk.pcm.data.length, tk.pcm.sr); tk.buf.getChannelData(0).set(tk.pcm.data); }
-    const tps = S.bpm / 60 * PPQ, off = tk.t0 - (S.shift * S.grid) / tps;
-    const src = AC.createBufferSource(); src.buffer = tk.buf; src.connect(P.sess.voice);
-    const st = Math.max(at, AC.currentTime), skip = st - at;
-    const o = off + skip;
-    if (o >= 0 && o < tk.buf.duration) src.start(st, o, Math.max(0.01, P.loopDur - skip));
-    else if (o < 0) src.start(st - o, 0, Math.max(0.01, P.loopDur - skip + o));
+    const rb = rbOf(s), tps = rb / 60 * PPQ, off = tk.t0 - (S.shift * S.grid) / tps, rate = S.bpm / rb;
+    const src = AC.createBufferSource(); src.buffer = tk.buf; src.playbackRate.value = rate; src.connect(P.sess.voice);
+    const st = Math.max(at, AC.currentTime), skip = st - at, o = off + skip * rate;
+    if (o >= 0 && o < tk.buf.duration) { src.start(st, o); src.stop(at + P.loopDur); }
+    else if (o < 0) { src.start(st - o / rate, 0); src.stop(at + P.loopDur); }
   }
 }
 function tick() {
@@ -2343,38 +2623,104 @@ const MIC = (() => {
   } catch (e) { return false; }
 })();
 let REC = { on: false };
+function otherSlot() { return S.target === 'melodia' ? 'baixo' : 'melodia'; }
+function recKind() {
+  const o = T[otherSlot()];
+  if (S.rec.along && o && o.raw && o.raw.length) return 'junto';
+  return S.rec.mode === 'metronomo' ? 'metronomo' : 'livre';
+}
 function buildRecOpts() {
   const box = byId('recOpts');
-  box.innerHTML = `<button type="button" class="chip" data-ro="click">Metrônomo</button><button type="button" class="chip" data-ro="countIn">Contagem de 4</button><button type="button" class="chip" data-ro="along">Tocar junto</button>` +
-    [2, 4, 8, 0].map(b => `<button type="button" class="chip" data-rb="${b}">${b ? b + ' compassos' : 'Livre'}</button>`).join('');
+  box.innerHTML = `<div class="chips" role="group" aria-label="Como gravar"><button type="button" class="chip" data-rm="livre">Livre · lê o BPM</button><button type="button" class="chip" data-rm="metronomo">Com metrônomo</button></div>` +
+    `<div class="chips" id="recBars" role="group" aria-label="Compassos com metrônomo">${[2, 4, 8].map(b => `<button type="button" class="chip" data-rb="${b}">${b} compassos</button>`).join('')}</div>` +
+    `<button type="button" class="chip" data-ro="along">Cantar por cima do loop</button>`;
   box.hidden = false;
   box.addEventListener('click', e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    if (b.dataset.ro) S.rec[b.dataset.ro] = !S.rec[b.dataset.ro];
-    if (b.dataset.rb !== undefined) S.rec.bars = +b.dataset.rb;
+    const b = e.target.closest('.chip'); if (!b || REC.on || REC.starting) return;
+    if (b.dataset.rm) S.rec.mode = b.dataset.rm;
+    if (b.dataset.rb) S.rec.bars = +b.dataset.rb;
+    if (b.dataset.ro) S.rec.along = !S.rec.along;
     renderRecOpts(); renderHint(); saveSoon();
   });
   renderRecOpts();
 }
 function renderRecOpts() {
-  $$('#recOpts [data-ro]').forEach(b => pressed(b, S.rec[b.dataset.ro]));
+  if (!MIC || !byId('recBars')) return;
+  const junto = recKind() === 'junto';
+  $$('#recOpts [data-rm]').forEach(b => { pressed(b, !junto && b.dataset.rm === S.rec.mode); b.disabled = junto; });
   $$('#recOpts [data-rb]').forEach(b => pressed(b, +b.dataset.rb === S.rec.bars));
+  byId('recBars').hidden = junto || S.rec.mode !== 'metronomo';
+  const al = $('#recOpts [data-ro]'); pressed(al, S.rec.along); al.hidden = !T[otherSlot()];
+}
+// Instante, no relógio do áudio, do som que está saindo agora no alto-falante ou no fone.
+function heardTime() {
+  try {
+    if (AC.getOutputTimestamp) {
+      const ts = AC.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+    }
+  } catch (e) {}
+  return AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// No celular, o relógio do áudio pode parar quando o microfone abre. Espera ele andar de novo.
+async function clockRuns(ms) {
+  const c0 = AC.currentTime, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (AC.state !== 'running') { try { await AC.resume(); } catch (e) {} }
+    await sleep(40);
+    if (AC.state === 'running' && AC.currentTime > c0 + 0.03) return true;
+  }
+  return false;
+}
+function showCount(n, msg) {
+  byId('count').hidden = false;
+  byId('countN').textContent = n;
+  byId('countM').textContent = msg;
 }
 async function startRec() {
+  if (REC.on || REC.starting) return;
   ensureCtx();
+  REC = { on: false, starting: true };
+  audioSession('play-and-record');
+  showCount(' ', 'Abrindo o microfone…');
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch (e) { toast('Sem acesso ao microfone. Grave no celular e use Enviar áudio.'); return; }
+  catch (e) {
+    REC = { on: false }; byId('count').hidden = true; audioSession('playback');
+    toast('Sem acesso ao microfone. Libere o microfone deste site nas configurações do navegador, ou grave no celular e use Enviar áudio.');
+    return;
+  }
   stopPlay();
+  REC.stream = stream;
+  if (await clockRuns(1200)) { beginCount(); return; }
+  // Sem gesto o navegador não religa o som: pede um toque, que conta como gesto.
+  REC.waitTap = true;
+  showCount('▶', 'Toque na tela pra começar');
+}
+async function tapToStart() {
+  if (!REC.waitTap) return;
+  REC.waitTap = false;
+  try { AC.resume(); } catch (e) {}
+  showCount(' ', 'Ligando o som…');
+  if (await clockRuns(2000)) { beginCount(); return; }
+  REC.stream.getTracks().forEach(t => t.stop());
+  REC = { on: false }; byId('count').hidden = true; audioSession('playback');
+  toast('O áudio do aparelho não respondeu. Feche outros apps que usam som e tente de novo.');
+}
+function beginCount() {
+  const kind = recKind(), beat = 60 / S.bpm, stream = REC.stream;
   const src = AC.createMediaStreamSource(stream), proc = AC.createScriptProcessor(2048, 1, 1), mute = AC.createGain(); mute.gain.value = 0;
-  const beat = 60 / S.bpm, T0 = AC.currentTime + 0.3, count = S.rec.countIn ? 4 : 0, bars = S.rec.bars;
-  const timed = bars > 0;
-  REC = { on: true, stream, src, proc, mute, an: new C.Analyzer(AC.sampleRate), chunks: [], firstT: null, slot: S.target, zero: T0 + count * beat, timed };
-  REC.stopAt = timed ? REC.zero + bars * 4 * beat + 0.3 : Infinity;
+  const step = kind === 'livre' ? 0.7 : beat, T0 = AC.currentTime + 0.35, zero = T0 + 4 * step;
+  const bars = kind === 'junto' ? R.nBars : kind === 'metronomo' ? S.rec.bars : 0, timed = kind !== 'livre';
+  REC = { on: true, kind, stream, src, proc, mute, an: new C.Analyzer(AC.sampleRate), chunks: [], firstT: null, slot: S.target, T0, step, zero, timed, bars, bpm: S.bpm };
+  REC.stopAt = timed ? zero + bars * 4 * beat + 0.25 : zero + 45;
   REC.cs = EN.newSession();
-  const nClick = count + (timed && S.rec.click ? bars * 4 : 0);
-  for (let i = 0; i < nClick; i++) clickSnd(EN, REC.cs.click, i % 4 === 0, T0 + i * beat);
-  if (S.rec.along && timed && (R.mel.length || R.bass.length)) play(REC.zero, S.target === 'melodia' ? 'mel' : 'bass');
+  if (timed) {
+    const n = 4 + (kind === 'metronomo' ? bars * 4 : 0);
+    for (let i = 0; i < n; i++) clickSnd(EN, REC.cs.click, i % 4 === 0, T0 + i * beat);
+    if (kind === 'junto') play(zero, S.target === 'melodia' ? 'mel' : 'bass');
+  }
   proc.onaudioprocess = e => {
     if (!REC.on) return;
     const d = e.inputBuffer.getChannelData(0);
@@ -2385,7 +2731,22 @@ async function startRec() {
   src.connect(proc); proc.connect(mute); mute.connect(AC.destination);
   byId('recBtn').querySelector('span').textContent = 'Parar';
   byId('tuner').classList.add('on');
+  byId('rollwrap').scrollLeft = 0;
+  updCount();
   requestAnimationFrame(anim);
+}
+// Mostra 4, 3, 2, 1 no instante em que cada clique chega ao ouvido. No modo livre a contagem é só visual.
+function updCount() {
+  if (!REC.on) return;
+  const h = REC.timed ? heardTime() : AC.currentTime, i = Math.floor((h - REC.T0) / REC.step);
+  if (i < 4) {
+    const msg = REC.kind === 'junto' ? 'O loop entra depois do 1' : REC.kind === 'metronomo' ? 'Cantarole no clique depois do 1' : 'Cantarole no seu tempo depois do 1';
+    showCount(i < 0 ? ' ' : String(4 - i), i < 0 ? 'Prepare a voz' : msg);
+    return;
+  }
+  if (!byId('count').hidden) { byId('count').hidden = true; byId('recbar').hidden = false; }
+  const sec = Math.max(0, h - REC.zero), mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  byId('recTime').textContent = `Gravando ${mmss(sec)}` + (REC.timed ? ` de ${mmss(REC.stopAt - 0.25 - REC.zero)}` : sec > 35 ? ' · até 0:45' : '');
 }
 function stopRec() {
   if (!REC.on) return;
@@ -2393,36 +2754,74 @@ function stopRec() {
   try { REC.proc.disconnect(); REC.src.disconnect(); REC.mute.disconnect(); } catch (e) {}
   REC.stream.getTracks().forEach(t => t.stop());
   EN.endSession(REC.cs); stopPlay();
+  audioSession('playback');
   byId('recBtn').querySelector('span').textContent = 'Gravar';
-  byId('tuner').classList.remove('on'); veilOff();
+  byId('tuner').classList.remove('on'); byId('count').hidden = true; byId('recbar').hidden = true; veilOff();
   const an = REC.an; an.finish(); an.process();
-  const len = REC.chunks.reduce((s, c) => s + c.length, 0);
-  if (len < AC.sampleRate * 0.6) { toast('Gravação curta demais.'); drawOverlay(); return; }
-  const pcm = new Float32Array(len); let o = 0; for (const c of REC.chunks) { pcm.set(c, o); o += c.length; }
+  const sr = AC.sampleRate, len = REC.chunks.reduce((s, c) => s + c.length, 0);
+  // Joga fora a contagem: guarda só a partir de 0,3 s antes do "1" acabar.
+  const cut = REC.firstT === null ? 0 : Math.max(0, REC.zero - 0.3 - REC.firstT), cutN = Math.min(len, Math.round(cut * sr));
+  if (len - cutN < sr * 0.8) { toast('Gravação curta demais.'); drawOverlay(); return; }
+  const pcm = new Float32Array(len - cutN); let o = -cutN;
+  for (const c of REC.chunks) { const a = Math.max(0, -o); if (a < c.length) pcm.set(a ? c.subarray(a) : c, o + a); o += c.length; }
+  const cs = cutN / sr, frames = an.frames.filter(f => f[0] >= cs).map(f => [f[0] - cs, f[1], f[2], f[3]]);
   const outLat = AC.outputLatency || AC.baseLatency || 0.02;
-  const clickZero = REC.timed ? REC.zero - REC.firstT + outLat + 0.012 : null;
-  newTake(REC.slot, { src: 'microfone', name: 'gravação', frames: an.frames, clickZero, pcm: { data: pcm, sr: AC.sampleRate } });
+  const clickZero = REC.timed ? REC.zero - (REC.firstT + cutN / sr) + outLat + 0.012 : null;
+  const slot = REC.slot;
+  newTake(slot, { src: 'microfone', name: 'gravação', frames, clickZero, bpm: REC.timed ? REC.bpm : null, pcm: { data: pcm, sr } });
+  toast(takeMsg(slot));
+  if (REC.kind === 'livre' && T[slot].raw.length && slot === leadSlot()) flashBpm();
+}
+function flashBpm() { const b = $('.transport .bpm'); if (!b) return; b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 2400); }
+function takeMsg(slot) {
+  const tk = T[slot]; if (!tk) return '';
+  if (!tk.raw.length) return 'Não achei notas nesse áudio. Cantarole mais perto do microfone ou aumente a sensibilidade em Ajustes › Leitura.';
+  let tempo;
+  if (tk.clickZero != null) tempo = `no clique de ${fmtBpm(tk.bpm || S.readBpm)} BPM`;
+  else if (slot === leadSlot()) tempo = S.readRaw ? `BPM lido: ~${Math.round(S.readRaw)}` : `${fmtBpm(S.readBpm)} BPM`;
+  else tempo = tk.bpm ? `lido a ~${fmtBpm(tk.bpm)} BPM e encaixado no loop` : 'encaixado no andamento do loop';
+  const beat = slot === leadSlot() && Math.abs(S.bpm / S.readBpm - 1) > 0.03 ? ` · beat a ${fmtBpm(S.bpm)}` : '';
+  return `${tk.raw.length} notas · ${keyText()} · ${tempo}${beat}`;
 }
 function drawLive(g) {
-  const now = AC.currentTime;
-  if (now < REC.zero) { veil('', null, String(Math.ceil((REC.zero - now) / (60 / S.bpm)))); }
-  else if (byId('veil').classList.contains('on')) veilOff();
-  const fr = REC.an.frames, tps = S.bpm / 60 * PPQ, zeroBuf = REC.zero - (REC.firstT || now);
-  const L = REC.timed ? S.rec.bars * BAR : R.nBars * BAR, ppt = (RL.w - RL.gut) / L;
-  const lo = 40, hi = 78, rh = RL.h / (hi - lo);
-  g.strokeStyle = COL.acc; g.lineWidth = 2.5; g.beginPath();
-  let last = null, lastF = null;
-  for (let i = Math.max(0, fr.length - 2400); i < fr.length; i++) {
-    const f = fr[i];
-    if (!(f[1] > 0 && f[2] < 0.3 && f[3] > 0.01)) { last = null; continue; }
-    const tick = (f[0] - zeroBuf) * tps; if (tick < 0 || tick > L) { last = null; continue; }
-    const m = C.ftom(f[1]), x = RL.gut + tick * ppt, y = RL.h - (m - lo) * rh;
-    if (last === null) g.moveTo(x, y); else g.lineTo(x, y);
-    last = tick; lastF = f;
+  updCount();
+  if (REC.firstT === null) return;
+  const wrap = byId('rollwrap'), W = Math.min(RL.w, wrap.clientWidth || RL.w), fr = REC.an.frames, bufNow = AC.currentTime - REC.firstT;
+  const ok = f => f[1] > 0 && f[2] < 0.3 && f[3] > 0.01;
+  // Escurece o piano roll e centraliza a escala na região em que você está cantando.
+  g.fillStyle = rgba(COL.bg, 0.86); g.fillRect(0, 0, RL.w, RL.h);
+  const recent = []; for (let i = Math.max(0, fr.length - 400); i < fr.length; i++) if (ok(fr[i])) recent.push(C.ftom(fr[i][1]));
+  if (recent.length > 8) { recent.sort((a, b) => a - b); const m = recent[recent.length >> 1]; REC.mid = REC.mid ? REC.mid + (m - REC.mid) * 0.08 : m; }
+  const mid = REC.mid || 60, lo = mid - 15, hi = mid + 15, rh = RL.h / (hi - lo), Y = m => RL.h - (m - lo) * rh;
+  g.font = '11px Silkscreen, monospace'; g.textBaseline = 'middle';
+  for (let m = Math.ceil(lo / 12) * 12; m <= hi; m += 12) {
+    g.fillStyle = rgba(COL.ink, 0.12); g.fillRect(RL.gut, Y(m), W - RL.gut, 1);
+    g.fillStyle = COL.mut; g.fillText(C.pitchLabel(m, false), 6, Y(m));
   }
-  g.stroke(); g.lineWidth = 1;
+  let map;
+  if (REC.timed) {
+    const tps = REC.bpm / 60 * PPQ, zb = REC.zero - REC.firstT, L = Math.max(1, REC.bars) * BAR, ppt = (RL.w - RL.gut) / L;
+    map = t => { const tick = (t - zb) * tps; return tick < 0 || tick > L ? null : RL.gut + tick * ppt; };
+    g.fillStyle = rgba(COL.ink, 0.25);
+    for (let b = 0; b <= REC.bars; b++) g.fillRect(RL.gut + b * BAR * ppt, 0, 1.5, RL.h);
+  } else {
+    const win = 10, st = Math.max(REC.zero - REC.firstT - 0.3, bufNow - win);
+    map = t => t < st ? null : RL.gut + (t - st) / win * (W - RL.gut);
+  }
+  const xn = map(bufNow); if (xn !== null) { g.fillStyle = COL.acc; g.fillRect(xn - 1, 0, 2, RL.h); }
+  g.strokeStyle = COL.acc; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+  let pm = null;
+  for (let i = Math.max(0, fr.length - 2600); i < fr.length; i++) {
+    const f = fr[i];
+    if (!ok(f)) { pm = null; continue; }
+    const x = map(f[0]), m = C.ftom(f[1]);
+    if (x === null || m < lo || m > hi) { pm = null; continue; }
+    if (pm === null || Math.abs(m - pm) > 7) g.moveTo(x, Y(m)); else g.lineTo(x, Y(m));
+    pm = m;
+  }
+  g.stroke(); g.lineWidth = 1; g.lineCap = 'butt';
   const lf = fr[fr.length - 1];
-  if (lf && lf[1] > 0 && lf[2] < 0.3 && lf[3] > 0.01) {
+  if (lf && ok(lf)) {
     const m = C.ftom(lf[1]), n = Math.round(m), cents = Math.round((m - n) * 100);
     byId('tNote').textContent = C.pitchLabel(n, flats());
     byId('tInfo').textContent = `${lf[1].toFixed(1)} Hz · ${cents >= 0 ? '+' : ''}${cents} cents`;
@@ -2443,23 +2842,27 @@ async function handleFile(file) {
     let data = mono;
     if (n > sr * 45) { data = mono.slice(0, sr * 45); toast('Usei só os primeiros 45 segundos.'); }
     const frames = await analyzePCM(data, sr, 'Ouvindo seu cantarolado…');
-    newTake(S.target, { src: 'arquivo', name: file.name, frames, clickZero: null, pcm: { data, sr } });
-    const tk = T[S.target];
-    if (!tk.raw.length) toast('Não achei notas nesse áudio. Tente mais perto do microfone ou aumente a sensibilidade em Leitura.');
-    else toast(`${tk.raw.length} notas lidas · ${keyText()} · ${S.bpm} BPM`);
+    const slot = S.target;
+    newTake(slot, { src: 'arquivo', name: file.name, frames, clickZero: null, pcm: { data, sr } });
+    toast(takeMsg(slot));
+    if (T[slot].raw.length && slot === leadSlot()) flashBpm();
   } catch (e) { console.error(e); toast('Não consegui abrir esse áudio. Tente m4a, mp3 ou wav.'); }
   veilOff();
 }
 function newTake(slot, tk) {
   snap();
-  const other = slot === 'melodia' ? 'baixo' : 'melodia';
+  const other = slot === 'melodia' ? 'baixo' : 'melodia', hadOther = !!(T[other] && T[other].frames && T[other].frames.length);
   T[slot] = tk;
-  if (!T[other]) { S.tempoFrom = slot; S.bpmAuto = tk.clickZero == null; S.keyAuto = true; }
-  else if (S.tempoFrom === slot) { S.tempoFrom = other; S.bpmAuto = false; }
-  else S.bpmAuto = false;
+  S.tempoFrom = hadOther ? other : slot;
+  if (!hadOther) S.keyAuto = true;
   S.shift = 0; S.locks = []; S.touched = []; S.harmSeed = 0;
   if (slot === 'melodia') { S.mel.src = 'hum'; S.mel.variation = 'original'; } else S.bass.src = 'hum';
-  update(READ, { autoOct: slot });
+  const tempo = () => {
+    if (hadOther) { ownTempo(slot); return; }
+    if (tk.clickZero != null) { S.readBpm = tk.bpm || S.bpm; S.readRaw = 0; S.readEst = false; return; }
+    if (estimateRead()) vibeTempo('auto');
+  };
+  update(READ, { autoOct: slot, tempo });
 }
 async function loadDemo(fromButton) {
   const d = demoPCM();
@@ -2467,9 +2870,9 @@ async function loadDemo(fromButton) {
   if (fromButton) snap();
   T.melodia = { src: 'exemplo', name: 'exemplo', frames, clickZero: null, pcm: d };
   T.baixo = null;
-  S.tempoFrom = 'melodia'; S.bpmAuto = true; S.keyAuto = true; S.shift = 0; S.locks = []; S.touched = []; S.harmSeed = 0;
+  S.tempoFrom = 'melodia'; S.keyAuto = true; S.shift = 0; S.locks = []; S.touched = []; S.harmSeed = 0;
   S.mel.src = 'hum'; S.mel.variation = 'original'; S.bass.src = 'gen';
-  update(READ, { autoOct: 'melodia' });
+  update(READ, { autoOct: 'melodia', tempo: () => { if (estimateRead()) vibeTempo('auto'); } });
   veilOff();
 }
 
@@ -2517,25 +2920,27 @@ async function measureLatency() {
 }
 async function renderPart(sc, part) {
   const lat = await measureLatency();
+  if (S.mel.sound === 'flauta') await loadFlute();
   const sr = 44100, L = sc.loopDur, OC = OCtx();
   const oc = new OC(2, Math.ceil((2 * L + 0.1) * sr), sr), E = makeEngine(oc, part === 'mix');
   const vol = x => x * x * 1.25;
   if (part === 'mix') { E.tr.mel.gain.value = vol(S.mix.mel); E.tr.bass.gain.value = vol(S.mix.bass); E.tr.drums.gain.value = vol(S.mix.drums); }
-  setDirt(E, S.mix.dirt);
+  setDirt(E, S.mix.dirt); setVerb(E, S.mix.verb);
   const sess = E.newSession(), snd = { mel: S.mel.sound, bass: S.bass.sound };
   for (let l = 0; l < 2; l++) for (const e of sc.ev) {
     if (part === 'mel' && e.k !== 'mel') continue;
     if (part === 'bass' && e.k !== 'bass') continue;
+    if (part === 'drums' && (e.k === 'mel' || e.k === 'bass')) continue;
     playEv(E, sess, e, l * L + e.t + 0.002, snd);
   }
   const buf = await renderOC(oc);
   const a = Math.round((L + lat + 0.002) * sr), n = Math.round(L * sr);
   return [buf.getChannelData(0).slice(a, a + n), buf.getChannelData(1).slice(a, a + n)];
 }
-function voiceLoop(tk, L) {
-  const sr = tk.pcm.sr, n = Math.round(L * sr), out = new Float32Array(n), tps = S.bpm / 60 * PPQ;
-  const off = Math.round((tk.t0 - (S.shift * S.grid) / tps) * sr);
-  for (let i = 0; i < n; i++) { const j = off + i; if (j >= 0 && j < tk.pcm.data.length) out[i] = tk.pcm.data[j]; }
+function voiceLoop(tk, L, rb) {
+  const sr = tk.pcm.sr, n = Math.round(L * sr), out = new Float32Array(n), tps = rb / 60 * PPQ, rate = S.bpm / rb, d = tk.pcm.data;
+  const off = (tk.t0 - (S.shift * S.grid) / tps) * sr;
+  for (let i = 0; i < n; i++) { const x = off + i * rate, j = Math.floor(x), f = x - j; if (j >= 0 && j + 1 < d.length) out[i] = d[j] * (1 - f) + d[j + 1] * f; }
   return { data: out, sr };
 }
 function readme() {
@@ -2546,7 +2951,8 @@ function readme() {
   return [
     'SISMO.EXE (universo FLVXL) — pacote exportado em ' + d.toLocaleDateString('pt-BR'),
     '',
-    `Tom: ${keyText()} · ${S.bpm} BPM · ${R.nBars} compasso(s) de 4/4 · swing ${S.swing}%`,
+    `Vibe: ${VIBES[S.vibe] ? VIBES[S.vibe].nome : 'livre'} · Tom: ${keyText()} · ${fmtBpm(S.bpm)} BPM · ${R.nBars} compasso(s) de 4/4 · swing ${S.swing}%`,
+    ...(Math.abs(S.bpm - S.readBpm) > 0.01 ? [`(O cantarolado foi lido a ${fmtBpm(S.readBpm)} BPM; o beat toca a ${fmtBpm(S.bpm)} e a voz guia acompanha, mudando de tom junto.)`] : []),
     `Acordes: ${names}   (${rom})`,
     `Baixo: ${bassSrc() === 'hum' ? 'cantarolado' : bs[1]} · som ${bsound}`,
     `Melodia: ${melSrc() === 'hum' ? 'cantarolada' : 'gerada'} · variação ${vr[1]} · som ${msound}`,
@@ -2569,7 +2975,7 @@ async function exportZip() {
   const btn = byId('zipBtn'), note = byId('zipNote');
   if (!DLP) initDownloads();
   if (IN_FRAME && !DL && DLP) { note.textContent = 'Preparando…'; DL = await DLP; }
-  if (IN_FRAME && !DL) { note.textContent = 'Baixar não está disponível neste visualizador. Abra o arquivo sismo.html no navegador para baixar.'; return; }
+  if (IN_FRAME && !DL) { note.textContent = 'Baixar não está disponível neste visualizador. Abra o SISMO.EXE no site (mcflavioxl.github.io/utm/sismo) para baixar.'; return; }
   btn.disabled = true; note.textContent = 'Renderizando o áudio…';
   try {
     const sc = C.schedule(schedOpts()), base = baseName(), enc = new TextEncoder();
@@ -2589,7 +2995,7 @@ async function exportZip() {
     }
     const vt = T.melodia && T.melodia.pcm ? T.melodia : T.baixo && T.baixo.pcm ? T.baixo : null;
     if (vt && vt.t0 !== undefined) {
-      const v = voiceLoop(vt, sc.loopDur);
+      const v = voiceLoop(vt, sc.loopDur, rbOf(vt === T.melodia ? 'melodia' : 'baixo'));
       if (wantWav) files.push({ name: base + ' - voz guia.wav', data: C.wavFile([v.data], v.sr) });
       if (wantMp3 && [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000].includes(v.sr)) files.push({ name: base + ' - voz guia.mp3', data: cat(id3For('voz guia'), await encodeMp3([v.data], v.sr, 96)) });
     }
@@ -2674,7 +3080,7 @@ const r5 = (x, k) => Math.round(x * k) / k;
 function packTake(tk) {
   if (!tk) return null;
   if (!tk.packed) tk.packed = tk.frames.map(f => [r5(f[0], 1000), r5(f[1], 100), r5(f[2], 1000), r5(f[3], 100000)]);
-  return { src: tk.src, name: tk.name, clickZero: tk.clickZero, frames: tk.packed };
+  return { src: tk.src, name: tk.name, clickZero: tk.clickZero, bpm: tk.bpm || null, frames: tk.packed };
 }
 function sessionData() { return { S, takes: { melodia: packTake(T.melodia), baixo: packTake(T.baixo) }, mel: R.mel, bass: R.bass, chords: R.chords, options: R.options }; }
 function save() { try { localStorage.setItem(KS, JSON.stringify(sessionData())); } catch (e) {} }
@@ -2683,9 +3089,11 @@ function saveSoon() { clearTimeout(saveT); saveT = setTimeout(save, 800); }
 function loadJSON(k) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function restore(data) {
   S = merge(clone(DEF), data.S);
+  if (data.S && data.S.readBpm === undefined) S.readBpm = S.bpm;
+  if (!TABS.includes(S.tab)) S.tab = 'partes';
   for (const s of SLOTS) {
     const p = data.takes && data.takes[s];
-    T[s] = p && p.frames && p.frames.length ? { src: p.src, name: p.name, clickZero: p.clickZero, frames: p.frames, packed: p.frames, pcm: p.src === 'exemplo' ? demoPCM() : null } : null;
+    T[s] = p && p.frames && p.frames.length ? { src: p.src, name: p.name, clickZero: p.clickZero, bpm: p.bpm || null, frames: p.frames, packed: p.frames, pcm: p.src === 'exemplo' ? demoPCM() : null } : null;
   }
   readTakes(); placeTakes(); keyStage();
   if (Array.isArray(data.chords) && data.chords.length === R.nBars * S.cpb && Array.isArray(data.options)) { R.chords = data.chords; R.options = data.options; } else harmStage();
@@ -2723,6 +3131,7 @@ function bind() {
     if (chip && !chip.disabled) {
       const k = chip.closest('.chips').dataset.k; let v = chip.dataset.v; if (NUMK.has(k)) v = +v;
       if (String(getK(k)) === String(v) && !(k.endsWith('.src'))) return;
+      if (k === 'mel.sound') { snap(); setMelSound(v); update(SCHED); return; }
       const lv = LEVELS[k] || [VIEW];
       if (lv[0] <= GEN) snap();
       setK(k, v);
@@ -2769,9 +3178,10 @@ function bind() {
   $$('.tab').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; renderPanels(); saveSoon(); }));
   let iosWarned = false;
   byId('playBtn').addEventListener('click', () => {
+    if (REC.on || REC.starting) return;
     if (P.playing) { stopPlay(); return; }
     play();
-    if (IOS && !iosWarned) { iosWarned = true; toast('No iPhone, tire do modo silencioso pra ouvir.'); }
+    if (IOS && !iosWarned && !navigator.audioSession) { iosWarned = true; toast('No iPhone, tire do modo silencioso pra ouvir.'); }
   });
   byId('editBtn').addEventListener('click', () => { EDIT = !EDIT; if (!EDIT) SEL = null; renderEdit(); drawRoll(); if (EDIT) toast('Toque num espaço vazio para criar nota; toque numa nota para mexer nela.'); });
   byId('undoBtn').addEventListener('click', undo);
@@ -2807,16 +3217,38 @@ function bind() {
     toast('Nova harmonia: ' + R.chords.map(c => C.chordName(c, flats(), S.sev)).join(' | '));
   });
   byId('rereadBtn').addEventListener('click', () => { snap(); S.harmSeed = 0; S.locks = []; S.touched = []; update(HARM); });
-  const setBpm = v => { v = clamp(Math.round(v * 2) / 2, 50, 180); if (v === S.bpm && !S.bpmAuto) return; snap(); S.bpm = v; S.bpmAuto = false; update(PLACE); };
-  byId('bpmDn').addEventListener('click', () => setBpm(S.bpm - 1));
-  byId('bpmUp').addEventListener('click', () => setBpm(S.bpm + 1));
-  byId('bpmOut').addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) setBpm(v); else e.target.value = S.bpm; });
-  byId('bpmAuto').addEventListener('click', () => { snap(); S.bpmAuto = true; update(PLACE); });
-  byId('tapBtn').addEventListener('click', () => {
+  const hold = (btn, d) => {
+    let tmr = 0, iv = 0;
+    const stop = () => { clearTimeout(tmr); clearInterval(iv); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); snap(); setPlayBpm(S.bpm + d); stop(); tmr = setTimeout(() => { iv = setInterval(() => setPlayBpm(S.bpm + d), 90); }, 450); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => btn.addEventListener(n, stop));
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap(); setPlayBpm(S.bpm + d); } });
+  };
+  hold(byId('bpmDn'), -1); hold(byId('bpmUp'), 1);
+  byId('bpmVal').addEventListener('click', () => {
     const now = performance.now(); taps = taps.filter(t => now - t < 2500); taps.push(now);
-    if (taps.length >= 4) { const iv = []; for (let i = 1; i < taps.length; i++) iv.push(taps[i] - taps[i - 1]); setBpm(60000 / C.median(iv)); }
-    else toast(`Tap ${taps.length}/4 no tempo`);
+    const small = byId('bpmVal').querySelector('small');
+    if (taps.length >= 4) { const iv = []; for (let i = 1; i < taps.length; i++) iv.push(taps[i] - taps[i - 1]); snap(); setPlayBpm(60000 / C.median(iv)); small.textContent = 'BPM · TAP'; }
+    else small.textContent = `TAP ${taps.length}/4`;
   });
+  byId('bpmX2').addEventListener('click', () => tempoMul(2));
+  byId('bpmD2').addEventListener('click', () => tempoMul(0.5));
+  byId('readDn').addEventListener('click', () => setRead(S.readBpm - 1));
+  byId('readUp').addEventListener('click', () => setRead(S.readBpm + 1));
+  byId('readVal').addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) setRead(v); else e.target.value = S.readBpm; });
+  byId('readAuto').addEventListener('click', () => {
+    const lead = leadSlot();
+    if (!lead) { toast('Grave ou envie um cantarolado primeiro.'); return; }
+    if (T[lead].clickZero != null) { toast('Gravação com metrônomo: o andamento é o do clique.'); return; }
+    snap();
+    if (estimateRead()) { vibeTempo('auto'); update(PLACE); toast(`BPM lido: ~${Math.round(S.readRaw)}` + (Math.abs(S.bpm / S.readBpm - 1) > 0.03 ? ` · beat a ${fmtBpm(S.bpm)}` : '')); flashBpm(); }
+    else { U.pop(); toast('Não deu pra ler o andamento desse take.'); }
+  });
+  byId('vibes').addEventListener('click', e => { const b = e.target.closest('[data-vibe]'); if (b) applyVibe(b.dataset.vibe); });
+  byId('funkTempo').addEventListener('click', e => { const b = e.target.closest('[data-funk]'); if (b) setFunkTempo(b.dataset.funk === '150'); });
+  byId('ideaBtn').addEventListener('click', outraIdeia);
+  byId('recStop').addEventListener('click', stopRec);
+  byId('count').addEventListener('click', tapToStart);
   byId('tuneBtn').addEventListener('click', () => { snap(); S.autoTune = !S.autoTune; update(READ); });
   byId('snapBtn').addEventListener('click', () => { snap(); S.snap = !S.snap; update(KEY); });
   byId('zipBtn').addEventListener('click', exportZip);
@@ -2825,6 +3257,7 @@ function bind() {
   byId('recBtn').addEventListener('click', () => { if (REC.on) stopRec(); else startRec(); });
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,select,textarea')) return;
+    if (REC.on) { if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); stopRec(); } return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); if (P.playing) stopPlay(); else play(); return; }
     if (!SEL) return;
@@ -2852,7 +3285,7 @@ async function init() {
   render();
   await loadDemo(false);
 }
-window.__cantarola = { S: () => S, R, T, P, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
+window.__cantarola = { S: () => S, R, T, P, FL, VIBES, applyVibe, setFunkTempo, tempoMul, setPlayBpm, setRead, outraIdeia, loadFlute, startRec, stopRec, REC: () => REC, AC: () => AC, heardTime, leadSlot, rbOf, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
 init().catch(e => {
   console.error(e);
   const d = document.createElement('div'); d.className = 'err';

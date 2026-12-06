@@ -1,0 +1,11 @@
+SISMO.EXE (universo FLVXL) — créditos de terceiros
+
+Flauta gravada (pasta flauta/): VS Chamber Orchestra 2: Community Edition (VSCO 2 CE),
+de Versilian Studios / Sam Gossner, gravada por Sam Gossner e Simon Dalzell.
+Licença CC0 1.0 (domínio público). Amostras usadas: flauta, vibrato expressivo, Dó3 a Dó6
+(na convenção do VSCO, Dó3 = Dó central), cortadas em 2,4 s, normalizadas e convertidas para MP3.
+Página do VSCO 2 CE: http://vis.versilstudios.net/vsco-community.html
+Repositório: https://github.com/sgossner/VSCO-2-CE
+Pedido dos autores: não vender as amostras em si e manter abertas as melhorias feitas nelas.
+
+Codificador MP3: lamejs 1.2.1 (LGPL 3.0), porte do LAME. Veja LICENCA-lamejs.txt.
