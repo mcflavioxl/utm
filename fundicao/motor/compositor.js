@@ -1,0 +1,125 @@
+// Compositor: escolhe estética e gravuras para uma frase (a "proposta") e desenha a folha.
+import { Folha, PAPEL_BRANCO, PAPEL_CREME } from './folha.js';
+import * as T from './tipo.js';
+import * as C from './comum.js';
+import { rng, sementeNova } from './semente.js';
+import * as EA from './estilos_a.js';
+import * as EB from './estilos_b.js';
+import { ACERVO } from '../dados/acervo.js';
+import { FRASES, FAIXAS } from '../dados/frases.js';
+
+export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta];
+export const estiloPorId = (id) => ESTILOS.find((e) => e.id === id) || ESTILOS[0];
+export { FRASES, FAIXAS, ACERVO, PAPEL_BRANCO, PAPEL_CREME };
+
+// ---------- gravuras: acervo + importadas pela pessoa ----------
+const IMPORTADAS = [];
+export function registraImportada({ id, autor, obra, ano, tipo = 'figura', fundo = 'claro', url, w, h }) {
+  const meta = { id, autor: autor || 'Autoria não informada', obra: obra || '', ano: ano || '', titulo: obra || 'Arte importada', tipo, temas: [], fundo, foco: [0.5, 0.5], importada: true, url, w, h };
+  const i = IMPORTADAS.findIndex((m) => m.id === id);
+  if (i >= 0) IMPORTADAS[i] = meta; else IMPORTADAS.push(meta);
+  cache.delete(id);
+  return meta;
+}
+export const todasArtes = () => ACERVO.concat(IMPORTADAS);
+export const metaDe = (id) => todasArtes().find((m) => m.id === id);
+
+const cache = new Map();
+let BASE = '';
+export function defineBase(b) { BASE = b; }
+export function urlMini(id) { const m = metaDe(id); return m && m.importada ? m.url : `${BASE}acervo/mini/${id}.jpg`; }
+export function imagem(id) {
+  if (cache.has(id)) return cache.get(id);
+  const m = metaDe(id);
+  const url = m && m.importada ? m.url : `${BASE}acervo/${id}.jpg`;
+  const p = new Promise((ok, erro) => {
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => ok(im); im.onerror = () => { cache.delete(id); erro(new Error('não carregou a gravura ' + id)); };
+    im.src = url;
+  });
+  cache.set(id, p);
+  return p;
+}
+
+// ---------- escolha das gravuras ----------
+export function escolheArtes(est, frase, r, fixas = []) {
+  const usadas = new Set(fixas.filter(Boolean));
+  const out = [];
+  est.papeis.forEach((papel, i) => {
+    if (fixas[i]) { out.push(fixas[i]); return; }
+    if (papel.opcional && r.chance(0.2)) { out.push(null); return; }
+    let cands = todasArtes().filter((m) => papel.tipos.includes(m.tipo) && !usadas.has(m.id) && (!papel.exige || m.fundo === papel.exige));
+    if (!cands.length) cands = todasArtes().filter((m) => papel.tipos.includes(m.tipo) && !usadas.has(m.id));
+    if (!cands.length) cands = todasArtes().filter((m) => !usadas.has(m.id));
+    const temas = frase.temas || [];
+    let melhor = null, mp = -1;
+    for (const m of cands) {
+      const pequena = !m.importada && Math.max(m.w, m.h) < 800;
+      const p = 1 + 2.2 * (m.temas || []).filter((t) => temas.includes(t)).length + (papel.fundo && m.fundo === papel.fundo ? 1.6 : 0)
+        + (m.importada ? 2 : 0) - (papel.grande && pequena ? 3.5 : 0) - (papel.cheia && m.tinta < 0.16 ? 2.5 : 0)
+        - (papel.minTinta && m.tinta < papel.minTinta ? 6 : 0) + r() * 2.6;
+      if (p > mp) { mp = p; melhor = m; }
+    }
+    out.push(melhor ? melhor.id : null);
+    if (melhor) usadas.add(melhor.id);
+  });
+  return out;
+}
+
+export function proposta({ frase, estilo, artes, semente } = {}) {
+  semente = semente || sementeNova();
+  const r = rng(semente);
+  const fr = frase || r.de(FRASES);
+  const est = estilo ? estiloPorId(estilo) : r.de(ESTILOS);
+  const ids = escolheArtes(est, fr, r.filho(), artes || []);
+  return { estilo: est.id, frase: fr, artes: ids, semente };
+}
+
+// várias propostas diferentes entre si para a mesma frase
+export function propostas(n, { frase, estilos, artes } = {}) {
+  const r = rng(sementeNova());
+  const lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova() }));
+  return out;
+}
+
+export const RODAPE_PADRAO = {
+  chamada: 'OUÇA O EP',
+  linha: 'Underground Tipo Magma · FLVXL · Coletivo Muntu · masterização: Dabliueme',
+  assinatura: '@aintifada',
+  url: 'https://open.spotify.com/artist/6lzspr5URtHufNYJkW7IH8',
+};
+
+// ---------- desenho ----------
+export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RODAPE_PADRAO } = {}) {
+  const est = estiloPorId(prop.estilo);
+  const artes = [];
+  for (let i = 0; i < est.papeis.length; i++) {
+    const id = prop.artes[i];
+    if (!id) { artes.push(null); continue; }
+    const meta = metaDe(id);
+    if (!meta) { artes.push(null); continue; }
+    artes.push({ meta, img: await imagem(id) });
+  }
+  // papel obrigatório sem gravura: usa qualquer uma
+  if (!artes[0]) { const id = escolheArtes(est, prop.frase, rng(prop.semente), [])[0]; artes[0] = { meta: metaDe(id), img: await imagem(id) }; }
+  const f = new Folha({ dpi, escala, pb, semente: prop.semente });
+  const r = rng((prop.semente ^ 0x9e3779b9) >>> 0);
+  f.desreg = [r.entre(0.5, 1.1) * r.sinal(), r.entre(0.3, 0.8)];
+  const usadas = artes.filter(Boolean);
+  const cx = {
+    f, r, pb, frase: prop.frase, faixas: FAIXAS, rod: { ...RODAPE_PADRAO, ...rod },
+    linhas: T.linhasDe(prop.frase.t).map(T.caixaAlta),
+    artes, artesUsadas: usadas,
+    cab: C.cabecalho(prop.frase, FAIXAS),
+  };
+  est.desenha(cx);
+  return f;
+}
+
+export function nomeArquivo(prop, extra) {
+  const base = T.linhasDe(prop.frase.t).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 42) || 'cartaz';
+  return `fundicao-${prop.estilo}-${base}${extra ? '-' + extra : ''}`;
+}

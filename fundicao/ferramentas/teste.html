@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>teste do motor</title>
+<script src="../vendor/opentype.min.js"></script>
+<script src="../vendor/fflate.min.js"></script>
+<script src="../vendor/qrcode.js"></script>
+</head><body>
+<canvas id="c"></canvas>
+<script type="module">
+import * as T from '../motor/tipo.js';
+import * as K from '../motor/compositor.js';
+import { imageData, PAPEL_BRANCO, PAPEL_CREME } from '../motor/folha.js';
+import { png, pdf } from '../motor/exporta.js';
+import { geraFrase } from '../dados/gerador.js';
+import { rng } from '../motor/semente.js';
+K.defineBase('../');
+await T.carregaFontes('../fontes/');
+const b64 = async (blob) => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+window.K = K;
+window.gera = async ({ fraseIdx, frase, estilo, semente, artes }, { dpi = 60, pb = false, a3 = false, saida = ['previa'] } = {}) => {
+  const fr = frase ? (typeof frase === 'string' ? { t: frase, faixa: null, temas: ['luta'] } : frase) : (fraseIdx !== undefined ? K.FRASES[fraseIdx] : undefined);
+  const prop = K.proposta({ frase: fr, estilo, semente, artes });
+  const t0 = performance.now();
+  const f = await K.desenha(prop, { dpi, escala: a3 ? Math.SQRT2 : 1, pb });
+  const t1 = performance.now();
+  const out = { prop: { ...prop, frase: prop.frase.t }, ms: Math.round(t1 - t0) };
+  if (saida.includes('previa') || saida.includes('png')) {
+    const comp = f.compoe({ papel: PAPEL_BRANCO });
+    out.msComp = Math.round(performance.now() - t1);
+    out.png = await b64(png(comp, Math.round(dpi * (a3 ? Math.SQRT2 : 1)), prop.frase.t));
+  }
+  if (saida.includes('pdf')) {
+    const comp = f.compoe({ papel: PAPEL_BRANCO, vetor: false });
+    out.pdf = await b64(pdf(comp, f.vet, { folha: a3 ? 'A3' : 'A4', pb, titulo: prop.frase.t }));
+  }
+  out.msTotal = Math.round(performance.now() - t0);
+  return out;
+};
+window.geraFrase = (s, m) => geraFrase(rng(s), m);
+window.pronto = true;
+</script></body></html>
