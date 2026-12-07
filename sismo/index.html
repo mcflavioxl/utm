@@ -256,7 +256,7 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
   <div class="row full"><div class="inl"><button class="btn" type="button" data-reroll="bass">Outro baixo</button></div></div>
   <h3>Melodia</h3>
   <div class="row full"><span class="lab">De onde vem a melodia</span><div class="chips" data-k="mel.src"><button class="chip" data-v="hum">Meu cantarolado</button><button class="chip" data-v="gen">Gerada</button></div></div>
-  <div class="row full" id="rowStyle"><span class="lab">Estilo da melodia gerada</span><div class="chips" data-k="mel.style" data-list="MEL_STYLES"></div></div>
+  <div class="row full" id="rowStyle"><span class="lab">Gerar melodia no estilo</span><div class="chips" data-k="mel.style" data-list="MEL_STYLES"></div></div>
   <div class="row full"><span class="lab">Variação</span><div class="chips" data-k="mel.variation" data-list="VARIATIONS"></div><p class="desc" id="melDesc"></p></div>
   <div class="row"><span class="lab">Som</span><div class="chips" data-k="mel.sound" data-list="MEL_SOUNDS"></div><p class="desc" id="soundDesc"></p></div>
   <div class="row"><span class="lab">Oitava</span><div class="stepper"><button type="button" data-step="mel.oct" data-d="-1" aria-label="Oitava abaixo">−</button><output id="o-mel.oct">0</output><button type="button" data-step="mel.oct" data-d="1" aria-label="Oitava acima">+</button></div></div>
@@ -1171,6 +1171,7 @@ const MEL_STYLES = [
   ['riff', 'Riff de sample', 'Frase curta de pentatônica repetida como loop sampleado.'],
   ['arpejo', 'Arpejo 8-bit', 'Notas do acorde em sequência, estilo chiptune.'],
   ['atmosfera', 'Atmosfera', 'Notas longas nas cores do acorde (terças e sétimas).'],
+  ['viagem', 'Viaja na harmonia', 'Melodia inédita: pega o ritmo e a região do seu cantarolado como inspiração e passeia pelos acordes, com notas do acorde nos tempos fortes e cores de 9ª, 11ª e 13ª. Cada "Outra melodia" é uma viagem nova; a ousadia diz quanto ela se arrisca.'],
 ];
 const VARIATIONS = [
   ['original', 'Original', 'Do jeito que você cantarolou, já na grade.'],
@@ -1200,6 +1201,7 @@ function fitChordTone(p, ch, sev, pcs) {
   return best;
 }
 function genMelody(style, o) {
+  if (style === 'viagem') return genJourney(o);
   const c = ctxGen(o), R = c.r, out = [], pcs = c.scalePcs;
   const strong = (t, d) => t % PPQ === 0 || d >= 4 * STEP;
   if (style === 'motivo') {
@@ -1284,6 +1286,243 @@ function genMelody(style, o) {
     }
   }
   return monoClean(out.map(n => ({ ...n, v: clamp(Math.round(n.v), 30, 127) })), c.L);
+}
+
+/* "Viaja na harmonia": melodia inédita inspirada no cantarolado.
+   Do cantarolado vem só o DNA: células rítmicas (que são mutadas), densidade, região da voz e o hábito de passos e saltos.
+   As alturas são novas: uma busca em feixe com ruído escolhe nota a nota, mirando notas do acorde (terça e sétima
+   primeiro) nos tempos fortes, cores (9ª, 11ª, 13ª) conforme a ousadia, aproximações cromáticas que resolvem por
+   semitom, um arco de frase com um pico só, motivo que volta transposto e cadência no fim. Notas iguais às do
+   cantarolado no mesmo lugar são penalizadas, para a melodia sair inédita. */
+function journeyDNA(hum, o, c) {
+  const g = o.grid || STEP, nB = c.nBars;
+  const ok = hum.length >= 3;
+  const hp = hum.map(n => n.p).sort((a, b) => a - b), q = f => hp[clamp(Math.floor(f * (hp.length - 1)), 0, hp.length - 1)];
+  const med = ok ? median(hp) : Math.round((o.lo + o.hi) / 2);
+  let lo = ok ? Math.min(q(0.1), med - 5) - 2 : o.lo + 3, hi = ok ? Math.max(q(0.9), med + 5) + 3 : o.hi;
+  if (hi - lo > 19) { lo = med - 9; hi = med + 10; }
+  if (hi - lo < 12) { const m = (lo + hi) / 2; lo = Math.round(m - 6); hi = lo + 12; }
+  lo = clamp(lo, 40, 80); hi = clamp(hi, lo + 12, 92);
+  let steps = 0, leaps = 0, reps = 0, cnt = 0;
+  for (let i = 1; i < hum.length; i++) {
+    if (hum[i].s - (hum[i - 1].s + hum[i - 1].d) >= PPQ) continue;
+    const a = Math.abs(hum[i].p - hum[i - 1].p); cnt++;
+    if (a === 0) reps++; else if (a <= 2) steps++; else if (a >= 5) leaps++;
+  }
+  const bars = [];
+  for (let b = 0; b < nB; b++) {
+    bars.push(hum.filter(n => n.s >= b * BAR && n.s < (b + 1) * BAR)
+      .map(n => [n.s - b * BAR, Math.max(g, Math.min(n.d, (b + 1) * BAR - n.s))]));
+  }
+  return {
+    g, med, lo, hi, bars: bars.filter(x => x.length >= 2),
+    pStep: cnt ? (steps + 1) / (cnt + 2) : 0.55, pLeap: cnt ? (leaps + 0.3) / (cnt + 2) : 0.15, pRep: cnt ? reps / cnt : 0.12,
+  };
+}
+function cellFix(cell, g) {
+  cell.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const e of cell) {
+    if (e[0] < 0 || e[0] >= BAR) continue;
+    const pv = out[out.length - 1];
+    if (pv && pv[0] === e[0]) continue;
+    if (pv && pv[0] + pv[1] > e[0]) pv[1] = e[0] - pv[0];
+    out.push([e[0], Math.max(Math.min(g, STEP), Math.min(e[1], BAR - e[0]))]);
+  }
+  return out.filter(e => e[1] > 0);
+}
+function cellMutate(cell, n, R, g) {
+  let c = cell.map(e => e.slice());
+  for (let k = 0; k < n; k++) {
+    const x = R(), i = Math.floor(R() * c.length);
+    if (x < 0.34 && c.length > 1) {
+      // desloca um ataque um passo pra frente ou pra trás (sincopa ou endireita)
+      const j = Math.max(1, i), d = R() < 0.5 ? -g : g, ns = c[j][0] + d;
+      const prev = c[j - 1], next = c[j + 1];
+      if (ns > prev[0] && (!next || ns < next[0]) && ns < BAR) { c[j][1] = Math.max(g, c[j][1] - d); c[j][0] = ns; prev[1] = Math.min(prev[1], ns - prev[0]); }
+    } else if (x < 0.62) {
+      const e = c[i]; // divide uma nota longa
+      if (e[1] >= 2 * g) { const h = Math.max(g, Math.round(e[1] / 2 / g) * g); c.splice(i + 1, 0, [e[0] + h, e[1] - h]); e[1] = h; }
+    } else if (x < 0.84 && c.length > 2) {
+      const j = Math.min(i, c.length - 2); // junta duas notas
+      if (c[j][0] + c[j][1] >= c[j + 1][0]) { c[j][1] = c[j + 1][0] + c[j + 1][1] - c[j][0]; c.splice(j + 1, 1); }
+    } else {
+      const last = c[c.length - 1], st = BAR - g; // nota de pegada no fim do compasso
+      if (last[0] + Math.min(last[1], g) <= st && last[0] < st) { last[1] = Math.min(last[1], st - last[0]); c.push([st, g]); }
+    }
+    c = cellFix(c, g);
+  }
+  return c;
+}
+function cellResize(cell, target, R, g) {
+  let c = cell.map(e => e.slice()), guard = 0;
+  while (c.length < target && guard++ < 24) {
+    const longs = c.map((e, i) => i).filter(i => c[i][1] >= 2 * g); if (!longs.length) break;
+    const i = longs[Math.floor(R() * longs.length)], e = c[i], h = Math.max(g, Math.round(e[1] / 2 / g) * g);
+    c.splice(i + 1, 0, [e[0] + h, e[1] - h]); e[1] = h; c = cellFix(c, g);
+  }
+  while (c.length > Math.max(2, target) && guard++ < 48) {
+    let wi = 1, ww = 9; // tira o ataque mais fraco
+    for (let i = 1; i < c.length; i++) { const w = METRIC(c[i][0]); if (w < ww) { ww = w; wi = i; } }
+    c[wi - 1][1] = c[wi][0] + c[wi][1] - c[wi - 1][0]; c.splice(wi, 1);
+  }
+  return c;
+}
+function genJourney(o) {
+  const c = ctxGen(o), R = c.r, L = c.L, nB = c.nBars;
+  const hum = (o.hum || []).filter(n => n.s >= 0 && n.s < L && !n.v2).map(n => ({ ...n })).sort((a, b) => a.s - b.s);
+  const D = journeyDNA(hum, o, c), g = D.g, bold = c.bold, lo = D.lo, hi = D.hi;
+  const pent = c.scalePcs, pcs = new Set([...c.scalePcs, ...c.heptPcs]);
+  // 1) Ritmo: célula do cantarolado (a de densidade típica), mutada; sem cantarolado, uma célula da biblioteca.
+  let tmpl;
+  if (D.bars.length) {
+    const counts = D.bars.map(b => b.length).sort((a, b) => a - b), mc = counts[counts.length >> 1];
+    tmpl = D.bars.find(b => b.length === mc) || D.bars[0];
+  } else {
+    const idx = clamp(Math.floor(c.density * CELLS.length + (R() - 0.5) * 2.2), 0, CELLS.length - 1);
+    tmpl = CELLS[idx].map(e => [e[0] * STEP, e[1] * STEP]);
+  }
+  const want = clamp(Math.round(tmpl.length * (0.6 + 0.8 * c.density)), 2, 12);
+  const nMut = 1 + Math.round(1.5 * bold);
+  // as mutações mexem no ritmo, mas a densidade fica perto da sua (no máximo uma nota a mais ou a menos por compasso)
+  const keep = (cell, n) => cell.length > n + 1 ? cellResize(cell, n + 1, R, g) : cell.length < n - 1 ? cellResize(cell, n - 1, R, g) : cell;
+  const A = keep(cellMutate(cellResize(cellFix(tmpl.map(e => e.slice()), g), want, R, g), nMut, R, g), want);
+  const other = D.bars.filter(b => b !== tmpl);
+  const src = other.length ? other[Math.floor(R() * other.length)] : null, wantB = src ? clamp(Math.round(src.length * (0.6 + 0.8 * c.density)), 2, 12) : 0;
+  let B = src ? keep(cellMutate(cellResize(cellFix(src.map(e => e.slice()), g), wantB, R, g), nMut, R, g), wantB)
+    : cellResize(A, A.length >= 5 ? A.length - 2 : A.length + 2, R, g);
+  if (B.map(e => e.join()).join() === A.map(e => e.join()).join()) B = cellMutate(B, 2, R, g);
+  const B2 = keep(cellMutate(B, 1, R, g), B.length), A1 = keep(cellMutate(A, 1, R, g), A.length);
+  const close = (cell, minLen) => { // corta o fim do compasso e segura a última nota
+    let k = cell.filter(e => e[0] < BAR * 0.6).map(e => e.slice());
+    if (k.length < 2) k = cell.slice(0, 2).map(e => e.slice());
+    const last = k[k.length - 1]; last[1] = Math.max(minLen || 0, BAR - last[0]);
+    return cellFix(k, g);
+  };
+  const breathe = cell => { const k = cell.map(e => e.slice()), last = k[k.length - 1]; if (last[1] < 3 * g) { last[1] = Math.min(BAR - last[0], 3 * g); } return k; };
+  const plans = { 1: ['A'], 2: ['A', 'Z'], 3: ['A', 'A1', 'Z'], 4: ['A', 'H', 'B', 'Z'], 8: ['A', 'A1', 'B', 'H', 'A', 'A1', 'B2', 'Z'] };
+  const plan = plans[nB] || Array.from({ length: nB }, (_, b) => b === nB - 1 ? 'Z' : ['A', 'A1', 'B', 'H'][b % 4]);
+  const cells = { A, A1, B, B2, H: breathe(A1), Z: close(nB === 1 ? A : A1) };
+  const N = [];
+  plan.forEach((kind, b) => {
+    const firstA = plan.indexOf('A');
+    cells[kind].forEach((e, k) => {
+      const nt = { s: b * BAR + e[0], d: e[1], bar: b, k, kind };
+      // nota correspondente no compasso de referência (motivo que volta)
+      if (kind !== 'A' || b !== firstA) {
+        const ri = N.findIndex(x => x.bar === firstA && x.k === k);
+        if (ri >= 0 && (kind !== 'Z' || e[0] < BAR / 2)) nt.ref = ri;
+      }
+      N.push(nt);
+    });
+    if (kind === 'H') N[N.length - 1].half = true;
+  });
+  if (!N.length) return [];
+  N[N.length - 1].fin = true;
+  // o motivo ganha um salto que dá cara a ele (terça, quarta ou quinta), que volta quando o motivo volta
+  const aIdx = N.filter(x => x.bar === plan.indexOf('A')).map(x => N.indexOf(x));
+  const sig = aIdx.length >= 3 ? { at: aIdx[1 + Math.floor(R() * (aIdx.length - 2))], size: [3, 4, 5, 5, 7][Math.floor(R() * 5)], dir: R() < 0.6 ? 1 : -1 } : null;
+  // 2) Alturas
+  const SP = []; for (let p = 0; p < 128; p++) if (pcs.has(mod12(p))) SP.push(p);
+  const deg = p => { let bi = 0, bd = 99; for (let i = 0; i < SP.length; i++) { const d = Math.abs(SP[i] - p); if (d < bd) { bd = d; bi = i; } } return bi; };
+  const ctRel = ch => [0, ch.i3, ch.i5, mod12(ch.i7)];
+  const cls = (p, nt) => {
+    const ch = c.chordAt(nt.s), rel = mod12(p - ch.root), ct = ctRel(ch), pc = mod12(p);
+    if (ct.includes(rel)) return { k: 'ct', rel, ch };
+    if (!pcs.has(pc)) return { k: 'chrom', rel, ch };
+    if (ct.some(x => mod12(rel - x) === 1)) return { k: 'avoid', rel, ch };
+    return { k: 'color', rel, ch, outPent: !pent.has(pc) };
+  };
+  const strength = nt => Math.max(METRIC(nt.s), nt.s % c.seg === 0 ? 1.5 : 0, nt.d >= 4 * STEP ? 1.3 : 0);
+  const humAt = s => hum.find(h => h.s <= s && s < h.s + h.d);
+  const xc = 0.55 + 0.15 * R();
+  const arc = x => x <= xc ? 0.35 + 0.6 * Math.sin(Math.PI / 2 * x / xc) : 0.95 - 0.7 * Math.pow((x - xc) / (1 - xc), 1.2);
+  const keyPc = mod12(o.keyRoot);
+  const run = (kNov, salt) => {
+    const Rn = rng((o.seed || 1) * 7919 + salt), temp = 0.2 + 0.4 * bold, B_W = 16;
+    const gumbel = () => -Math.log(-Math.log(Math.max(1e-9, Rn())));
+    let beams = [{ ps: [], sc: 0 }];
+    for (let i = 0; i < N.length; i++) {
+      const nt = N[i], w = strength(nt), x = (nt.s + nt.d / 2) / L, tgt = lo + (hi - lo) * arc(x), hn = humAt(nt.s);
+      const pn = N[i - 1], gap = pn ? nt.s - (pn.s + pn.d) : 0, nn = N[i + 1];
+      // cromática só em nota curta e fraca, e só se a próxima vier colada para resolver
+      const chromOk = w < 1.2 && nt.d <= 2 * STEP && !nt.fin && nn && nn.s - (nt.s + nt.d) < PPQ / 2;
+      const next = [];
+      for (const bm of beams) {
+        const ps = bm.ps, pp = ps[i - 1], ppp = ps[i - 2];
+        const pc0 = pn ? cls(pp, pn) : null;
+        const prevIv = i >= 2 ? pp - ppp : 0, top = ps.length ? Math.max(...ps) : -1, p4 = ps[i - 3];
+        for (let p = lo; p <= hi; p++) {
+          const k = cls(p, nt);
+          if (k.k === 'chrom' && (!chromOk || bold < 0.25)) continue;
+          if (i >= 3 && p === ppp && pp === p4 && p !== pp) continue; // Dó-Si-Dó-Si: nunca
+          // cromática anterior resolve obrigatoriamente por semitom numa nota do acorde ou cor
+          if (pc0 && pc0.k === 'chrom' && (Math.abs(p - pp) !== 1 || k.k === 'chrom' || k.k === 'avoid')) continue;
+          let s = 0;
+          // harmonia
+          if (w >= 1.2) {
+            if (k.k === 'ct') s += (k.rel === k.ch.i3 || k.rel === mod12(k.ch.i7)) ? 1.3 : k.rel === 0 ? 1.0 : 0.8;
+            else if (k.k === 'color') s += 0.25 + 1.0 * bold - (k.outPent ? 0.2 : 0);
+            else s -= 1.6;
+            s *= w / 1.5;
+          } else {
+            if (k.k === 'ct') s += 0.45;
+            else if (k.k === 'color') s += 0.35 + 0.35 * bold - (k.outPent ? 0.15 : 0);
+            else if (k.k === 'avoid') s -= 0.25;
+            else s += -2.0 + 1.8 * bold;
+          }
+          // melodia
+          if (i > 0) {
+            const iv = p - pp, a = Math.abs(iv), relax = gap >= PPQ ? 0.5 : 1, half = k.k === 'chrom' || (pc0 && pc0.k === 'chrom');
+            let m = 0;
+            if (a === 0) m += D.pRep * 1.5 - 0.35;
+            else if (a <= 2) m += half ? 0 : 0.45 * D.pStep / 0.55;
+            else if (a <= 4) m += 0.35;
+            else if (a === 5) m += 0.25;
+            else if (a === 6) m -= bold > 0.7 ? 0.2 : 0.8;
+            else if (a === 7) m += 0.15 + 0.3 * D.pLeap;
+            else m -= a > 12 ? 3 : 0.6 + 0.2 * (a - 8);
+            if (Math.abs(prevIv) >= 5 && a > 0) m += Math.sign(iv) === -Math.sign(prevIv) && a <= 2 ? 0.6 : Math.sign(iv) === Math.sign(prevIv) ? -0.6 : 0;
+            if (i >= 2 && p === pp && pp === ppp) m -= 1.0;
+            if (i >= 2 && p === ppp && p !== pp) m -= 0.35; // bordadura pode, mas sem virar vaivém
+            if (sig && i === sig.at) m += Math.sign(iv) === sig.dir && Math.abs(a - sig.size) <= 1 ? 0.9 : 0;
+            if (i >= 2 && a > 0 && a <= 2 && Math.abs(prevIv) > 0 && Math.abs(prevIv) <= 2 && Math.sign(iv) === Math.sign(prevIv)) m += 0.15;
+            s += m * relax;
+            if (pc0 && pc0.k === 'chrom') s += 0.5;
+            if (pc0 && pc0.k === 'avoid' && (iv === -1 || iv === -2)) s += 0.5;
+          }
+          // arco da frase: começa no meio, um pico só lá pelos dois terços, desce pra fechar
+          s -= Math.min(2.4, 0.03 * (p - tgt) * (p - tgt)) * (nt.fin ? 0.5 : 1);
+          if (p > top && p >= hi - 2 && x < xc - 0.25) s -= 0.6;
+          if (p === top && p >= hi - 2) s -= 0.3;
+          // motivo: os intervalos do primeiro compasso voltam, transpostos pelo acorde da vez
+          if (nt.ref !== undefined && pn && pn.bar === nt.bar && pn.ref !== undefined) {
+            const ri = deg(ps[nt.ref]) - deg(ps[pn.ref]), mi = deg(p) - deg(pp), mw = nt.kind === 'Z' ? 0.6 : nt.kind.startsWith('B') ? 0 : 1;
+            if (mw) s += mi === ri ? 0.8 * mw : Math.sign(mi) === Math.sign(ri) ? 0.25 * mw : 0;
+            else if (mi === -ri && ri !== 0) s += 0.25;
+          }
+          // inédita: nada de repetir a nota que você cantou naquele lugar
+          if (hn) { if (hn.p === p) s -= (0.7 + (hn.s === nt.s ? 0.3 : 0)) * kNov; else if (mod12(hn.p) === mod12(p)) s -= 0.25 * kNov; }
+          if (i === 0 && k.k === 'ct') s += 0.4;
+          if (nt.half) { const dg = mod12(p - keyPc); s += [2, 7, 10, 11].includes(dg) ? 0.6 : dg === 0 ? -0.3 : 0; }
+          if (nt.fin) s += mod12(p) === keyPc ? 3 : k.k === 'ct' ? (k.rel === mod12(k.ch.i7) ? 0.3 : 2) : k.k === 'color' ? -1 : -2.5;
+          next.push({ ps, p, sc: bm.sc + s + temp * gumbel() });
+        }
+      }
+      next.sort((a, b) => b.sc - a.sc);
+      beams = next.slice(0, B_W).map(x => ({ ps: x.ps.concat(x.p), sc: x.sc }));
+    }
+    return beams[0].ps;
+  };
+  const overlap = ps => { let n = 0; N.forEach((nt, i) => { const h = humAt(nt.s); if (h && h.p === ps[i]) n++; }); return n / N.length; };
+  let ps = run(1, 0);
+  for (let t = 1; t < 4 && hum.length && overlap(ps) > 0.3; t++) ps = run(1 + 1.5 * t, t * 131);
+  const out = N.map((nt, i) => {
+    const w = strength(nt), k = cls(ps[i], nt);
+    const v = (w >= 2 ? 106 : w >= 1.5 ? 100 : w >= 1.2 ? 94 : w >= 0.9 ? 86 : 80) + (R() - 0.5) * 12 - (k.k === 'chrom' ? 6 : 0);
+    return { s: nt.s, d: nt.fin ? nt.d : Math.max(STEP / 2, nt.d - (nt.d >= 2 * STEP ? 6 : 3)), p: ps[i], v: clamp(Math.round(v), 30, 127) };
+  });
+  return monoClean(out, L);
 }
 
 function vary(kind, M, o) {
@@ -1856,7 +2095,7 @@ function genStage(which) {
   which = which || { mel: true, bass: true };
   const base = { chords: R.chords, cpb: S.cpb, nBars: R.nBars, keyRoot: S.key.root, mode: S.key.mode };
   if (which.mel) {
-    const m0 = melSrc() === 'hum' ? R.hum.melodia : C.genMelody(S.mel.style, { ...base, density: S.mel.density, bold: S.mel.bold, seed: S.mel.seed, lo: 50, hi: 72 });
+    const m0 = melSrc() === 'hum' ? R.hum.melodia : C.genMelody(S.mel.style, { ...base, density: S.mel.density, bold: S.mel.bold, seed: S.mel.seed, lo: 50, hi: 72, grid: S.grid, hum: R.hum.melodia });
     R.mel = C.vary(S.mel.variation, m0, { ...base, bold: S.mel.bold, seed: S.mel.seed + 101, lo: 45, hi: 84 });
     R.melEdited = false;
   }
@@ -2070,7 +2309,7 @@ function renderPanels() {
   const bh = $('.chips[data-k="bass.src"] [data-v="hum"]'); bh.disabled = !hasBass;
   const mh = $('.chips[data-k="mel.src"] [data-v="hum"]'); mh.disabled = !hasMel;
   $$('.chips[data-k="bass.style"] .chip').forEach(b => { b.disabled = bassSrc() === 'hum'; });
-  byId('rowStyle').hidden = melSrc() === 'hum';
+  if (melSrc() === 'hum') $$('.chips[data-k="mel.style"] .chip').forEach(b => pressed(b, false));
   $$('input[type=range][data-k]').forEach(inp => { const k = inp.dataset.k; inp.value = getK(k); const o = byId('v-' + k); if (o) o.textContent = fmtK(k); });
   byId('o-bass.oct').textContent = (S.bass.oct > 0 ? '+' : '') + S.bass.oct;
   byId('o-mel.oct').textContent = (S.mel.oct > 0 ? '+' : '') + S.mel.oct;
@@ -2078,7 +2317,10 @@ function renderPanels() {
   const bs = C.BASS_STYLES.find(x => x[0] === S.bass.style);
   byId('bassDesc').textContent = bassSrc() === 'hum' ? 'O baixo é o seu cantarolado, levado pra região grave. Os estilos valem para o baixo gerado.' : (bs ? bs[2] : '') + (R.bassEdited ? ' Editado à mão.' : '');
   const vr = C.VARIATIONS.find(x => x[0] === S.mel.variation);
-  byId('melDesc').textContent = (vr ? vr[2] : '') + (melSrc() === 'gen' ? ' Aplicada sobre a melodia gerada.' : '') + (R.melEdited ? ' Editada à mão.' : '');
+  const ms = C.MEL_STYLES.find(x => x[0] === S.mel.style);
+  const styleTxt = melSrc() === 'gen' && ms ? ms[2] + (S.mel.style === 'viagem' && !hasMel ? ' Sem cantarolado, o ritmo vem da biblioteca do app.' : '') + ' ' : '';
+  const varTxt = S.mel.variation === 'original' && melSrc() === 'gen' ? '' : (vr ? vr[2] : '') + (melSrc() === 'gen' ? ' (variação aplicada sobre a melodia gerada)' : '');
+  byId('melDesc').textContent = (styleTxt + varTxt + (R.melEdited ? ' Editada à mão.' : '')).trim();
   byId('keyRoot').value = S.key.root; byId('keyMode').value = S.key.mode;
   pressed(byId('keyAuto'), S.keyAuto);
   const used = new Map();
@@ -2955,7 +3197,7 @@ function readme() {
     ...(Math.abs(S.bpm - S.readBpm) > 0.01 ? [`(O cantarolado foi lido a ${fmtBpm(S.readBpm)} BPM; o beat toca a ${fmtBpm(S.bpm)} e a voz guia acompanha, mudando de tom junto.)`] : []),
     `Acordes: ${names}   (${rom})`,
     `Baixo: ${bassSrc() === 'hum' ? 'cantarolado' : bs[1]} · som ${bsound}`,
-    `Melodia: ${melSrc() === 'hum' ? 'cantarolada' : 'gerada'} · variação ${vr[1]} · som ${msound}`,
+    `Melodia: ${melSrc() === 'hum' ? 'cantarolada' : 'gerada, estilo ' + (C.MEL_STYLES.find(x => x[0] === S.mel.style) || ['', '?'])[1]} · variação ${vr[1]} · som ${msound}`,
     '',
     'ARQUIVOS',
     `- ${baseName()}.mid: MIDI com tempo e tom. Faixas: melodia, baixo, acordes e bateria guia (canal 10, mapa GM).`,
@@ -3130,6 +3372,14 @@ function bind() {
     const chip = e.target.closest('.chips[data-k] .chip');
     if (chip && !chip.disabled) {
       const k = chip.closest('.chips').dataset.k; let v = chip.dataset.v; if (NUMK.has(k)) v = +v;
+      if (k === 'mel.style') {
+        if (S.mel.style === v && melSrc() === 'gen') return;
+        snap(); S.mel.style = v; S.mel.src = 'gen';
+        if (v === 'viagem') S.mel.variation = 'original';
+        update(GEN, { which: { mel: true } });
+        if (v === 'viagem') toast(R.hum.melodia.length ? 'Viaja na harmonia: melodia nova, com o ritmo e a região do seu cantarolado. "Outra melodia" faz outra viagem.' : 'Viaja na harmonia: melodia nova sobre os acordes. "Outra melodia" faz outra viagem.');
+        return;
+      }
       if (String(getK(k)) === String(v) && !(k.endsWith('.src'))) return;
       if (k === 'mel.sound') { snap(); setMelSound(v); update(SCHED); return; }
       const lv = LEVELS[k] || [VIEW];
