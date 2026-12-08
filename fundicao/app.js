@@ -29,6 +29,8 @@ function salva() {
 }
 const papelRGB = () => (E.papel === 'creme' ? PAPEL_CREME : PAPEL_BRANCO);
 const estiloAtual = () => K.estiloPorId(E.prop.estilo);
+const paletaAtual = () => K.paletaPorId(E.prop && E.prop.paleta);
+const familiaAtual = () => paletaAtual().familia;
 
 // ---------- desenho da prévia ----------
 let geracao = 0;
@@ -42,7 +44,7 @@ async function previa() {
   try {
     const f = await K.desenha(E.prop, { dpi, pb: E.vista === 'pb', rod: E.rod });
     if (meu !== geracao) return;
-    const comp = f.compoe({ papel: papelRGB() });
+    const comp = f.compoe(E.vista === 'pb' ? { papel: papelRGB() } : K.opcoesCompor(paletaAtual(), papelRGB()));
     cv.width = comp.w; cv.height = comp.h;
     cv.getContext('2d').putImageData(imageData(comp), 0, 0);
   } catch (e) {
@@ -61,7 +63,8 @@ function legenda() {
   const est = estiloAtual();
   const artes = E.prop.artes.filter(Boolean).map((id) => K.metaDe(id)).filter(Boolean);
   const cred = artes.map((m) => `${m.titulo || m.obra} (${m.autor}, ${m.ano})`).join(' + ');
-  $('legenda').innerHTML = `<b>${est.nome}</b> · ${origemFrase(E.prop.frase)}${cred ? ' · ' + esc(cred) : ''}`;
+  const pal = paletaAtual();
+  $('legenda').innerHTML = `<b>${est.nome}</b>${pal.id !== 'magma' ? ' · paleta ' + pal.nome : ''} · ${origemFrase(E.prop.frase)}${cred ? ' · ' + esc(cred) : ''}`;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -71,7 +74,7 @@ function nova({ frase, estilo, semente, manterArtes = false } = {}) {
   const papeis = K.estiloPorId(est || 'fundicao').papeis.length;
   const fixas = E.fixas.slice(0, papeis);
   const artes = manterArtes && E.prop && E.prop.estilo === est ? E.prop.artes.slice() : fixas;
-  E.prop = K.proposta({ frase: frase || E.prop?.frase, estilo: est, artes, semente: semente || sementeNova() });
+  E.prop = K.proposta({ frase: frase || E.prop?.frase, estilo: est, artes, semente: semente || sementeNova(), paleta: E.prop?.paleta });
   $('txFrase').value = E.prop.frase.t;
   notaFrase();
   previa(); desenhaSlots();
@@ -81,14 +84,42 @@ function sortearTudo() {
   const r = rng(sementeNova());
   const lista = frasesFiltradas();
   const fr = r.de(lista.length ? lista : K.FRASES);
-  E.prop = K.proposta({ frase: fr, semente: sementeNova() });
+  const fam = E.prop ? familiaAtual() : 'magma';
+  E.prop = K.proposta({ frase: fr, semente: sementeNova(), paleta: K.sorteiaPaleta(fam, E.prop && E.prop.paleta) });
   $('txFrase').value = E.prop.frase.t; notaFrase();
-  previa(); desenhaSlots();
+  previa(); desenhaSlots(); desenhaCores();
 }
 function notaFrase() {
   const fr = E.prop.frase;
   $('notaFrase').textContent = fr.faixa ? `Verso do EP: ${origemFrase(fr).replace('verso da ', '')}. O cabeçalho mostra a faixa e o BPM.`
     : fr.gerada ? 'Frase gerada agora pelo app. Edite à vontade.' : 'Frase nova escrita para cartaz (não é letra do EP).';
+}
+
+// ---------- cor: família e paleta ----------
+function desenhaCores() {
+  const fam = $('optFamilia'); fam.innerHTML = '';
+  for (const fa of K.FAMILIAS) {
+    const b = document.createElement('button'); b.textContent = fa.nome.toUpperCase(); b.title = fa.desc;
+    b.setAttribute('aria-pressed', String(fa.id === familiaAtual()));
+    b.onclick = () => {
+      if (fa.id === familiaAtual()) return;
+      const paleta = fa.id === 'cyber' ? 'neon' : fa.id === 'magma' ? 'magma' : K.sorteiaPaleta('cores', null);
+      E.prop = { ...E.prop, paleta }; desenhaCores(); previa();
+    };
+    fam.appendChild(b);
+  }
+  const box = $('optPaleta'); box.innerHTML = '';
+  const lista = K.paletasDa(familiaAtual());
+  box.hidden = lista.length < 2;
+  for (const p of lista) {
+    const a = K.amostra(p, papelRGB());
+    const b = document.createElement('button'); b.className = 'paleta';
+    b.setAttribute('aria-label', `${p.nome}: ${p.desc}`); b.title = p.desc;
+    b.setAttribute('aria-pressed', String(p.id === paletaAtual().id));
+    b.innerHTML = `<i style="background: radial-gradient(circle at 36% 50%, ${a.c1} 0 26%, transparent 27%), radial-gradient(circle at 64% 50%, ${a.c2} 0 26%, transparent 27%), ${a.fundo}"></i><span>${esc(p.nome)}</span>`;
+    b.onclick = () => { E.prop = { ...E.prop, paleta: p.id }; desenhaCores(); previa(); };
+    box.appendChild(b);
+  }
 }
 
 // ---------- frases ----------
@@ -209,12 +240,13 @@ async function propostas() {
   $('veuPropostas').hidden = false;
   const g = $('gradePropostas'); g.innerHTML = '';
   const fr = E.prop.frase;
-  const lista = K.propostas(6, { frase: fr });
+  const lista = K.propostas(6, { frase: fr, familia: familiaAtual() });
   for (const p of lista) {
     const b = document.createElement('button'); b.className = 'prop';
     const cv = document.createElement('canvas'); b.appendChild(cv);
-    const sp = document.createElement('span'); sp.textContent = K.estiloPorId(p.estilo).nome.toUpperCase(); b.appendChild(sp);
-    b.onclick = () => { E.fixas = []; E.prop = p; $('veuPropostas').hidden = true; previa(); desenhaSlots(); };
+    const pp = K.paletaPorId(p.paleta);
+    const sp = document.createElement('span'); sp.textContent = K.estiloPorId(p.estilo).nome.toUpperCase() + (pp.id !== 'magma' ? ' · ' + pp.nome.toUpperCase() : ''); b.appendChild(sp);
+    b.onclick = () => { E.fixas = []; E.prop = p; $('veuPropostas').hidden = true; previa(); desenhaSlots(); desenhaCores(); };
     g.appendChild(b);
   }
   const botoes = [...g.children];
@@ -223,7 +255,7 @@ async function propostas() {
     await quadro();
     try {
       const f = await K.desenha(lista[i], { dpi: 42, rod: E.rod });
-      const comp = f.compoe({ papel: papelRGB() });
+      const comp = f.compoe(K.opcoesCompor(K.paletaPorId(lista[i].paleta), papelRGB()));
       const cv = botoes[i].querySelector('canvas'); cv.width = comp.w; cv.height = comp.h;
       cv.getContext('2d').putImageData(imageData(comp), 0, 0);
     } catch (e) { console.error(e); }
@@ -244,18 +276,21 @@ async function exporta(tipo) {
   const dpi = a3 && movel ? 260 : 300;
   const arquivos = [];
   try {
+    const pal = paletaAtual();
     for (const pb of versoes) {
-      const sufixo = `${E.folha}-${pb ? 'pb' : 'cor'}`;
+      const sufixo = `${E.folha}-${pb ? 'pb' : pal.id === 'magma' ? 'cor' : pal.id}`;
+      const luz = !pb && pal.luz;
       estado(`Fundindo ${E.folha} ${pb ? 'P&B' : 'em cor'} em ${dpi} dpi…`); await quadro();
       const f = await K.desenha(E.prop, { dpi, escala: a3 ? Math.SQRT2 : 1, pb, rod: E.rod });
       const nome = K.nomeArquivo(E.prop, sufixo);
       if (tipo === 'png' || tipo === 'zip') {
         estado('Gravando o PNG…'); await quadro();
-        arquivos.push([nome + '.png', png(f.compoe({ papel: papelRGB() }), dpi, E.prop.frase.t)]);
+        arquivos.push([nome + '.png', png(f.compoe(pb ? { papel: papelRGB() } : K.opcoesCompor(pal, papelRGB())), dpi, E.prop.frase.t)]);
       }
       if (tipo === 'pdf' || tipo === 'zip') {
         estado('Montando o PDF…'); await quadro();
-        arquivos.push([nome + '.pdf', pdf(f.compoe({ papel: PAPEL_BRANCO, vetor: false }), f.vet, { folha: E.folha, pb, titulo: E.prop.frase.t.replace(/ \/ /g, ' ') })]);
+        const opc = pb ? { papel: PAPEL_BRANCO } : K.opcoesCompor(pal, PAPEL_BRANCO);
+        arquivos.push([nome + '.pdf', pdf(f.compoe({ ...opc, vetor: !!luz }), luz ? [] : f.vet, { folha: E.folha, pb, titulo: E.prop.frase.t.replace(/ \/ /g, ' '), ...(pb ? {} : { tinta: opc.tinta, acento: opc.acento }) })]);
       }
     }
     if (tipo === 'zip') { estado('Juntando no ZIP…'); await quadro(); baixaArquivo(await zip(arquivos), K.nomeArquivo(E.prop, E.folha) + '.zip'); }
@@ -300,7 +335,7 @@ async function inicia() {
   $('btVariar').onclick = () => nova({ semente: sementeNova() });
   $('btPropostas').onclick = propostas;
   $('btMaisPropostas').onclick = propostas;
-  $('btBaixar').onclick = () => { $('veuBaixar').hidden = false; estado(''); };
+  $('btBaixar').onclick = () => { $('veuBaixar').hidden = false; estado(''); notaBaixar(); };
   $('btPNG').onclick = () => exporta('png');
   $('btPDF').onclick = () => exporta('pdf');
   $('btZip').onclick = () => exporta('zip');
@@ -310,19 +345,28 @@ async function inicia() {
   $('btImportar').onclick = importar;
   $('btVistaCor').onclick = () => { E.vista = 'cor'; marcaVista(); previa(); };
   $('btVistaPB').onclick = () => { E.vista = 'pb'; marcaVista(); previa(); };
-  ligaOpcoes('filtroPapel', 'papel', previa);
-  ligaOpcoes('optFolha', 'folha', () => { $('notaBaixar').textContent = E.folha === 'A3' ? `O A3 é o mesmo desenho ampliado${movel ? '; no celular sai em 260 dpi para caber na memória' : ''}.` : 'No P&B o magma vira hachura preta.'; });
+  ligaOpcoes('filtroPapel', 'papel', () => { previa(); desenhaCores(); });
+  ligaOpcoes('optFolha', 'folha', notaBaixar);
   ligaOpcoes('optVersao', 'versao');
   ajustes();
   try { await T.carregaFontes('fontes/'); } catch (e) { $('legenda').textContent = 'Não carreguei as fontes. Confira a conexão e recarregue.'; return; }
   montaFiltros(); desenhaEstilos(); montaAcervo();
   if (!E.prop || !E.prop.frase || !K.ESTILOS.some((e) => e.id === E.prop.estilo)) E.prop = K.proposta({});
   E.prop.artes = (E.prop.artes || []).map((id) => (id && K.metaDe(id) ? id : null));
-  if (E.prop.artes.every((a) => !a)) E.prop = K.proposta({ frase: E.prop.frase, estilo: E.prop.estilo, semente: E.prop.semente });
+  if (E.prop.artes.every((a) => !a)) E.prop = K.proposta({ frase: E.prop.frase, estilo: E.prop.estilo, semente: E.prop.semente, paleta: E.prop.paleta });
+  E.prop.paleta = K.paletaPorId(E.prop.paleta).id;
   $('txFrase').value = E.prop.frase.t; notaFrase();
-  desenhaFrases(); desenhaSlots(); marcaVista();
+  desenhaFrases(); desenhaSlots(); marcaVista(); desenhaCores();
   await previa();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+function notaBaixar() {
+  const pal = paletaAtual(), partes = [];
+  if (E.folha === 'A3') partes.push(`O A3 é o mesmo desenho ampliado${movel ? '; no celular sai em 260 dpi para caber na memória' : ''}.`);
+  if (pal.luz) partes.push('O cyberpunk tem fundo escuro: ótimo para tela, post e gráfica, mas gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.');
+  else if (pal.papel) partes.push(`A paleta ${pal.nome} imita papel colorido; dá para imprimir assim ou só com as tintas num papel dessa cor.`);
+  partes.push('No P&B o destaque vira hachura preta, em papel branco.');
+  $('notaBaixar').textContent = partes.join(' ');
 }
 function marcaVista() { $('btVistaCor').setAttribute('aria-pressed', String(E.vista !== 'pb')); $('btVistaPB').setAttribute('aria-pressed', String(E.vista === 'pb')); }
 

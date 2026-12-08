@@ -1,10 +1,10 @@
 // FUNDIÇÃO.EXE — funciona sem internet depois da primeira visita.
 // Casca do app: usa o que está guardado e atualiza por trás. Gravuras: guardadas quando usadas.
-const VERSAO = 'fundicao-v1';
+const VERSAO = 'fundicao-v2';
 const CASCA = [
   './', 'index.html', 'estilo.css', 'app.js', 'manifest.webmanifest',
   'motor/semente.js', 'motor/tipo.js', 'motor/tratamentos.js', 'motor/folha.js', 'motor/exporta.js', 'motor/comum.js',
-  'motor/estilos_a.js', 'motor/estilos_b.js', 'motor/compositor.js',
+  'motor/estilos_a.js', 'motor/estilos_b.js', 'motor/estilos_c.js', 'motor/paletas.js', 'motor/compositor.js',
   'dados/frases.js', 'dados/gerador.js', 'dados/acervo.js',
   'vendor/opentype.min.js', 'vendor/fflate.min.js', 'vendor/qrcode.js',
   'fontes/anton.ttf', 'fontes/arqn5.ttf', 'fontes/arqn5i.ttf', 'fontes/arqn6.ttf', 'fontes/arqn7.ttf', 'fontes/bsd.ttf',

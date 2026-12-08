@@ -109,7 +109,7 @@ export const micelio = {
     const b = blocoEm(cx.linhas, r.chance(0.5) ? 'anton' : 'bsd', { base: ROD_Y - 6, hmax: r.entre(62, 82), modo: 'igual', vao: 0.1, corpoMax: 66 });
     const vb = [b.x0 - 4, b.y0 - 5, b.x1 - b.x0 + 8, b.y1 - b.y0 + 9];
     // hifas
-    const sem = r.int(1, 9999);
+    const sem = r.int(1, 9999), grosso = C.destaqueClaro(cx);
     const hifas = f.mascara([CAMPO.x, CAMPO.y, CAMPO.w, CAMPO.h], (ctx) => {
       const fila = [];
       const n0 = r.int(16, 24);
@@ -118,7 +118,7 @@ export const micelio = {
       while (fila.length && total < 900) {
         const h = fila.shift(); total++;
         ctx.beginPath(); ctx.moveTo(h.x, h.y);
-        ctx.lineWidth = Math.max(0.12, 0.62 / (1 + h.g * 0.6));
+        ctx.lineWidth = Math.max(0.12, 0.62 / (1 + h.g * 0.6)) * (grosso ? 1.8 : 1);
         const max = h.vida;
         let x = h.x, y = h.y, a = h.a;
         for (let p = 0; p < max; p++) {

@@ -83,7 +83,7 @@ export function rodape(cx, { fonte = 'anton', cor = 'K', destaque = 'K', regua =
   if (regua) f.vetor({ cor, rets: [[MARG, ROD_Y, W - 2 * MARG, 0.55]] });
   const Q = ROD_H - 3.4;                       // lado do QR com a zona de respiro
   const qx = W - MARG - Q + 1.2, qy = ROD_Y + 2.6;
-  if (rod.url) f.vetor({ cor: 'K', rets: qrRets(rod.url, qx, qy, Q, 4) });
+  if (rod.url) f.vetor({ cor: 'K', rets: qrRets(rod.url, qx, qy, Q, 4), qr: [qx, qy, Q] });
   const colW = (rod.url ? qx : W - MARG) - MARG - 3;
   // chamada
   const kc = fs.chamada, capC = kc === 'anton' ? 0.859 : kc === 'stencil' ? 0.8 : 0.7;
@@ -201,4 +201,10 @@ export function gradiente(cx, caixaMM, de, ate, paradas) {
     for (const [p, a] of paradas) g.addColorStop(p, `rgba(255,255,255,${a})`);
     ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   });
+}
+
+// destaque claro (amarelo, girassol) some em traço fino no papel branco: as estéticas engrossam o traço
+export function destaqueClaro(cx) {
+  const p = cx.paleta; if (!p || p.luz || cx.pb) return false;
+  const [r, g, b] = p.acento; return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66;
 }

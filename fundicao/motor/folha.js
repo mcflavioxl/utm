@@ -2,6 +2,7 @@
 // sobre o papel, com desregistro e textura de tinta, como numa risografia.
 import { hash2, ruido } from './semente.js';
 import { desenhaCmds, caixa } from './tipo.js';
+import { desfoca } from './tratamentos.js';
 
 export const MAGMA = [255, 90, 31];
 export const TINTA = [17, 17, 17];
@@ -121,9 +122,9 @@ export class Folha {
     this.vet.push(item);
   }
 
-  rasterizaVetor(K, M) {
+  rasterizaVetor(K, M, { pulaQR = false } = {}) {
     for (const it of this.vet) {
-      if (it.soPDF) continue;
+      if (it.soPDF || (pulaQR && it.qr)) continue;
       const [x, y, w, h] = it.caixa;
       const m = this.mascara([x - 0.5, y - 0.5, w + 1, h + 1], (ctx) => {
         ctx.beginPath();
@@ -177,7 +178,8 @@ export class Folha {
   /* compõe a folha.
      cor:  { tipo: 'indexado', w, h, idx (Uint8Array), pal (Uint8Array 256*3) }
      P&B:  { tipo: 'cinza', w, h, cinza (Uint8Array) } */
-  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true } = {}) {
+  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null } = {}) {
+    if (luz && !this.pb) return this._compoeLuz({ luz, tinta, acento, vetor });
     let K = this.K.slice(), M = this.M;
     if (vetor && this.vet.length) { M = M.slice(); this.rasterizaVetor(K, M); }
     if (this.pb) this._pb(K, M);
@@ -238,6 +240,64 @@ export class Folha {
     return { tipo: 'indexado', w: this.w, h: this.h, idx, pal };
   }
 }
+
+// ---------- luz (cyberpunk): as duas camadas viram neon sobre o fundo escuro ----------
+Folha.prototype._compoeLuz = function ({ luz, tinta, acento, vetor }) {
+  const K = this.K.slice(), M = this.M.slice();
+  if (vetor && this.vet.length) this.rasterizaVetor(K, M, { pulaQR: true });
+  const W = this.w, Hh = this.h, s = this.semente;
+  // brilho: camadas reduzidas (~3 px/mm) e desfocadas em dois raios
+  const fat = Math.max(1, Math.round(this.pxmm / 3));
+  const gw = Math.ceil(W / fat) + 1, gh = Math.ceil(Hh / fat) + 1, pxg = this.pxmm / fat;
+  const brilhoDe = (L) => {
+    const g = new Float32Array(gw * gh);
+    for (let y = 0; y < Hh; y++) { const r = ((y / fat) | 0) * gw; for (let x = 0, o = y * W; x < W; x++, o++) g[r + ((x / fat) | 0)] += L[o]; }
+    const n = fat * fat; for (let i = 0; i < g.length; i++) g[i] /= n;
+    const a = desfoca({ w: gw, h: gh, a: g }, 1.1 * pxg).a, b = desfoca({ w: gw, h: gh, a: g }, 4.2 * pxg).a;
+    for (let i = 0; i < g.length; i++) g[i] = Math.min(1, a[i] * 0.6 + b[i] * 0.6);
+    return g;
+  };
+  const gK = brilhoDe(K), gM = brilhoDe(M);
+  const amostraG = (G, fx, fy) => {
+    let x0 = Math.floor(fx), y0 = Math.floor(fy);
+    x0 = x0 < 0 ? 0 : x0 > gw - 2 ? gw - 2 : x0; y0 = y0 < 0 ? 0 : y0 > gh - 2 ? gh - 2 : y0;
+    let tx = fx - x0, ty = fy - y0; tx = tx < 0 ? 0 : tx > 1 ? 1 : tx; ty = ty < 0 ? 0 : ty > 1 ? 1 : ty;
+    const r = y0 * gw + x0, a = G[r], b = G[r + 1], c = G[r + gw], d = G[r + gw + 1];
+    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+  };
+  const dx = Math.round(this.desreg[0] * this.pxmm * 1.4), dy = Math.round(this.desreg[1] * this.pxmm * 0.6);
+  const per = 0.45 * this.pxmm, fino = 1 / (0.085 * this.pxmm), br = luz.brilho ?? 0.42;
+  const idx = new Uint8Array(W * Hh);
+  for (let y = 0; y < Hh; y++) {
+    const sv = per < 1.6 ? 0.82 : (Math.floor(y / per) % 2 ? 0.6 : 1);
+    const fy = (y + 0.5) / fat - 0.5, ym = y - dy, fym = (ym + 0.5) / fat - 0.5, hy = Math.floor(y * fino);
+    for (let x = 0, o = y * W; x < W; x++, o++) {
+      let k = K[o];
+      if (k > 0 && hash2(Math.floor(x * fino), hy, s) > 0.965) k *= 0.55;
+      const xm = x - dx;
+      const m = ym >= 0 && ym < Hh && xm >= 0 && xm < W ? M[ym * W + xm] : 0;
+      const kk = 1 - (1 - k * sv) * (1 - br * amostraG(gK, (x + 0.5) / fat - 0.5, fy));
+      const mm = 1 - (1 - m * sv) * (1 - br * amostraG(gM, (xm + 0.5) / fat - 0.5, fym));
+      idx[o] = ((kk >= 1 ? 15 : Math.round(kk * 15)) << 4) | (mm >= 1 ? 15 : Math.round(mm * 15));
+    }
+  }
+  // QR num adesivo claro com módulos escuros (QR invertido falha em muitos leitores)
+  if (vetor) for (const it of this.vet) {
+    if (!it.qr) continue;
+    const [qx, qy, ql] = it.qr;
+    const mod = this.mascara([qx, qy, ql, ql], (ctx) => { ctx.beginPath(); for (const [rx, ry, rw, rh] of it.rets) ctx.rect(rx, ry, rw, rh); ctx.fill(); });
+    for (let j = 0; j < mod.h; j++) for (let i = 0; i < mod.w; i++) {
+      const q = Math.round((1 - mod.a[j * mod.w + i]) * 15);
+      idx[(mod.y0 + j) * W + mod.x0 + i] = (q << 4) | q;
+    }
+  }
+  const pal = new Uint8Array(256 * 3), f = luz.fundo;
+  for (let kq = 0; kq < 16; kq++) for (let mq = 0; mq < 16; mq++) {
+    const k = kq / 15, m = mq / 15, i = ((kq << 4) | mq) * 3;
+    for (let c = 0; c < 3; c++) pal[i + c] = Math.round(255 * (1 - (1 - f[c] / 255) * (1 - k * tinta[c] / 255) * (1 - m * acento[c] / 255)));
+  }
+  return { tipo: 'indexado', w: W, h: Hh, idx, pal };
+};
 
 export function imageData(comp) {
   const n = comp.w * comp.h, out = new Uint8ClampedArray(n * 4);
