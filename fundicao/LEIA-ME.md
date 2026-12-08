@@ -21,7 +21,7 @@ Logo abaixo da prévia fica a **cor**: MAGMA (preto + magma, o padrão), CORES (
 
 Abas:
 - **FRASE**: escrever a sua (use `/` para quebrar a linha), sortear do banco ou gerar uma nova. A lista filtra por versos do EP, frases novas e tema.
-- **ESTÉTICA**: escolher uma das dez estéticas.
+- **ESTÉTICA**: escolher uma das onze estéticas.
 - **ARTE**: trocar a gravura (o app escolhe sozinho se você não escolher). Também dá para usar uma imagem sua: você escreve autor, obra e ano, e o crédito entra no cartaz. A imagem importada fica só na sessão aberta, neste aparelho.
 - **AJUSTES**: o rodapé (chamada, linha de créditos, assinatura e endereço do QR) e o papel da prévia (branco ou creme).
 
