@@ -20,7 +20,7 @@
 <body>
 <header class="topo">
   <h1><span>FUNDIÇÃO</span><b>.EXE</b></h1>
-  <p>cartazes do <em>Underground Tipo Magma</em> · verso + gravura em domínio público, fundidos em preto e magma</p>
+  <p>cartazes do <em>Underground Tipo Magma</em> · verso + gravura em domínio público, em magma, em cores ou em neon</p>
 </header>
 
 <main class="palco">
@@ -28,6 +28,10 @@
     <div class="folha" id="folha">
       <canvas id="tela" width="420" height="594" aria-label="Prévia do cartaz"></canvas>
       <div class="fundindo" id="fundindo" hidden><span>fundindo…</span></div>
+    </div>
+    <div class="cor">
+      <div class="filtros familias" id="optFamilia" role="group" aria-label="Cor do cartaz"></div>
+      <div class="paletas" id="optPaleta" role="group" aria-label="Paleta"></div>
     </div>
     <div class="vista filtros" role="group" aria-label="Ver a prévia"><button id="btVistaCor" aria-pressed="true">prévia em cor</button><button id="btVistaPB" aria-pressed="false">prévia em P&amp;B</button></div>
     <p class="legenda" id="legenda"></p>
@@ -107,7 +111,7 @@
         <button data-p="branco" aria-pressed="true">branco (impressão)</button>
         <button data-p="creme">creme (tela)</button>
       </div>
-      <p class="nota">O PDF sai sempre em papel branco, pronto para imprimir. Imprima em <b>tamanho real (100%)</b>; as margens têm 8 mm, cabem na impressora de casa.</p>
+      <p class="nota">As paletas Gráfica e Pardo têm papel próprio, e o cyberpunk tem fundo escuro; nelas esta escolha não vale. O PDF sai em papel branco (ou no papel da paleta). Imprima em <b>tamanho real (100%)</b>; as margens têm 8 mm, cabem na impressora de casa.</p>
     </div>
   </section>
 </main>
@@ -127,13 +131,13 @@
     <label class="rotulo">Tamanho</label>
     <div class="filtros" id="optFolha"><button data-v="A4" aria-pressed="true">A4</button><button data-v="A3">A3</button></div>
     <label class="rotulo">Versão</label>
-    <div class="filtros" id="optVersao"><button data-v="cor" aria-pressed="true">cor (preto + magma)</button><button data-v="pb">P&B</button><button data-v="ambas">as duas</button></div>
+    <div class="filtros" id="optVersao"><button data-v="cor" aria-pressed="true">na cor escolhida</button><button data-v="pb">P&amp;B</button><button data-v="ambas">as duas</button></div>
     <div class="linha-bts col">
       <button class="bt magma" id="btPNG">PNG 300 DPI</button>
       <button class="bt magma" id="btPDF">PDF PARA IMPRIMIR</button>
       <button class="bt" id="btZip">PNG + PDF (ZIP)</button>
     </div>
-    <p class="nota" id="notaBaixar">O A3 é o mesmo desenho ampliado. No P&B o magma vira hachura preta.</p>
+    <p class="nota" id="notaBaixar"></p>
     <p class="estado" id="estado" aria-live="polite"></p>
   </div>
 </div>

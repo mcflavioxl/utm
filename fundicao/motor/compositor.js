@@ -5,12 +5,14 @@ import * as C from './comum.js';
 import { rng, sementeNova } from './semente.js';
 import * as EA from './estilos_a.js';
 import * as EB from './estilos_b.js';
+import * as EC from './estilos_c.js';
+import { PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra } from './paletas.js';
 import { ACERVO } from '../dados/acervo.js';
 import { FRASES, FAIXAS } from '../dados/frases.js';
 
-export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta];
+export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta, EC.neon];
 export const estiloPorId = (id) => ESTILOS.find((e) => e.id === id) || ESTILOS[0];
-export { FRASES, FAIXAS, ACERVO, PAPEL_BRANCO, PAPEL_CREME };
+export { FRASES, FAIXAS, ACERVO, PAPEL_BRANCO, PAPEL_CREME, PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra };
 
 // ---------- gravuras: acervo + importadas pela pessoa ----------
 const IMPORTADAS = [];
@@ -66,21 +68,31 @@ export function escolheArtes(est, frase, r, fixas = []) {
   return out;
 }
 
-export function proposta({ frase, estilo, artes, semente } = {}) {
+export function proposta({ frase, estilo, artes, semente, paleta } = {}) {
   semente = semente || sementeNova();
   const r = rng(semente);
   const fr = frase || r.de(FRASES);
   const est = estilo ? estiloPorId(estilo) : r.de(ESTILOS);
   const ids = escolheArtes(est, fr, r.filho(), artes || []);
-  return { estilo: est.id, frase: fr, artes: ids, semente };
+  return { estilo: est.id, frase: fr, artes: ids, semente, paleta: paletaPorId(paleta || 'magma').id };
 }
 
-// várias propostas diferentes entre si para a mesma frase
-export function propostas(n, { frase, estilos, artes } = {}) {
+// sorteia uma paleta da família (evitando repetir a atual quando der)
+export function sorteiaPaleta(familia, atual) {
+  const l = paletasDa(familia);
+  if (l.length <= 1) return l[0] ? l[0].id : 'magma';
+  const r = rng(sementeNova()), outras = l.filter((p) => p.id !== atual);
+  return r.de(outras).id;
+}
+
+// várias propostas diferentes entre si para a mesma frase (na família de cor escolhida)
+export function propostas(n, { frase, estilos, artes, familia = 'magma' } = {}) {
   const r = rng(sementeNova());
-  const lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
+  let lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
+  if (familia === 'cyber' && !estilos) lista = ['neon', ...lista.filter((e) => e !== 'neon')];
+  const pals = r.embaralha(paletasDa(familia).map((p) => p.id));
   const out = [];
-  for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova() }));
+  for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova(), paleta: pals[i % pals.length] }));
   return out;
 }
 
@@ -110,7 +122,7 @@ export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RO
   const usadas = artes.filter(Boolean);
   const cx = {
     f, r, pb, frase: prop.frase, faixas: FAIXAS, rod: { ...RODAPE_PADRAO, ...rod },
-    linhas: T.linhasDe(prop.frase.t).map(T.caixaAlta),
+    linhas: T.linhasDe(prop.frase.t).map(T.caixaAlta), paleta: paletaPorId(prop.paleta),
     artes, artesUsadas: usadas,
     cab: C.cabecalho(prop.frase, FAIXAS),
   };

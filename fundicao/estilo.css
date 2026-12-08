@@ -37,6 +37,15 @@ a { color: var(--osso); text-decoration-color: var(--magma); text-underline-offs
 .fundindo span { font: 400 28px Anton, sans-serif; letter-spacing: 0.04em; color: var(--magma); animation: pulsa 0.9s ease-in-out infinite alternate; }
 @keyframes pulsa { from { opacity: 0.45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fundindo span { animation: none; } }
+.cor { max-width: 480px; margin: 14px auto 0; }
+.familias { justify-content: center; margin: 0; }
+.familias button { font: 400 15px Anton, sans-serif; letter-spacing: 0.05em; padding: 7px 14px; }
+.paletas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin-top: 10px; }
+.paleta { display: grid; justify-items: center; gap: 3px; background: none; border: 0; color: var(--cinza); font-size: 12px; line-height: 1.1; cursor: pointer; padding: 3px 2px; width: 58px; }
+.paleta i { width: 40px; height: 40px; border-radius: 50%; display: block; border: 1px solid #ffffff22; }
+.paleta[aria-pressed="true"] { color: var(--osso); }
+.paleta[aria-pressed="true"] i { outline: 2px solid var(--magma); outline-offset: 2px; }
+.paleta:focus-visible { outline: 2px solid var(--magma); outline-offset: 2px; }
 .vista { max-width: 480px; margin: 10px auto 0; justify-content: center; }
 .legenda { font-size: 14px; color: var(--cinza); margin: 10px auto 0; max-width: 480px; min-height: 2.8em; }
 .legenda b { color: var(--osso); font-weight: 700; }
@@ -116,7 +125,7 @@ input[type=file] { margin: 6px 0; max-width: 100%; }
 .prop { background: var(--papel); border: 2px solid transparent; padding: 0; cursor: pointer; aspect-ratio: 210 / 297; position: relative; }
 .prop:hover, .prop:focus-visible { border-color: var(--magma); outline: none; }
 .prop canvas { width: 100%; height: 100%; display: block; }
-.prop span { position: absolute; left: 0; bottom: 0; background: var(--basalto); color: var(--osso); font: 400 14px Anton, sans-serif; letter-spacing: 0.04em; padding: 4px 8px; }
+.prop span { position: absolute; left: 0; bottom: 0; max-width: 100%; text-align: left; background: var(--basalto); color: var(--osso); font: 400 13px/1.15 Anton, sans-serif; letter-spacing: 0.04em; padding: 4px 8px; }
 .estado { min-height: 1.4em; color: var(--osso); }
 .estado.erro { color: var(--magma); }
 
