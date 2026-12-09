@@ -82,7 +82,7 @@ export const fundicao = {
     } else {
       const cxs = CAMPO.x + r.entre(0.25, 0.75) * CAMPO.w, cys = CAMPO.y + r.entre(0.2, 0.5) * CAMPO.h, rr = r.entre(34, 62);
       const sol = f.mascara([cxs - rr, cys - rr, rr * 2, rr * 2], (ctx) => { ctx.beginPath(); ctx.arc(cxs, cys, rr, 0, Math.PI * 2); ctx.fill(); });
-      f.aplica('M', R.grao(R.curva(sol, (v) => v * 0.92), f, { tam: 0.12, semente: 4 }));
+      f.aplica('M', R.grao(R.curva(sol, (v) => v * 0.92), f, { tam: 0.12, semente: 4 }), { pb: 'chapado' });
     }
     // verso
     const modo = cx.linhas.length > 1 && r.chance(0.5) ? 'cada' : 'igual';
@@ -149,16 +149,16 @@ export const lambe = {
           const xx = m.x0 + (j % m.w), yy = m.y0 + Math.floor(j / m.w);
           const X = xx / f.pxmm, Y = yy / f.pxmm;
           const veio = ruido(X / 0.5, Y / 5, s) > 0.83 ? 0.85 : 0;
-          const falha = ruido(X / 3, Y / 3, s + 7) > 0.8 ? 0.6 : 0;
+          const falha = ruido(X / 3, Y / 3, s + 7) > 0.8 ? (f.pb ? 1 : 0.6) : 0;
           return v * (1 - Math.max(veio, falha));
         });
       };
       if (trat[i] === 'faixa' || trat[i] === 'reverso') {
         const banda = f.mascara([CAMPO.x, by, CAMPO.w, bandaH], (ctx) => { ctx.fillRect(CAMPO.x, by, CAMPO.w, bandaH); });
-        if (trat[i] === 'faixa') { f.aplica('M', R.grao(R.curva(banda, (v) => v * 0.96), f, { tam: 0.1, semente: 9 })); f.aplica('K', gasto(f.mascaraCmds(cs))); }
+        if (trat[i] === 'faixa') { f.aplica('M', R.grao(R.curva(banda, (v) => v * 0.96), f, { tam: 0.1, semente: 9 }), { pb: 'chapado' }); f.aplica('K', gasto(f.mascaraCmds(cs))); }
         else { f.aplica('K', R.curva(banda, (v) => v * 0.97)); f.apaga(f.mascaraCmds(cs), ['K']); }
       } else {
-        f.aplica(trat[i], gasto(f.mascaraCmds(cs)));
+        f.aplica(trat[i], gasto(f.mascaraCmds(cs)), { pb: 'contorno' });
       }
       y += bandaH + gap + extra * 0.4;
       if (i < ls.length - 1 && r.chance(0.35)) f.vetor({ cor: 'K', rets: [[CAMPO.x, y - gap / 2 - 0.6, CAMPO.w, 0.35], [CAMPO.x, y - gap / 2 + 0.3, CAMPO.w, 0.35]] });
@@ -185,7 +185,7 @@ export const xerox = {
       for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, rr = sr * (0.86 + 0.28 * ruido(Math.cos(a) * 1.5 + 5, Math.sin(a) * 1.5 + 5, s)); const px = scx + Math.cos(a) * rr, py = scy + Math.sin(a) * rr; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
       ctx.fill();
     });
-    f.aplica('M', R.grao(R.curva(blob, (v) => v * 0.9), f, { tam: 0.13, semente: 21 }));
+    f.aplica('M', R.grao(R.curva(blob, (v) => v * 0.9), f, { tam: 0.13, semente: 21 }), { pb: 'listras' });
     // fotocópia principal, girada e rasgada
     const gw = CAMPO.w * r.entre(0.78, 0.95), gh = CAMPO.h * r.entre(0.55, 0.7);
     const gx = CAMPO.x + r.entre(0, CAMPO.w - gw), gy = CAMPO.y + r.entre(4, CAMPO.h * 0.18);
@@ -263,7 +263,7 @@ export const espiral = {
     const Rd = r.entre(44, 54);
     // anel magma
     const anel = f.mascara([ccx - Rd - 8, ccy - Rd - 8, (Rd + 8) * 2, (Rd + 8) * 2], (ctx) => { ctx.beginPath(); ctx.arc(ccx, ccy, Rd + 5.5, 0, Math.PI * 2); ctx.arc(ccx, ccy, Rd + 1.2, 0, Math.PI * 2, true); ctx.fill('evenodd'); });
-    f.aplica('M', R.grao(anel, f, { tam: 0.12, semente: 3 }));
+    f.aplica('M', R.grao(anel, f, { tam: 0.12, semente: 3 }), { pb: 'chapado' });
     // disco: gravura em sulcos concêntricos
     const cxD = [ccx - Rd, ccy - Rd, Rd * 2, Rd * 2];
     const reg = f.imagem(A.img, cxD, { ...C.enquadra(A.meta, r.entre(1.05, 1.4)), giro: r.entre(-10, 10) });
@@ -341,7 +341,7 @@ export const estencil = {
     const mt = f.mascaraCmds(cs, 3);
     f.apaga(R.curva(R.desfoca(mt, 1.2 * f.pxmm), (v) => (v > 0.05 ? 1 : 0)), ['K', 'M']);
     const cor = r.chance(0.5) ? 'K' : 'M';
-    f.aplica(cor, spray(mt, 13));
+    f.aplica(cor, spray(mt, 13), { pb: 'chapado' });
     C.topo(cx, { ...cx.cab, fonte: 'stencil' }); C.rodape(cx, { fonte: 'stencil' });
   },
 };

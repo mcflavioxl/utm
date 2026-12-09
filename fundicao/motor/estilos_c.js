@@ -36,9 +36,9 @@ export const neon = {
     d = R.multiplica(d, C.gradiente(cx, caixaH, [x0, hy0], [x0, hy0 + hh], [[0, 1], [0.72, 1], [1, 0.12]]));
     const faixas = []; let y = hy0;
     while (y < hy0 + hh) { const h = r.entre(2, 14); faixas.push({ y0: y, y1: y + h, dx: r.chance(0.25) ? r.entre(-5, 5) : 0 }); y += h; }
-    f.aplica('K', R.linhas(R.deslocaFaixas(d, f, faixas), f, { lpi: r.entre(36, 46), ang: 0, ganho: 1.18 }));
+    f.aplica('K', R.linhas(R.deslocaFaixas(d, f, faixas), f, { lpi: r.entre(36, 46), ang: 90, ganho: 1.18 }));
     const desvio = r.sinal() * r.entre(1.6, 3);
-    f.aplica('M', R.grao(R.curva(R.deslocaFaixas(d, f, faixas.map((fx) => ({ ...fx, dx: fx.dx + desvio }))), (v) => v * 0.7), f, { tam: 0.12, semente: 31 }));
+    f.aplica('M', R.grao(R.curva(R.deslocaFaixas(d, f, faixas.map((fx) => ({ ...fx, dx: fx.dx + desvio }))), (v) => v * 0.7), f, { tam: 0.12, semente: 31 }), { pb: 'nada' });
     f.vetor({ cor: 'K', rets: cantos(x0 - 3, hy0 - 3, w + 6, hh + 6) });
     const leg = 'HOLOGRAMA · ' + T.caixaAlta(A.meta.titulo || A.meta.obra || '');
     f.vetor({ cor: 'K', cmds: T.cmds(leg.length > 70 ? leg.slice(0, 68) + '…' : leg, 'mono', 2.5, x0, hy0 - 4.6, { track: 0.06 }) });

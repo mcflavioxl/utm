@@ -20,7 +20,8 @@ export const glitch = {
     const faixas = []; let y = CAMPO.y;
     while (y < CAMPO.y + CAMPO.h) { const h = r.entre(2.5, 24); faixas.push({ y0: y, y1: y + h, dx: r.chance(0.5) ? r.entre(-16, 16) : 0 }); y += h; }
     const dK = R.deslocaFaixas(d, f, faixas);
-    let covK = r.chance(0.5) ? R.pontos(dK, f, { lpi: r.entre(40, 52), ang: 45 }) : R.xerox(dK, f, { nivel: r.entre(0.45, 0.55), sujeira: 0.1, semente: 5 });
+    const usaPontos = r.chance(0.5), lpiG = r.entre(40, 52), nivG = r.entre(0.45, 0.55);
+    let covK = usaPontos && !f.pb ? R.pontos(dK, f, { lpi: lpiG, ang: 45 }) : R.xerox(dK, f, { nivel: f.pb ? 0.5 : nivG, sujeira: f.pb ? 0.2 : 0.1, semente: 5 });
     // arrasto (pixel sort) em algumas faixas
     const arr = faixas.filter(() => r.chance(0.22));
     covK = R.curva(covK, (v) => v);
@@ -36,7 +37,7 @@ export const glitch = {
     // canal magma deslocado
     const desl = r.sinal() * r.entre(3, 6);
     const dM = R.deslocaFaixas(d, f, faixas.map((fx) => ({ ...fx, dx: fx.dx + desl + (r.chance(0.3) ? r.entre(-6, 6) : 0) })));
-    f.aplica('M', R.grao(dM, f, { tam: 0.12, ganho: 1.2, semente: 17 }));
+    f.aplica('M', R.grao(dM, f, { tam: 0.12, ganho: 1.2, semente: 17 }), { pb: 'linhasH' });
     // verso fatiado
     const k = r.chance(0.6) ? 'anton' : 'pixelb';
     const vTopo = r.chance(0.4);
@@ -49,7 +50,7 @@ export const glitch = {
     // fatias: o magma desloca forte; o preto quase não (deslocar o preto no meio da letra parece risco)
     const fatias = []; let yy = b.y0 - 2;
     while (yy < b.y1 + 2) { const h = r.entre(3, 11); fatias.push({ y0: yy, y1: yy + h, dx: r.chance(0.4) ? r.entre(-5, 5) : 0 }); yy += h; }
-    f.aplica('M', R.deslocaFaixas(mt, f, fatias.map((fx) => ({ ...fx, dx: fx.dx - 2.4 }))));
+    f.aplica('M', R.deslocaFaixas(mt, f, fatias.map((fx) => ({ ...fx, dx: fx.dx - 2.4 }))), { pb: 'linhasH' });
     f.aplica('K', mt);
     C.topo(cx, { ...cx.cab, fonte: 'mono' }); C.rodape(cx, { fonte: 'anton' });
   },
@@ -66,11 +67,11 @@ export const oitobit = {
     const tela = [sx, sy, sw, sh];
     // pôr do sol pontilhado
     const sol = C.gradiente(cx, tela, [sx, sy + sh], [sx, sy], [[0, 0.95], [0.45, 0.5], [0.8, 0.12], [1, 0]]);
-    f.aplica('M', R.bayer(sol, f, { pix }));
+    f.aplica('M', R.bayer(sol, f, { pix }), { pb: 'nada' });
     if (r.chance(0.6)) {
       const scx = sx + sw * r.entre(0.25, 0.75), scy = sy + sh * r.entre(0.35, 0.6), sr = r.entre(18, 30);
       const disco = f.mascara(tela, (ctx) => { ctx.beginPath(); ctx.arc(scx, scy, sr, 0, Math.PI * 2); ctx.fill(); });
-      f.aplica('M', R.bayer(disco, f, { pix }));
+      f.aplica('M', R.bayer(disco, f, { pix }), { pb: 'chapado' });
     }
     const reg = f.imagem(A.img, tela, C.enquadra(A.meta, r.entre(1, 1.2)));
     const d = C.tomDaArte(reg, A.meta, { gama: 0.8 });
@@ -263,7 +264,7 @@ export const carta = {
     const dK = R.tom(reg, { gama: 1 });
     f.aplica('K', R.multiplica(R.pontos(R.curva(dK, (v) => v * 0.9), f, { lpi: r.entre(28, 34), ang: 45 }), circ));
     const dL = R.tom(reg, { luz: true, gama: 0.7 });
-    f.aplica('M', R.multiplica(R.grao(dL, f, { tam: 0.12, ganho: 1.25, semente: 3 }), circ));
+    f.aplica('M', R.multiplica(R.grao(dL, f, { tam: 0.12, ganho: 1.25, semente: 3 }), circ), { pb: 'nada' });
     // grade (em papel)
     const grade = f.mascara(disco, (ctx) => {
       ctx.lineWidth = 0.28;
