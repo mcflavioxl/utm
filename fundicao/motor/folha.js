@@ -3,6 +3,7 @@
 import { hash2, ruido } from './semente.js';
 import { desenhaCmds, caixa } from './tipo.js';
 import { desfoca } from './tratamentos.js';
+import * as R from './tratamentos.js';
 
 export const MAGMA = [255, 90, 31];
 export const TINTA = [17, 17, 17];
@@ -27,6 +28,12 @@ export class Folha {
     this.vet = [];
     this.desreg = [0.8, 0.5];
     this.textura = 1;
+    if (pb) {
+      // P&B tem direção de arte própria: I = camada de inversão (o preto vira branco onde ela cobre)
+      this.I = new Float32Array(this.w * this.h);
+      this.pbTex = ['pontos', 'linhas', 'grao'][Math.floor(hash2(semente, 11, 5) * 3)];
+      this.pbSombra = hash2(semente, 7, 3) < 0.6 ? 'solida' : 'contorno';
+    }
   }
 
   ret(x, y, w, h) {
@@ -90,7 +97,11 @@ export class Folha {
   }
 
   // combina cobertura numa camada ('K' ou 'M')
-  aplica(nome, m, { modo = 'soma', forca = 1 } = {}) {
+  aplica(nome, m, { modo = 'soma', forca = 1, pb = null } = {}) {
+    if (this.pb && nome === 'M') {
+      if (modo === 'apaga') nome = 'I';
+      else return this._pbM(m, pb || 'textura', forca);
+    }
     const L = this[nome], W = this.w;
     for (let j = 0; j < m.h; j++) {
       let o = (m.y0 + j) * W + m.x0, i = j * m.w;
@@ -106,7 +117,31 @@ export class Folha {
   apaga(m, camadas = ['K', 'M']) { for (const c of camadas) this.aplica(c, m, { modo: 'apaga' }); }
   apagaRet(x, y, w, h, camadas = ['K', 'M']) {
     const r = this.ret(x, y, w, h);
+    if (this.pb && camadas.includes('M')) camadas = camadas.map((c) => (c === 'M' ? 'I' : c));
     for (const c of camadas) { const L = this[c]; for (let j = 0; j < r.h; j++) L.fill(0, (r.y0 + j) * this.w + r.x0, (r.y0 + j) * this.w + r.x0 + r.w); }
+  }
+
+  // P&B: o que a estética pintaria em magma vira um gesto em preto
+  //  textura  retícula grossa (pontos, linhas ou pontilhado, um por cartaz)
+  //  chapado  inverte: área preta e o que estiver por cima sai branco
+  //  contorno só o contorno da forma
+  //  listras  listras diagonais largas
+  //  linhasH  linhas horizontais (varredura)
+  //  nada     some (fica papel)
+  _pbM(m, dica, forca = 1) {
+    if (dica === 'nada' || !m.a.length) return;
+    if (dica === 'chapado') return this.aplica('I', m, { forca });
+    if (dica !== 'contorno') m = R.desfoca(m, 0.35 * this.pxmm);   // devolve o tom a camadas que já vieram em grão
+    let out;
+    if (dica === 'contorno') {
+      const b = R.desfoca(m, 0.45 * this.pxmm);
+      out = R.curva(b, (v) => (v > 0.04 && v < 0.96 ? 1 : 0));
+    } else if (dica === 'listras') out = R.linhas(R.curva(m, (v) => v * 0.5), this, { lpi: 8, ang: 45, fixo: true });
+    else if (dica === 'linhasH') out = R.linhas(R.curva(m, (v) => v * 0.55), this, { lpi: 20, ang: 90, fixo: true });
+    else if (this.pbTex === 'pontos') out = R.pontos(R.curva(m, (v) => v * 0.62), this, { lpi: 15, ang: 45, fixo: true });
+    else if (this.pbTex === 'linhas') out = R.linhas(R.curva(m, (v) => v * 0.58), this, { lpi: 16, ang: 30, fixo: true });
+    else out = R.grao(R.curva(m, (v) => v * 0.5), this, { tam: 0.3, semente: 77 });
+    this.aplica('K', out, { forca });
   }
 
   // camada vetorial (sai como vetor no PDF): {cor: 'K'|'M', cmds} ou {cor, rets: [[x,y,w,h]]}
@@ -181,9 +216,10 @@ export class Folha {
   compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null } = {}) {
     if (luz && !this.pb) return this._compoeLuz({ luz, tinta, acento, vetor });
     let K = this.K.slice(), M = this.M;
+    if (this.pb && this.I) { const I = this.I; for (let o = 0; o < K.length; o++) { const i = I[o]; if (i > 0) K[o] = K[o] * (1 - i) + (1 - K[o]) * i; } }
     if (vetor && this.vet.length) { M = M.slice(); this.rasterizaVetor(K, M); }
     if (this.pb) this._pb(K, M);
-    const tx = this.textura * (this.pb ? 0.55 : 1), s = this.semente;
+    const tx = this.textura * (this.pb ? 0.5 : 1), s = this.semente;
     const deriva = this._grade(12, (x, y) => ruido(x / 55, y / 55, s + 11));
     const mancha = this._grade(0.9, (x, y) => ruido(x / 2.2, y / 2.2, s + 23));
     const lD = new Float32Array(this.w), lM = new Float32Array(this.w);

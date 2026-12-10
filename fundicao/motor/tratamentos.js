@@ -44,7 +44,8 @@ export function multiplica(reg, outra) {
 }
 
 // retícula de pontos (AM). lpi = linhas por polegada no desenho A4
-export function pontos(reg, f, { lpi = 34, ang = 45, ganho = 1 } = {}) {
+export function pontos(reg, f, { lpi = 34, ang = 45, ganho = 1, fixo = false } = {}) {
+  if (f.pb && !fixo) lpi *= 0.74;   // P&B: retícula mais grossa, de xerox
   const cel = 25.4 / lpi, celpx = cel * f.pxmm;
   const out = new Float32Array(reg.a.length);
   if (celpx < 3.2) { for (let i = 0; i < out.length; i++) out[i] = clamp01(reg.a[i] * ganho) * 0.93; return { ...reg, a: out }; }
@@ -67,7 +68,8 @@ export function pontos(reg, f, { lpi = 34, ang = 45, ganho = 1 } = {}) {
 }
 
 // retícula de linhas
-export function linhas(reg, f, { lpi = 30, ang = 45, ganho = 1 } = {}) {
+export function linhas(reg, f, { lpi = 30, ang = 45, ganho = 1, fixo = false } = {}) {
+  if (f.pb && !fixo) lpi *= 0.74;
   const cel = 25.4 / lpi, celpx = cel * f.pxmm;
   const out = new Float32Array(reg.a.length);
   if (celpx < 2.6) { for (let i = 0; i < out.length; i++) out[i] = clamp01(reg.a[i] * ganho) * 0.9; return { ...reg, a: out }; }

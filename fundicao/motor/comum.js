@@ -125,11 +125,21 @@ export function pintaVerso(cx, b, { cor = 'K', copia = 'M', desloca = [1.4, 1.0]
     for (let i = 0; i < larga.a.length; i++) larga.a[i] = larga.a[i] > 0.02 ? 1 : 0;
     f.apaga(larga);
   }
+  if (copia && f.pb) {
+    // P&B: sombra sólida (ou só o contorno da sombra), separada da letra por um filete branco
+    const desl = T.move(cs, desloca[0], desloca[1]);
+    const folga = Math.min(0.9, Math.hypot(desloca[0], desloca[1]) * 0.45);
+    if (f.pbSombra === 'solida') f.aplica('K', f.mascaraCmds(desl, 1, engorda));
+    else { const bb = T.caixa(desl); f.aplica('K', f.mascara([bb.x0 - 2, bb.y0 - 2, bb.x1 - bb.x0 + 4, bb.y1 - bb.y0 + 4], (ctx) => { ctx.lineWidth = 0.55; ctx.beginPath(); T.desenhaCmds(ctx, desl); ctx.stroke(); })); }
+    if (folga > 0.15) f.apaga(f.mascaraCmds(cs, 2, folga * 2 + engorda), ['K']);
+    f.aplica('K', f.mascaraCmds(cs, 1, engorda));
+    return cs;
+  }
   if (copia) {
     const m2 = f.mascaraCmds(T.move(cs, desloca[0], desloca[1]), 1, engorda);
     f.aplica(copia, m2, { forca: forcaCopia });
   }
-  f.aplica(cor, f.mascaraCmds(cs, 1, engorda));
+  f.aplica(f.pb ? 'K' : cor, f.mascaraCmds(cs, 1, engorda));
   return cs;
 }
 
@@ -174,8 +184,12 @@ export function silhueta(cx, regEscuro, { raio = 1.4, limiar = 0.12 } = {}) {
 }
 
 // tinta da gravura conforme o fundo (escuro: o claro vira tinta; claro: o escuro vira tinta)
+export const MODO = { pb: false };
 export function tomDaArte(reg, meta, { luz = false, gama = 1 } = {}) {
-  return R.tom(reg, { luz, gama });
+  const t = R.tom(reg, { luz, gama });
+  if (!MODO.pb) return t;
+  // P&B: sem a segunda tinta, a gravura precisa de mais contraste para não virar cinza
+  return R.curva(t, (v) => { const c = (v - 0.5) * 1.5 + 0.5; return c * c * (3 - 2 * c) * 0.3 + c * 0.7; });
 }
 
 // assunto isolado no branco (desenho solto) entra inteiro; gravura cheia cobre a caixa

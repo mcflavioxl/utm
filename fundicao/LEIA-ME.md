@@ -45,7 +45,7 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 - **Magma e Cores** funcionam como tinta: as cores se multiplicam sobre o papel, como numa risografia. Onde as duas se cruzam aparece uma terceira cor.
 - **Cyberpunk** funciona como luz: as cores se somam sobre o fundo escuro, com brilho de neon, linhas de varredura de tela e as duas cores separadas, como num monitor antigo. Para continuar legível, o QR fica num adesivo claro.
 - O cyberpunk é feito para tela, post e gráfica; o fundo escuro gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.
-- O **P&B** não depende da cor: sai sempre preto no papel branco, com o destaque em hachura.
+- O **P&B** não depende da cor: sai sempre preto no papel branco, com direção de arte própria (ver abaixo).
 - Nas paletas Gráfica e Pardo o papel colorido faz parte do desenho. Dá para imprimir assim ou só com as tintas num papel dessa cor.
 
 ## As onze estéticas
@@ -100,7 +100,7 @@ Notas honestas:
 - **PNG**: 300 dpi, papel branco ou creme. A4 tem 2480 × 3508 px e A3 tem 3508 × 4961 px. No celular, o A3 sai em 260 dpi para caber na memória.
 - **PDF**: a imagem vai sem perda, e os textos pequenos e o QR saem em vetor, nítidos em qualquer tamanho. O papel é branco ou o da paleta. No cyberpunk o PDF leva só a imagem, já com o brilho.
 - **Cor**: a paleta escolhida, com desregistro e textura de tinta (ou brilho e varredura, no cyberpunk).
-- **P&B**: o destaque vira hachura preta, pronto para a impressora de casa.
+- **P&B**: tem desenho próprio, de gravura e xerox, pronto para a impressora de casa. O que seria magma vira um gesto em preto, conforme a estética: faixas invertidas (preto com letra branca), letras só no contorno, verso com sombra sólida separada por um filete branco, listras largas, varredura horizontal ou retícula grossa (pontos, linhas ou pontilhado, sorteada por cartaz). As gravuras ganham mais contraste e retícula mais grossa, para não virarem cinza.
 - O A3 é o mesmo desenho do A4 ampliado. As margens têm 8 mm; imprima em tamanho real (100%).
 
 ## Arquivos

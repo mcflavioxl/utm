@@ -126,7 +126,8 @@ export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RO
     artes, artesUsadas: usadas,
     cab: C.cabecalho(prop.frase, FAIXAS),
   };
-  est.desenha(cx);
+  C.MODO.pb = pb;
+  try { est.desenha(cx); } finally { C.MODO.pb = false; }
   return f;
 }
 
