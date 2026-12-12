@@ -9,29 +9,33 @@
 import * as T from '../motor/tipo.js';
 import * as K from '../motor/compositor.js';
 import { imageData, PAPEL_BRANCO, PAPEL_CREME } from '../motor/folha.js';
-import { png, pdf } from '../motor/exporta.js';
+import { png, pdf, reduz } from '../motor/exporta.js';
 import { geraFrase } from '../dados/gerador.js';
 import { rng } from '../motor/semente.js';
 K.defineBase('../');
 await T.carregaFontes('../fontes/');
 const b64 = async (blob) => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
 window.K = K;
-window.gera = async ({ fraseIdx, frase, estilo, semente, artes, paleta }, { dpi = 60, pb = false, a3 = false, saida = ['previa'] } = {}) => {
+window.gera = async ({ fraseIdx, frase, estilo, semente, artes, paleta }, { dpi = 60, pb = false, a3 = false, saida = ['previa'], formato = 'cartaz', rede = false } = {}) => {
   const fr = frase ? (typeof frase === 'string' ? { t: frase, faixa: null, temas: ['luta'] } : frase) : (fraseIdx !== undefined ? K.FRASES[fraseIdx] : undefined);
   const prop = K.proposta({ frase: fr, estilo, semente, artes, paleta });
   const pal = K.paletaPorId(prop.paleta);
   const opc = pb ? { papel: PAPEL_BRANCO } : K.opcoesCompor(pal, PAPEL_BRANCO);
   const t0 = performance.now();
-  const f = await K.desenha(prop, { dpi, escala: a3 ? Math.SQRT2 : 1, pb });
+  const fm = K.formatoPorId(formato);
+  const pxmm = rede && fm.px ? 2 * fm.px[0] / 210 : null;
+  const f = await K.desenha(prop, { dpi, escala: a3 ? Math.SQRT2 : 1, pb, formato, pxmm });
   const t1 = performance.now();
   const out = { prop: { ...prop, frase: prop.frase.t }, ms: Math.round(t1 - t0) };
   if (saida.includes('previa') || saida.includes('png')) {
-    const comp = f.compoe(opc);
+    let comp = f.compoe(opc);
+    if (pxmm) comp = reduz(comp, 2);
+    out.wh = [comp.w, comp.h];
     out.msComp = Math.round(performance.now() - t1);
-    out.png = await b64(png(comp, Math.round(dpi * (a3 ? Math.SQRT2 : 1)), prop.frase.t));
+    out.png = await b64(png(comp, pxmm ? 72 : Math.round(dpi * (a3 ? Math.SQRT2 : 1)), prop.frase.t));
   }
   if (saida.includes('pdf')) {
-    const luz = !pb && pal.luz;
+    const luz = !pb && (pal.luz || pal.ciano);
     const comp = f.compoe({ ...opc, vetor: !!luz });
     out.pdf = await b64(pdf(comp, luz ? [] : f.vet, { folha: a3 ? 'A3' : 'A4', pb, titulo: prop.frase.t, ...(pb ? {} : { tinta: opc.tinta, acento: opc.acento }) }));
   }

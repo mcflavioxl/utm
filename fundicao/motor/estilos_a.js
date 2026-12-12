@@ -4,10 +4,9 @@ import * as R from './tratamentos.js';
 import * as C from './comum.js';
 import { ruido, hash2 } from './semente.js';
 
-const { W, H, MARG, CAMPO, ROD_Y } = C;
 
 // bloco de texto ancorado no topo ou na base de uma faixa
-export function blocoEm(linhas, k, { x = MARG, w = W - 2 * MARG, topo, base, hmax, modo = 'igual', vao = 0.1, alinha = 'esq', track = 0, sx = 1, corpoMax = 400 }) {
+export function blocoEm(linhas, k, { x = C.MARG, w = C.W - 2 * C.MARG, topo, base, hmax, modo = 'igual', vao = 0.1, alinha = 'esq', track = 0, sx = 1, corpoMax = 400 }) {
   let b = T.bloco(linhas, k, { x, y: 0, w, hmax, modo, vao, alinha, track, sx, corpoMax });
   const dy = base !== undefined ? base - b.y1 : topo - b.y0;
   b = { ...b, linhas: b.linhas.map((l) => ({ ...l, y: l.y + dy, caixa: { ...l.caixa, y0: l.caixa.y0 + dy, y1: l.caixa.y1 + dy } })), y0: b.y0 + dy, y1: b.y1 + dy };
@@ -39,10 +38,11 @@ export const fundicao = {
     { tipos: ['ceu', 'vulcao', 'micro', 'multidao'], fundo: 'escuro', opcional: true },
   ],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const [A, B] = cx.artes;
     const vTopo = r.chance(0.4);
     const corteTipo = r.de(['rasgado', 'tesoura', 'faixa', 'inteiro']);
-    const hV = r.entre(78, 104);
+    const hV = ev(r.entre(78, 104));
     const art = [CAMPO.x, CAMPO.y, CAMPO.w, CAMPO.h];
     // gravura base em preto
     const regA = f.imagem(A.img, art, { foco: A.meta.foco, zoom: r.entre(1, 1.2), espelho: r.chance(0.25) });
@@ -80,7 +80,7 @@ export const fundicao = {
       covB = R.multiplica(covB, g);
       f.aplica('M', covB);
     } else {
-      const cxs = CAMPO.x + r.entre(0.25, 0.75) * CAMPO.w, cys = CAMPO.y + r.entre(0.2, 0.5) * CAMPO.h, rr = r.entre(34, 62);
+      const cxs = CAMPO.x + r.entre(0.25, 0.75) * CAMPO.w, cys = CAMPO.y + r.entre(0.2, 0.5) * CAMPO.h, rr = ev(r.entre(34, 62), 0.6);
       const sol = f.mascara([cxs - rr, cys - rr, rr * 2, rr * 2], (ctx) => { ctx.beginPath(); ctx.arc(cxs, cys, rr, 0, Math.PI * 2); ctx.fill(); });
       f.aplica('M', R.grao(R.curva(sol, (v) => v * 0.92), f, { tam: 0.12, semente: 4 }), { pb: 'chapado' });
     }
@@ -100,16 +100,17 @@ export const lambe = {
   id: 'lambe', nome: 'Lambe', desc: 'cartaz de rua tipográfico: tipos de madeira, faixas chapadas, uma vinheta',
   papeis: [{ tipos: ['figura', 'vulcao', 'micro', 'instrumento', 'flor', 'ceu', 'multidao', 'paisagem'], opcional: true }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
     const npal = cx.linhas.join(' ').split(' ').length;
     let ls = maisLinhas(cx.linhas, npal >= 3 ? Math.min(npal, r.int(3, 5)) : cx.linhas.length);
     const temVinheta = A && r.chance(0.8);
-    let hVin = temVinheta ? r.entre(42, 60) : 0;
+    let hVin = temVinheta ? ev(r.entre(42, 60)) : 0;
     const posVin = r.de(['topo', 'base', 'meio']);
     const gap = 2.6;
     const fontes = ls.map((_, i) => (i % 2 === 0 ? (r.chance(0.7) ? 'anton' : 'bsd') : (r.chance(0.6) ? 'bsd' : 'anton')));
     // corpos: cada linha ocupa a largura, com teto de altura
-    const capMax = 64;
+    const capMax = ev(64, 0.5);
     let tams = ls.map((l, i) => Math.min(T.corpoParaLargura(l, fontes[i], CAMPO.w - 8), capMax / (fontes[i] === 'anton' ? 0.86 : 0.8)));
     const caps = () => tams.map((t, i) => t * (fontes[i] === 'anton' ? 0.86 : 0.8) + (temAcento(ls[i]) ? t * 0.2 : 0) + t * 0.12);
     const disp = CAMPO.h - hVin - (temVinheta ? gap * 2 : 0) - gap * (ls.length - 1) - 4;
@@ -176,9 +177,10 @@ export const xerox = {
     { tipos: ['micro', 'instrumento', 'diagrama', 'figura', 'flor'], opcional: true },
   ],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const [A, B] = cx.artes;
     // sol/mancha magma atrás
-    const scx = CAMPO.x + r.entre(0.2, 0.8) * CAMPO.w, scy = CAMPO.y + r.entre(0.15, 0.55) * CAMPO.h, sr = r.entre(40, 70);
+    const scx = CAMPO.x + r.entre(0.2, 0.8) * CAMPO.w, scy = CAMPO.y + r.entre(0.15, 0.55) * CAMPO.h, sr = ev(r.entre(40, 70), 0.6);
     const blob = f.mascara([scx - sr * 1.3, scy - sr * 1.3, sr * 2.6, sr * 2.6], (ctx) => {
       ctx.beginPath();
       const n = 40, s = r.int(1, 99);
@@ -204,7 +206,7 @@ export const xerox = {
     f.aplica('K', cov);
     // recorte de tesoura menor
     if (B) {
-      const bw = r.entre(55, 85), bh = bw * r.entre(0.8, 1.2);
+      const bw = ev(r.entre(55, 85), 0.7), bh = bw * r.entre(0.8, 1.2);
       const bx = r.chance(0.5) ? CAMPO.x + r.entre(0, 20) : CAMPO.x + CAMPO.w - bw - r.entre(0, 20);
       const by = gy + gh - bh * r.entre(0.35, 0.6);
       const cxB = [bx, by, bw, bh];
@@ -226,8 +228,9 @@ export const xerox = {
     if (r.chance(0.5)) fita(gx + gw * 0.5, gy + gh - 1, r.entre(-0.2, 0.2));
     // verso em tarjas
     const k = r.chance(0.5) ? 'arqn7' : 'monob';
-    const tams = cx.linhas.map((l) => Math.min(T.corpoParaLargura(l, k, CAMPO.w * r.entre(0.7, 0.92)), 30));
-    const alt = tams.reduce((s, t) => s + t * 1.25 + 2.2, 0);
+    let tams = cx.linhas.map((l) => Math.min(T.corpoParaLargura(l, k, CAMPO.w * r.entre(0.7, 0.92)), 30));
+    let alt = tams.reduce((s, t) => s + t * 1.25 + 2.2, 0);
+    if (C.ESC < 1 && alt > CAMPO.h * 0.55) { const q = (CAMPO.h * 0.55 - 2.2 * tams.length) / (alt - 2.2 * tams.length); tams = tams.map((t) => t * q); alt = CAMPO.h * 0.55; }
     let y = Math.min(ROD_Y - 6 - alt, Math.max(gy + gh * 0.55, CAMPO.y + CAMPO.h * 0.5));
     const lado = r.chance(0.5);
     for (let i = 0; i < cx.linhas.length; i++) {
@@ -257,12 +260,15 @@ export const espiral = {
     { tipos: ['ceu', 'vulcao'], fundo: 'escuro', opcional: true },
   ],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const [A, B] = cx.artes;
-    const Rmax = (W - 2 * MARG) / 2 - 1;
+    // o verso pede pelo menos ~37 mm embaixo; no quadrado e no post o disco encolhe
+    const Rmax = Math.min((W - 2 * MARG) / 2 - 1, (CAMPO.h - 10 - 37.5 * Math.sqrt(Math.min(1, C.ESC))) / 2);
+    const kd = Rmax / 96, kd2 = Math.sqrt(kd);
     const ccx = W / 2, ccy = CAMPO.y + Rmax + 2;
-    const Rd = r.entre(44, 54);
+    const Rd = r.entre(44, 54) * kd;
     // anel magma
-    const anel = f.mascara([ccx - Rd - 8, ccy - Rd - 8, (Rd + 8) * 2, (Rd + 8) * 2], (ctx) => { ctx.beginPath(); ctx.arc(ccx, ccy, Rd + 5.5, 0, Math.PI * 2); ctx.arc(ccx, ccy, Rd + 1.2, 0, Math.PI * 2, true); ctx.fill('evenodd'); });
+    const anel = f.mascara([ccx - Rd - 8, ccy - Rd - 8, (Rd + 8) * 2, (Rd + 8) * 2], (ctx) => { ctx.beginPath(); ctx.arc(ccx, ccy, Rd + 5.5 * kd2, 0, Math.PI * 2); ctx.arc(ccx, ccy, Rd + 1.2 * kd2, 0, Math.PI * 2, true); ctx.fill('evenodd'); });
     f.aplica('M', R.grao(anel, f, { tam: 0.12, semente: 3 }), { pb: 'chapado' });
     // disco: gravura em sulcos concêntricos
     const cxD = [ccx - Rd, ccy - Rd, Rd * 2, Rd * 2];
@@ -287,7 +293,7 @@ export const espiral = {
     }
     // espiral de texto
     const texto = cx.linhas.join(' ') + ' · ';
-    const passo = r.entre(10.5, 13), tam = passo * 0.92, r0 = Rd + 10, voltas = (Rmax - tam * 0.95 - r0) / passo;
+    const passo = r.entre(10.5, 13) * Math.pow(kd, 0.75), tam = passo * 0.92, r0 = Rd + 10 * kd, voltas = (Rmax - tam * 0.95 - r0) / passo;
     const pts = []; const a0 = -Math.PI / 2 + r.entre(-0.5, 0.5);
     const N = Math.ceil(voltas * 720);
     for (let i = 0; i <= N; i++) { const a = a0 + (i / 720) * Math.PI * 2, rr = r0 + passo * (a - a0) / (Math.PI * 2); pts.push([ccx + Math.cos(a) * rr, ccy + Math.sin(a) * rr]); }
@@ -308,9 +314,10 @@ export const estencil = {
   id: 'estencil', nome: 'Estêncil', desc: 'molde vazado em duas camadas, spray e letras de estêncil',
   papeis: [{ tipos: ['figura', 'micro', 'instrumento', 'vulcao', 'flor', 'ruina'], fundo: 'claro', grande: true, minTinta: 0.2 }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
     const vTopo = r.chance(0.45);
-    const hV = r.entre(70, 92);
+    const hV = ev(r.entre(70, 92));
     const area = vTopo ? [CAMPO.x, CAMPO.y + hV + 2, CAMPO.w, CAMPO.h - hV - 2] : [CAMPO.x, CAMPO.y, CAMPO.w, CAMPO.h - hV - 2];
     const reg = f.imagem(A.img, area, { ...C.enquadra(A.meta, r.entre(1, 1.2)), espelho: r.chance(0.3) });
     let d = C.tomDaArte(reg, A.meta, { gama: 0.8 });

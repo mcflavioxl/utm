@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FUNDIÇÃO.EXE · cartazes do Underground Tipo Magma</title>
-<meta name="description" content="Gerador de cartazes do EP Underground Tipo Magma (FLVXL): frases, gravuras em domínio público e várias estéticas, em PNG 300 dpi e PDF, cor e P&B.">
+<meta name="description" content="Gerador de cartazes do EP Underground Tipo Magma (FLVXL): frases, gravuras em domínio público e várias estéticas, em PNG 300 dpi e PDF, cor e P&B, e nos formatos de post, story e quadrado.">
 <meta name="theme-color" content="#0e0c0b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
@@ -20,11 +20,12 @@
 <body>
 <header class="topo">
   <h1><span>FUNDIÇÃO</span><b>.EXE</b></h1>
-  <p>cartazes do <em>Underground Tipo Magma</em> · verso + gravura em domínio público, em magma, em cores ou em neon</p>
+  <p>cartazes do <em>Underground Tipo Magma</em> · verso + gravura em domínio público, em magma, em cores, em neon ou em cianotipia, para imprimir e para a rede</p>
 </header>
 
 <main class="palco">
   <section class="previa" aria-label="Cartaz">
+    <div class="formatos" id="optFormato" role="group" aria-label="Formato"></div>
     <div class="folha" id="folha">
       <canvas id="tela" width="420" height="594" aria-label="Prévia do cartaz"></canvas>
       <div class="fundindo" id="fundindo" hidden><span>fundindo…</span></div>
@@ -128,15 +129,20 @@
 <div class="veu" id="veuBaixar" hidden>
   <div class="caixa" role="dialog" aria-label="Baixar">
     <div class="caixa-topo"><h2>BAIXAR</h2><button class="x" data-fecha>fechar</button></div>
-    <label class="rotulo">Tamanho</label>
-    <div class="filtros" id="optFolha"><button data-v="A4" aria-pressed="true">A4</button><button data-v="A3">A3</button></div>
+    <div id="blocoFolha">
+      <label class="rotulo">Tamanho</label>
+      <div class="filtros" id="optFolha"><button data-v="A4" aria-pressed="true">A4</button><button data-v="A3">A3</button></div>
+    </div>
+    <p class="nota" id="notaRede" hidden></p>
     <label class="rotulo">Versão</label>
     <div class="filtros" id="optVersao"><button data-v="cor" aria-pressed="true">na cor escolhida</button><button data-v="pb">P&amp;B</button><button data-v="ambas">as duas</button></div>
     <div class="linha-bts col">
       <button class="bt magma" id="btPNG">PNG 300 DPI</button>
       <button class="bt magma" id="btPDF">PDF PARA IMPRIMIR</button>
       <button class="bt" id="btZip">PNG + PDF (ZIP)</button>
+      <button class="bt" id="btLegenda" hidden>COPIAR LEGENDA DO POST</button>
     </div>
+    <pre class="legenda-post" id="previaLegenda" hidden></pre>
     <p class="nota" id="notaBaixar"></p>
     <p class="estado" id="estado" aria-live="polite"></p>
   </div>
