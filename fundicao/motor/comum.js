@@ -5,11 +5,40 @@ import * as T from './tipo.js';
 import * as R from './tratamentos.js';
 import { ruido, hash2 } from './semente.js';
 
-export const W = 210, H = 297, MARG = 8;
+export const MARG = 8;
 export const TOPO_H = 9.5;            // faixa do cabeçalho
 export const ROD_H = 29;              // faixa do rodapé
-export const ROD_Y = H - MARG - ROD_H;
-export const CAMPO = { x: MARG, y: MARG + TOPO_H, w: W - 2 * MARG, h: ROD_Y - MARG - TOPO_H - 3 };
+const CAMPO_A4 = 297 - 2 * MARG - ROD_H - TOPO_H - 3;   // 239,5 mm
+
+// ---------- formatos ----------
+// O desenho tem sempre 210 mm de largura; a altura muda com a proporção.
+// No story, o cartaz A4 inteiro fica no meio e as faixas de cima e de baixo viram "muro":
+// é ali que o Instagram põe o nome do perfil e a caixa de resposta.
+const H_STORY = 210 * 16 / 9;
+export const FORMATOS = [
+  { id: 'cartaz', nome: 'Cartaz', desc: 'A4 ou A3, para imprimir', H: 297 },
+  { id: 'post', nome: 'Post', desc: '4:5 · 1080 × 1350 px · feed', H: 262.5, px: [1080, 1350] },
+  { id: 'story', nome: 'Story', desc: '9:16 · 1080 × 1920 px · story e status', H: H_STORY, px: [1080, 1920], muro: (H_STORY - 297) / 2 },
+  { id: 'quadrado', nome: 'Quadrado', desc: '1:1 · 1080 × 1080 px · feed', H: 210, px: [1080, 1080] },
+];
+export const formatoPorId = (id) => FORMATOS.find((f) => f.id === id) || FORMATOS[0];
+
+// geometria do formato em uso (as estéticas leem na hora de desenhar)
+export let W = 210, H = 297, FORMATO = 'cartaz', MURO = 0;
+export let TOPO_Y = MARG, ROD_Y = H - MARG - ROD_H;
+export let CAMPO = { x: MARG, y: MARG + TOPO_H, w: W - 2 * MARG, h: CAMPO_A4 };
+export let ESC = 1;                   // altura do campo em relação ao A4 (1 no cartaz e no story)
+export function defineFormato(id) {
+  const fm = formatoPorId(id);
+  FORMATO = fm.id; W = 210; H = fm.H; MURO = fm.muro || 0;
+  TOPO_Y = MURO + MARG;
+  ROD_Y = H - MURO - MARG - ROD_H;
+  CAMPO = { x: MARG, y: TOPO_Y + TOPO_H, w: W - 2 * MARG, h: ROD_Y - TOPO_Y - TOPO_H - 3 };
+  ESC = CAMPO.h / CAMPO_A4;
+  return fm;
+}
+// tamanho fixo pensado para o A4, ajustado à altura disponível
+export const ev = (mm, expoente = 1) => mm * Math.pow(Math.min(1, ESC), expoente);
 
 // ---------- textos do cabeçalho ----------
 export function cabecalho(frase, faixas) {
@@ -28,7 +57,7 @@ const FONTES_ROD = {
 };
 
 // ---------- cabeçalho ----------
-export function topo(cx, { esq, dir, fonte = 'anton', cor = 'K', regua = true, apaga = true, y = MARG } = {}) {
+export function topo(cx, { esq, dir, fonte = 'anton', cor = 'K', regua = true, apaga = true, y = TOPO_Y } = {}) {
   const f = cx.f, fs = FONTES_ROD[fonte] || FONTES_ROD.anton, k = fs.topo;
   const tam = k === 'pixel' ? 2.9 : k === 'mono' ? 3.0 : 3.4;
   if (apaga) f.apagaRet(MARG - 1, y - 1, W - 2 * MARG + 2, TOPO_H - 1);
@@ -219,6 +248,6 @@ export function gradiente(cx, caixaMM, de, ate, paradas) {
 
 // destaque claro (amarelo, girassol) some em traço fino no papel branco: as estéticas engrossam o traço
 export function destaqueClaro(cx) {
-  const p = cx.paleta; if (!p || p.luz || cx.pb) return false;
+  const p = cx.paleta; if (!p || p.luz || p.ciano || cx.pb) return false;
   const [r, g, b] = p.acento; return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66;
 }

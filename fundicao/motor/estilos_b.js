@@ -5,7 +5,6 @@ import * as C from './comum.js';
 import { ruido, hash2 } from './semente.js';
 import { blocoEm } from './estilos_a.js';
 
-const { W, MARG, CAMPO, ROD_Y } = C;
 const linhaTinta = (cx) => (cx.pb ? 'K' : 'M');   // traço fino em magma vira preto no P&B (hachura comeria o traço)
 
 // ============ 6. GLITCH ============
@@ -13,6 +12,7 @@ export const glitch = {
   id: 'glitch', nome: 'Glitch', desc: 'sinal corrompido: faixas deslocadas, canal magma fora do lugar, linhas de varredura',
   papeis: [{ tipos: ['figura', 'multidao', 'vulcao', 'ruina', 'micro', 'instrumento', 'paisagem'], grande: true, cheia: true }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
     const art = [CAMPO.x, CAMPO.y, CAMPO.w, CAMPO.h];
     const reg = f.imagem(A.img, art, { foco: A.meta.foco, zoom: r.entre(1.05, 1.3) });
@@ -41,8 +41,8 @@ export const glitch = {
     // verso fatiado
     const k = r.chance(0.6) ? 'anton' : 'pixelb';
     const vTopo = r.chance(0.4);
-    const b = vTopo ? blocoEm(cx.linhas, k, { topo: CAMPO.y + 3, hmax: 90, modo: 'igual', vao: 0.1, corpoMax: 70 })
-      : blocoEm(cx.linhas, k, { base: ROD_Y - 6, hmax: 90, modo: 'igual', vao: 0.1, corpoMax: 70 });
+    const b = vTopo ? blocoEm(cx.linhas, k, { topo: CAMPO.y + 3, hmax: ev(90), modo: 'igual', vao: 0.1, corpoMax: 70 })
+      : blocoEm(cx.linhas, k, { base: ROD_Y - 6, hmax: ev(90), modo: 'igual', vao: 0.1, corpoMax: 70 });
     const cs = T.blocoCmds(b);
     const mt = f.mascaraCmds(cs, 6);
     const halo = R.curva(R.desfoca(mt, 1.4 * f.pxmm), (v) => (v > 0.03 ? 1 : 0));
@@ -61,6 +61,7 @@ export const oitobit = {
   id: 'oitobit', nome: '8-bit', desc: 'tela de jogo antigo: pixel grosso, pontilhado ordenado, pôr do sol em magma',
   papeis: [{ tipos: ['figura', 'vulcao', 'instrumento', 'micro', 'ruina', 'paisagem', 'multidao'], grande: true }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
     const pix = r.entre(1.05, 1.5);
     const sx = CAMPO.x + 3, sw = CAMPO.w - 6, sy = CAMPO.y + 3, sh = Math.round(CAMPO.h * r.entre(0.56, 0.64));
@@ -103,11 +104,12 @@ export const micelio = {
   id: 'micelio', nome: 'Micélio', desc: 'placa de cultura: a gravura na lâmina e hifas de magma crescendo pelo papel',
   papeis: [{ tipos: ['micro', 'flor', 'instrumento', 'figura', 'ceu'] }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
-    const dr = r.entre(46, 58);
+    const dr = ev(r.entre(46, 58));
     const dcx = r.chance(0.5) ? W / 2 + r.entre(-18, 18) : r.entre(MARG + dr + 2, W - MARG - dr - 2);
-    const dcy = CAMPO.y + dr + r.entre(6, 26);
-    const b = blocoEm(cx.linhas, r.chance(0.5) ? 'anton' : 'bsd', { base: ROD_Y - 6, hmax: r.entre(62, 82), modo: 'igual', vao: 0.1, corpoMax: 66 });
+    const dcy = CAMPO.y + dr + ev(r.entre(6, 26));
+    const b = blocoEm(cx.linhas, r.chance(0.5) ? 'anton' : 'bsd', { base: ROD_Y - 6, hmax: ev(r.entre(62, 82)), modo: 'igual', vao: 0.1, corpoMax: 66 });
     const vb = [b.x0 - 4, b.y0 - 5, b.x1 - b.x0 + 8, b.y1 - b.y0 + 9];
     // hifas
     const sem = r.int(1, 9999), grosso = C.destaqueClaro(cx);
@@ -169,6 +171,7 @@ export const laudo = {
   id: 'laudo', nome: 'Laudo', desc: 'laudo de laboratório: amostra na lâmina, campos datilografados, carimbo magma',
   papeis: [{ tipos: ['micro', 'instrumento', 'diagrama', 'ceu', 'flor', 'figura'] }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
     const x0 = MARG, w = W - 2 * MARG;
     let y = CAMPO.y + 2;
@@ -256,8 +259,10 @@ export const carta = {
   id: 'carta', nome: 'Carta celeste', desc: 'mapa do céu: a gravura num planisfério com grade, constelação em magma',
   papeis: [{ tipos: ['ceu', 'micro', 'vulcao'], fundo: 'escuro', exige: 'escuro' }],
   desenha(cx) {
+    const { W, H, MARG, CAMPO, ROD_Y, ev } = C;
     const { f, r } = cx; const A = cx.artes[0];
-    const Rc = r.entre(84, 92), ccx = W / 2, ccy = CAMPO.y + Rc + 5;
+    const kc = Math.min(1, (CAMPO.h - 21 - 42 * Math.sqrt(Math.min(1, C.ESC))) / 176), kc2 = Math.sqrt(kc);
+    const Rc = r.entre(84, 92) * kc, ccx = W / 2, ccy = CAMPO.y + Rc + 5;
     const disco = [ccx - Rc, ccy - Rc, Rc * 2, Rc * 2];
     const reg = f.imagem(A.img, disco, { foco: A.meta.foco, zoom: r.entre(1, 1.3), giro: r.entre(-20, 20) });
     const circ = f.mascara(disco, (ctx) => { ctx.beginPath(); ctx.arc(ccx, ccy, Rc, 0, Math.PI * 2); ctx.fill(); });
@@ -268,21 +273,22 @@ export const carta = {
     // grade (em papel)
     const grade = f.mascara(disco, (ctx) => {
       ctx.lineWidth = 0.28;
-      for (let rr = 15; rr < Rc; rr += 15) { ctx.beginPath(); ctx.arc(ccx, ccy, rr, 0, Math.PI * 2); ctx.stroke(); }
+      for (let rr = 15 * kc2; rr < Rc; rr += 15 * kc2) { ctx.beginPath(); ctx.arc(ccx, ccy, rr, 0, Math.PI * 2); ctx.stroke(); }
       for (let a = 0; a < 12; a++) { ctx.beginPath(); ctx.moveTo(ccx, ccy); ctx.lineTo(ccx + Math.cos(a * Math.PI / 6) * Rc, ccy + Math.sin(a * Math.PI / 6) * Rc); ctx.stroke(); }
     });
     f.apaga(R.multiplica(grade, circ), ['K', 'M']);
     // constelação: pontos mais claros ligados
     const pts = [];
     const cand = [];
-    for (let Y = ccy - Rc + 6; Y < ccy + Rc - 6; Y += 4) for (let X = ccx - Rc + 6; X < ccx + Rc - 6; X += 4) {
+    const pa = 4 * kc2;
+    for (let Y = ccy - Rc + 6; Y < ccy + Rc - 6; Y += pa) for (let X = ccx - Rc + 6; X < ccx + Rc - 6; X += pa) {
       if (Math.hypot(X - ccx, Y - ccy) > Rc - 6) continue;
       const i = Math.min(dL.w - 1, Math.max(0, Math.round(X * f.pxmm) - dL.x0)), j = Math.min(dL.h - 1, Math.max(0, Math.round(Y * f.pxmm) - dL.y0));
       cand.push([dL.a[j * dL.w + i] + hash2(Math.round(X), Math.round(Y), 5) * 0.06, X, Y]);
     }
     cand.sort((a, b) => b[0] - a[0]);
     const nmax = r.int(6, 9);
-    for (const c of cand) { if (pts.length >= nmax) break; if (pts.every((p) => Math.hypot(p[0] - c[1], p[1] - c[2]) > 18)) pts.push([c[1], c[2]]); }
+    for (const c of cand) { if (pts.length >= nmax) break; if (pts.every((p) => Math.hypot(p[0] - c[1], p[1] - c[2]) > 18 * kc)) pts.push([c[1], c[2]]); }
     const ordem = [pts.shift()]; while (pts.length) { const u = ordem[ordem.length - 1]; let bi = 0, bd = Infinity; pts.forEach((p, i) => { const dd = Math.hypot(p[0] - u[0], p[1] - u[1]); if (dd < bd) { bd = dd; bi = i; } }); ordem.push(pts.splice(bi, 1)[0]); }
     const cons = f.mascara(disco, (ctx) => {
       if (!ordem[0]) return;

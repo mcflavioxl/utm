@@ -10,8 +10,9 @@ import { PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra } from
 import { ACERVO } from '../dados/acervo.js';
 import { FRASES, FAIXAS } from '../dados/frases.js';
 
-export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta, EC.neon];
+export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta, EC.neon, EC.fotograma];
 export const estiloPorId = (id) => ESTILOS.find((e) => e.id === id) || ESTILOS[0];
+export const { FORMATOS, formatoPorId } = C;
 export { FRASES, FAIXAS, ACERVO, PAPEL_BRANCO, PAPEL_CREME, PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra };
 
 // ---------- gravuras: acervo + importadas pela pessoa ----------
@@ -49,7 +50,7 @@ export function escolheArtes(est, frase, r, fixas = []) {
   const out = [];
   est.papeis.forEach((papel, i) => {
     if (fixas[i]) { out.push(fixas[i]); return; }
-    if (papel.opcional && r.chance(0.2)) { out.push(null); return; }
+    if (papel.opcional && r.chance(papel.pula ?? 0.2)) { out.push(null); return; }
     let cands = todasArtes().filter((m) => papel.tipos.includes(m.tipo) && !usadas.has(m.id) && (!papel.exige || m.fundo === papel.exige));
     if (!cands.length) cands = todasArtes().filter((m) => papel.tipos.includes(m.tipo) && !usadas.has(m.id));
     if (!cands.length) cands = todasArtes().filter((m) => !usadas.has(m.id));
@@ -59,7 +60,7 @@ export function escolheArtes(est, frase, r, fixas = []) {
       const pequena = !m.importada && Math.max(m.w, m.h) < 800;
       const p = 1 + 2.2 * (m.temas || []).filter((t) => temas.includes(t)).length + (papel.fundo && m.fundo === papel.fundo ? 1.6 : 0)
         + (m.importada ? 2 : 0) - (papel.grande && pequena ? 3.5 : 0) - (papel.cheia && m.tinta < 0.16 ? 2.5 : 0)
-        - (papel.minTinta && m.tinta < papel.minTinta ? 6 : 0) + r() * 2.6;
+        - (papel.minTinta && m.tinta < papel.minTinta ? 6 : 0) - (papel.solta && !C.isolada(m) ? 6 : 0) + r() * 2.6;
       if (p > mp) { mp = p; melhor = m; }
     }
     out.push(melhor ? melhor.id : null);
@@ -90,6 +91,7 @@ export function propostas(n, { frase, estilos, artes, familia = 'magma' } = {}) 
   const r = rng(sementeNova());
   let lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
   if (familia === 'cyber' && !estilos) lista = ['neon', ...lista.filter((e) => e !== 'neon')];
+  if (familia === 'ciano' && !estilos) lista = ['fotograma', ...lista.filter((e) => e !== 'fotograma')];
   const pals = r.embaralha(paletasDa(familia).map((p) => p.id));
   const out = [];
   for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova(), paleta: pals[i % pals.length] }));
@@ -104,7 +106,7 @@ export const RODAPE_PADRAO = {
 };
 
 // ---------- desenho ----------
-export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RODAPE_PADRAO } = {}) {
+export async function desenha(prop, { dpi = 60, escala = 1, pxmm = null, pb = false, rod = RODAPE_PADRAO, formato = 'cartaz' } = {}) {
   const est = estiloPorId(prop.estilo);
   const artes = [];
   for (let i = 0; i < est.papeis.length; i++) {
@@ -116,7 +118,10 @@ export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RO
   }
   // papel obrigatório sem gravura: usa qualquer uma
   if (!artes[0]) { const id = escolheArtes(est, prop.frase, rng(prop.semente), [])[0]; artes[0] = { meta: metaDe(id), img: await imagem(id) }; }
-  const f = new Folha({ dpi, escala, pb, semente: prop.semente });
+  // daqui até o fim é síncrono: a geometria do formato vale só para este desenho
+  const fm = C.defineFormato(formato);
+  const f = new Folha({ dpi, escala, pxmm, pb, semente: prop.semente, H: fm.H });
+  f.muro = fm.muro || 0;
   const r = rng((prop.semente ^ 0x9e3779b9) >>> 0);
   f.desreg = [r.entre(0.5, 1.1) * r.sinal(), r.entre(0.3, 0.8)];
   const usadas = artes.filter(Boolean);
@@ -127,7 +132,7 @@ export async function desenha(prop, { dpi = 60, escala = 1, pb = false, rod = RO
     cab: C.cabecalho(prop.frase, FAIXAS),
   };
   C.MODO.pb = pb;
-  try { est.desenha(cx); } finally { C.MODO.pb = false; }
+  try { est.desenha(cx); } finally { C.MODO.pb = false; C.defineFormato('cartaz'); }
   return f;
 }
 

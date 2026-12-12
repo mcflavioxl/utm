@@ -8,22 +8,44 @@ const enc = new TextEncoder();
 function u32(v) { return new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]); }
 function bloco(tipo, dados) { const t = enc.encode(tipo); return [u32(dados.length), t, dados, u32(crc([t, dados]))]; }
 
+// redução por média de blocos (o desenho de rede é feito no dobro do tamanho e reduzido: letra e retícula sem serrilhado)
+export function reduz(comp, fator = 2) {
+  const w = Math.floor(comp.w / fator), h = Math.floor(comp.h / fator), n = fator * fator;
+  if (comp.tipo === 'cinza') {
+    const out = new Uint8Array(w * h), src = comp.cinza;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let sm = 0;
+      for (let j = 0; j < fator; j++) { const o = (y * fator + j) * comp.w + x * fator; for (let i = 0; i < fator; i++) sm += src[o + i]; }
+      out[y * w + x] = Math.round(sm / n);
+    }
+    return { tipo: 'cinza', w, h, cinza: out };
+  }
+  const out = new Uint8Array(w * h * 3), p = comp.pal, idx = comp.idx;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0;
+    for (let j = 0; j < fator; j++) { const o = (y * fator + j) * comp.w + x * fator; for (let i = 0; i < fator; i++) { const q = idx[o + i] * 3; r += p[q]; g += p[q + 1]; b += p[q + 2]; } }
+    const d = (y * w + x) * 3; out[d] = Math.round(r / n); out[d + 1] = Math.round(g / n); out[d + 2] = Math.round(b / n);
+  }
+  return { tipo: 'rgb', w, h, rgb: out };
+}
+
 export function png(comp, dpi = 300, texto = '') {
-  const { w, h } = comp, cinza = comp.tipo === 'cinza', src = cinza ? comp.cinza : comp.idx;
-  const raw = new Uint8Array((w + 1) * h);
+  const { w, h } = comp, cinza = comp.tipo === 'cinza', rgb = comp.tipo === 'rgb';
+  const src = cinza ? comp.cinza : rgb ? comp.rgb : comp.idx, bpp = rgb ? 3 : 1, lw = w * bpp;
+  const raw = new Uint8Array((lw + 1) * h);
   for (let y = 0; y < h; y++) {
-    const o = y * (w + 1);
-    if (cinza) { // filtro Sub: comprime melhor tons contínuos
-      raw[o] = 1; const r = y * w;
-      raw[o + 1] = src[r];
-      for (let x = 1; x < w; x++) raw[o + 1 + x] = (src[r + x] - src[r + x - 1]) & 255;
+    const o = y * (lw + 1);
+    if (cinza || rgb) { // filtro Sub: comprime melhor tons contínuos
+      raw[o] = 1; const r = y * lw;
+      for (let x = 0; x < bpp; x++) raw[o + 1 + x] = src[r + x];
+      for (let x = bpp; x < lw; x++) raw[o + 1 + x] = (src[r + x] - src[r + x - bpp]) & 255;
     } else { raw[o] = 0; raw.set(src.subarray(y * w, y * w + w), o + 1); }
   }
   const z = fflate.zlibSync(raw, { level: 6 });
-  const ihdr = new Uint8Array(13); ihdr.set(u32(w), 0); ihdr.set(u32(h), 4); ihdr[8] = 8; ihdr[9] = cinza ? 0 : 3;
+  const ihdr = new Uint8Array(13); ihdr.set(u32(w), 0); ihdr.set(u32(h), 4); ihdr[8] = 8; ihdr[9] = cinza ? 0 : rgb ? 2 : 3;
   const ppm = Math.round(dpi / 0.0254), phys = new Uint8Array(9); phys.set(u32(ppm), 0); phys.set(u32(ppm), 4); phys[8] = 1;
   const partes = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), ...bloco('IHDR', ihdr)];
-  if (!cinza) partes.push(...bloco('PLTE', comp.pal));
+  if (!cinza && !rgb) partes.push(...bloco('PLTE', comp.pal));
   partes.push(...bloco('pHYs', phys));
   if (texto) partes.push(...bloco('tEXt', enc.encode('Software\0FUNDIÇÃO.EXE · ' + texto.normalize('NFD').replace(/[^\x20-\x7e]/g, ''))));
   partes.push(...bloco('IDAT', z), ...bloco('IEND', new Uint8Array(0)));

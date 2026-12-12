@@ -2,7 +2,7 @@
 import * as T from './motor/tipo.js';
 import * as K from './motor/compositor.js';
 import { imageData, PAPEL_BRANCO, PAPEL_CREME } from './motor/folha.js';
-import { png, pdf, zip } from './motor/exporta.js';
+import { png, pdf, zip, reduz } from './motor/exporta.js';
 import { geraFrase, temasDe } from './dados/gerador.js';
 import { TEMAS } from './dados/frases.js';
 import { rng, sementeNova } from './motor/semente.js';
@@ -16,21 +16,23 @@ const TIPOS = { todos: 'todas', figura: 'figuras', multidao: 'multidão', vulcao
 
 // ---------- estado ----------
 const E = Object.assign({
-  prop: null, fixas: [], rod: { ...K.RODAPE_PADRAO }, papel: 'branco', folha: 'A4', versao: 'cor', vista: 'cor',
+  prop: null, fixas: [], rod: { ...K.RODAPE_PADRAO }, papel: 'branco', folha: 'A4', versao: 'cor', vista: 'cor', formato: 'cartaz',
   filtroFonte: 'todas', filtroTema: null, filtroTipo: 'todos', slot: 0,
 }, ler());
 function ler() { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } }
 function salva() {
   try {
-    const { prop, fixas, rod, papel, folha, versao, filtroFonte } = E;
+    const { prop, fixas, rod, papel, folha, versao, filtroFonte, formato } = E;
     const p = prop ? { ...prop, artes: prop.artes.map((id) => (id && id.startsWith('imp-') ? null : id)) } : null;
-    localStorage.setItem(CHAVE, JSON.stringify({ prop: p, fixas: fixas.map((id) => (id && id.startsWith('imp-') ? null : id)), rod, papel, folha, versao, filtroFonte }));
+    localStorage.setItem(CHAVE, JSON.stringify({ prop: p, fixas: fixas.map((id) => (id && id.startsWith('imp-') ? null : id)), rod, papel, folha, versao, filtroFonte, formato }));
   } catch (e) { /* armazenamento indisponível: segue sem lembrar */ }
 }
 const papelRGB = () => (E.papel === 'creme' ? PAPEL_CREME : PAPEL_BRANCO);
 const estiloAtual = () => K.estiloPorId(E.prop.estilo);
 const paletaAtual = () => K.paletaPorId(E.prop && E.prop.paleta);
 const familiaAtual = () => paletaAtual().familia;
+const formatoAtual = () => K.formatoPorId(E.formato);
+const ehRede = () => !!formatoAtual().px;
 
 // ---------- desenho da prévia ----------
 let geracao = 0;
@@ -42,7 +44,7 @@ async function previa() {
   const larg = Math.min(560, (cv.getBoundingClientRect().width || 420)) * Math.min(2, window.devicePixelRatio || 1);
   const dpi = Math.max(40, Math.min(115, larg / (210 / 25.4)));
   try {
-    const f = await K.desenha(E.prop, { dpi, pb: E.vista === 'pb', rod: E.rod });
+    const f = await K.desenha(E.prop, { dpi, pb: E.vista === 'pb', rod: E.rod, formato: E.formato });
     if (meu !== geracao) return;
     const comp = f.compoe(E.vista === 'pb' ? { papel: papelRGB() } : K.opcoesCompor(paletaAtual(), papelRGB()));
     cv.width = comp.w; cv.height = comp.h;
@@ -64,7 +66,8 @@ function legenda() {
   const artes = E.prop.artes.filter(Boolean).map((id) => K.metaDe(id)).filter(Boolean);
   const cred = artes.map((m) => `${m.titulo || m.obra} (${m.autor}, ${m.ano})`).join(' + ');
   const pal = paletaAtual();
-  $('legenda').innerHTML = `<b>${est.nome}</b>${pal.id !== 'magma' ? ' · paleta ' + pal.nome : ''} · ${origemFrase(E.prop.frase)}${cred ? ' · ' + esc(cred) : ''}`;
+  const fm = formatoAtual();
+  $('legenda').innerHTML = `<b>${est.nome}</b>${pal.id !== 'magma' ? ' · paleta ' + pal.nome : ''}${fm.px ? ' · ' + fm.nome.toLowerCase() + ' ' + fm.px.join(' × ') : ''} · ${origemFrase(E.prop.frase)}${cred ? ' · ' + esc(cred) : ''}`;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -103,7 +106,7 @@ function desenhaCores() {
     b.setAttribute('aria-pressed', String(fa.id === familiaAtual()));
     b.onclick = () => {
       if (fa.id === familiaAtual()) return;
-      const paleta = fa.id === 'cyber' ? 'neon' : fa.id === 'magma' ? 'magma' : K.sorteiaPaleta('cores', null);
+      const paleta = { cyber: 'neon', magma: 'magma', ciano: 'prussia' }[fa.id] || K.sorteiaPaleta(fa.id, null);
       E.prop = { ...E.prop, paleta }; desenhaCores(); previa();
     };
     fam.appendChild(b);
@@ -120,6 +123,23 @@ function desenhaCores() {
     b.onclick = () => { E.prop = { ...E.prop, paleta: p.id }; desenhaCores(); previa(); };
     box.appendChild(b);
   }
+}
+
+// ---------- formato: cartaz, post, story, quadrado ----------
+function desenhaFormatos() {
+  const box = $('optFormato'); box.innerHTML = '';
+  for (const fm of K.FORMATOS) {
+    const b = document.createElement('button'); b.dataset.v = fm.id; b.title = fm.desc;
+    b.setAttribute('aria-pressed', String(fm.id === E.formato));
+    b.setAttribute('aria-label', `${fm.nome}: ${fm.desc}`);
+    b.innerHTML = `<i style="width:${(20 * 210 / fm.H).toFixed(1)}px"></i><span>${fm.nome.toUpperCase()}</span>`;
+    b.onclick = () => { if (E.formato === fm.id) return; E.formato = fm.id; desenhaFormatos(); aplicaFormato(); previa(); };
+    box.appendChild(b);
+  }
+}
+function aplicaFormato() {
+  const fm = formatoAtual(), el = $('folha');
+  el.style.aspectRatio = `210 / ${fm.H}`; el.dataset.formato = fm.id;
 }
 
 // ---------- frases ----------
@@ -242,7 +262,7 @@ async function propostas() {
   const fr = E.prop.frase;
   const lista = K.propostas(6, { frase: fr, familia: familiaAtual() });
   for (const p of lista) {
-    const b = document.createElement('button'); b.className = 'prop';
+    const b = document.createElement('button'); b.className = 'prop'; b.style.aspectRatio = `210 / ${formatoAtual().H}`;
     const cv = document.createElement('canvas'); b.appendChild(cv);
     const pp = K.paletaPorId(p.paleta);
     const sp = document.createElement('span'); sp.textContent = K.estiloPorId(p.estilo).nome.toUpperCase() + (pp.id !== 'magma' ? ' · ' + pp.nome.toUpperCase() : ''); b.appendChild(sp);
@@ -254,7 +274,7 @@ async function propostas() {
     if ($('veuPropostas').hidden) return;
     await quadro();
     try {
-      const f = await K.desenha(lista[i], { dpi: 42, rod: E.rod });
+      const f = await K.desenha(lista[i], { dpi: 42, rod: E.rod, formato: E.formato });
       const comp = f.compoe(K.opcoesCompor(K.paletaPorId(lista[i].paleta), papelRGB()));
       const cv = botoes[i].querySelector('canvas'); cv.width = comp.w; cv.height = comp.h;
       cv.getContext('2d').putImageData(imageData(comp), 0, 0);
@@ -272,28 +292,40 @@ function estado(msg, erro = false) { const e = $('estado'); e.textContent = msg;
 async function exporta(tipo) {
   const bts = ['btPNG', 'btPDF', 'btZip'].map($); bts.forEach((b) => (b.disabled = true));
   const versoes = E.versao === 'ambas' ? [false, true] : [E.versao === 'pb'];
-  const a3 = E.folha === 'A3';
+  const fm = formatoAtual(), rede = !!fm.px;
+  const a3 = !rede && E.folha === 'A3';
   const dpi = a3 && movel ? 260 : 300;
   const arquivos = [];
   try {
     const pal = paletaAtual();
     for (const pb of versoes) {
-      const sufixo = `${E.folha}-${pb ? 'pb' : pal.id === 'magma' ? 'cor' : pal.id}`;
-      const luz = !pb && pal.luz;
+      const cor = pb ? 'pb' : pal.id === 'magma' ? 'cor' : pal.id;
+      const soRaster = !pb && (pal.luz || pal.ciano);   // neon e cianotipia: o PDF leva a imagem inteira
+      const opc = pb ? { papel: papelRGB() } : K.opcoesCompor(pal, papelRGB());
+      if (rede) {
+        // rede: desenha no dobro e reduz (letra e retícula sem serrilhado), no tamanho exato em pixels
+        estado(`Fundindo o ${fm.nome.toLowerCase()} ${pb ? 'P&B' : 'em cor'} (${fm.px.join(' × ')} px)…`); await quadro();
+        const f = await K.desenha(E.prop, { pxmm: 2 * fm.px[0] / 210, pb, rod: E.rod, formato: fm.id });
+        estado('Gravando o PNG…'); await quadro();
+        arquivos.push([K.nomeArquivo(E.prop, `${fm.id}-${cor}`) + '.png', png(reduz(f.compoe(opc), 2), 72, E.prop.frase.t)]);
+        continue;
+      }
+      const sufixo = `${E.folha}-${cor}`;
       estado(`Fundindo ${E.folha} ${pb ? 'P&B' : 'em cor'} em ${dpi} dpi…`); await quadro();
       const f = await K.desenha(E.prop, { dpi, escala: a3 ? Math.SQRT2 : 1, pb, rod: E.rod });
       const nome = K.nomeArquivo(E.prop, sufixo);
       if (tipo === 'png' || tipo === 'zip') {
         estado('Gravando o PNG…'); await quadro();
-        arquivos.push([nome + '.png', png(f.compoe(pb ? { papel: papelRGB() } : K.opcoesCompor(pal, papelRGB())), dpi, E.prop.frase.t)]);
+        arquivos.push([nome + '.png', png(f.compoe(opc), dpi, E.prop.frase.t)]);
       }
       if (tipo === 'pdf' || tipo === 'zip') {
         estado('Montando o PDF…'); await quadro();
-        const opc = pb ? { papel: PAPEL_BRANCO } : K.opcoesCompor(pal, PAPEL_BRANCO);
-        arquivos.push([nome + '.pdf', pdf(f.compoe({ ...opc, vetor: !!luz }), luz ? [] : f.vet, { folha: E.folha, pb, titulo: E.prop.frase.t.replace(/ \/ /g, ' '), ...(pb ? {} : { tinta: opc.tinta, acento: opc.acento }) })]);
+        const opcPdf = pb ? { papel: PAPEL_BRANCO } : K.opcoesCompor(pal, PAPEL_BRANCO);
+        arquivos.push([nome + '.pdf', pdf(f.compoe({ ...opcPdf, vetor: !!soRaster }), soRaster ? [] : f.vet, { folha: E.folha, pb, titulo: E.prop.frase.t.replace(/ \/ /g, ' '), ...(pb || soRaster ? {} : { tinta: opcPdf.tinta, acento: opcPdf.acento }) })]);
       }
     }
-    if (tipo === 'zip') { estado('Juntando no ZIP…'); await quadro(); baixaArquivo(await zip(arquivos), K.nomeArquivo(E.prop, E.folha) + '.zip'); }
+    const nomeZip = K.nomeArquivo(E.prop, rede ? fm.id : E.folha) + '.zip';
+    if (tipo === 'zip') { estado('Juntando no ZIP…'); await quadro(); baixaArquivo(await zip(arquivos), nomeZip); }
     else for (const [n, b] of arquivos) { baixaArquivo(b, n); await new Promise((ok) => setTimeout(ok, 400)); }
     const mb = arquivos.reduce((s, [, b]) => s + b.size, 0) / 1048576;
     estado(`Pronto: ${arquivos.length} arquivo${arquivos.length > 1 ? 's' : ''} (${mb.toFixed(1)} MB).`);
@@ -302,6 +334,31 @@ async function exporta(tipo) {
     estado('Não deu para gerar: ' + e.message + (a3 ? ' Tente o A4, que pede menos memória.' : ''), true);
   }
   bts.forEach((b) => (b.disabled = false));
+}
+
+// legenda pronta para o post: o verso, a chamada com o link e os créditos das gravuras (que na imagem ficam miúdos)
+function textoLegenda() {
+  const r = E.rod, partes = [E.prop.frase.t.split(/\s*\/\s*/).join('\n')];
+  const art = E.prop.artes.filter(Boolean).map((id) => K.metaDe(id)).filter(Boolean);
+  const vistos = new Set(), cred = [];
+  for (const m of art) { const k = m.autor + m.obra + m.ano; if (vistos.has(k)) continue; vistos.add(k); cred.push([m.autor, m.obra, m.ano].filter(Boolean).join(', ')); }
+  const linhas = [];
+  if (r.chamada) linhas.push(r.url ? `${r.chamada} → ${r.url}` : r.chamada);
+  if (r.linha) linhas.push(r.linha);
+  if (cred.length) linhas.push((art.some((m) => m.importada) ? 'Arte: ' : 'Gravuras em domínio público: ') + cred.join(' · '));
+  if (r.assinatura) linhas.push(r.assinatura);
+  if (linhas.length) partes.push(linhas.join('\n'));
+  return partes.join('\n\n');
+}
+async function copiaLegenda() {
+  const t = textoLegenda();
+  try { await navigator.clipboard.writeText(t); estado('Legenda copiada. É só colar no post.'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); estado('Legenda copiada. É só colar no post.'); } catch (e2) { estado('Não consegui copiar. Segure no texto abaixo para copiar.', true); }
+    ta.remove();
+  }
+  $('previaLegenda').textContent = t; $('previaLegenda').hidden = false;
 }
 
 // ---------- abas, véus, ajustes ----------
@@ -335,10 +392,11 @@ async function inicia() {
   $('btVariar').onclick = () => nova({ semente: sementeNova() });
   $('btPropostas').onclick = propostas;
   $('btMaisPropostas').onclick = propostas;
-  $('btBaixar').onclick = () => { $('veuBaixar').hidden = false; estado(''); notaBaixar(); };
+  $('btBaixar').onclick = () => { $('veuBaixar').hidden = false; estado(''); $('previaLegenda').hidden = true; notaBaixar(); };
   $('btPNG').onclick = () => exporta('png');
   $('btPDF').onclick = () => exporta('pdf');
   $('btZip').onclick = () => exporta('zip');
+  $('btLegenda').onclick = copiaLegenda;
   $('btAplicaFrase').onclick = () => { const f = fraseDoTexto(); if (f) nova({ frase: f }); };
   $('btDoBanco').onclick = () => { const l = frasesFiltradas(); nova({ frase: rng(sementeNova()).de(l.length ? l : K.FRASES) }); desenhaFrases(); };
   $('btGerar').onclick = () => nova({ frase: geraFrase(rng(sementeNova())) });
@@ -351,6 +409,8 @@ async function inicia() {
   ajustes();
   try { await T.carregaFontes('fontes/'); } catch (e) { $('legenda').textContent = 'Não carreguei as fontes. Confira a conexão e recarregue.'; return; }
   montaFiltros(); desenhaEstilos(); montaAcervo();
+  if (!K.FORMATOS.some((f) => f.id === E.formato)) E.formato = 'cartaz';
+  desenhaFormatos(); aplicaFormato();
   if (!E.prop || !E.prop.frase || !K.ESTILOS.some((e) => e.id === E.prop.estilo)) E.prop = K.proposta({});
   E.prop.artes = (E.prop.artes || []).map((id) => (id && K.metaDe(id) ? id : null));
   if (E.prop.artes.every((a) => !a)) E.prop = K.proposta({ frase: E.prop.frase, estilo: E.prop.estilo, semente: E.prop.semente, paleta: E.prop.paleta });
@@ -361,10 +421,23 @@ async function inicia() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 function notaBaixar() {
-  const pal = paletaAtual(), partes = [];
-  if (E.folha === 'A3') partes.push(`O A3 é o mesmo desenho ampliado${movel ? '; no celular sai em 260 dpi para caber na memória' : ''}.`);
-  if (pal.luz) partes.push('O cyberpunk tem fundo escuro: ótimo para tela, post e gráfica, mas gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.');
-  else if (pal.papel) partes.push(`A paleta ${pal.nome} imita papel colorido; dá para imprimir assim ou só com as tintas num papel dessa cor.`);
+  const pal = paletaAtual(), fm = formatoAtual(), rede = !!fm.px, partes = [];
+  // o que muda entre cartaz e rede
+  $('blocoFolha').hidden = rede; $('btPDF').hidden = rede; $('btLegenda').hidden = !rede;
+  $('notaRede').hidden = !rede;
+  if (rede) $('notaRede').innerHTML = `<b>${fm.nome}</b> · ${fm.desc}`;
+  $('btPNG').textContent = rede ? `PNG ${fm.px.join(' × ')}` : 'PNG 300 DPI';
+  $('btZip').textContent = rede ? 'PNG EM ZIP' : 'PNG + PDF (ZIP)';
+  if (rede) {
+    partes.push('Sai no tamanho exato da rede, desenhado no dobro e reduzido para a letra não serrilhar.');
+    if (fm.id === 'story') partes.push('No story o cartaz fica no meio e as faixas de cima e de baixo ficam livres para o nome do perfil e a caixa de resposta.');
+    partes.push('Os créditos ficam miúdos na imagem: use COPIAR LEGENDA e cole no texto do post.');
+  } else {
+    if (E.folha === 'A3') partes.push(`O A3 é o mesmo desenho ampliado${movel ? '; no celular sai em 260 dpi para caber na memória' : ''}.`);
+    if (pal.luz) partes.push('O cyberpunk tem fundo escuro: ótimo para tela, post e gráfica, mas gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.');
+    else if (pal.ciano && pal.ciano.modo !== 'positivo') partes.push('A cianotipia negativa cobre a folha de azul: linda na tela e na gráfica, mas gasta muita tinta em casa. Para imprimir em casa, use a Positiva ou o P&B.');
+    else if (pal.papel) partes.push(`A paleta ${pal.nome} imita papel colorido; dá para imprimir assim ou só com as tintas num papel dessa cor.`);
+  }
   partes.push('No P&B o destaque vira hachura preta, em papel branco.');
   $('notaBaixar').textContent = partes.join(' ');
 }

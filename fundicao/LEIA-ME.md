@@ -1,6 +1,6 @@
 # FUNDIÇÃO.EXE
 
-Gerador automático de cartazes do EP **Underground Tipo Magma** (FLVXL · Coletivo Muntu), em magma, em cores ou em neon (cyberpunk).
+Gerador automático de cartazes do EP **Underground Tipo Magma** (FLVXL · Coletivo Muntu), em magma, em cores, em neon (cyberpunk) ou em cianotipia. Sai em A4 e A3 para imprimir e no tamanho exato do post, do story e do quadrado para a rede.
 O nome vem da metáfora de fundição: o verso é o magma e a gravura antiga é o metal. O layout é o molde onde os dois se fundem.
 
 **Endereço:** https://mcflavioxl.github.io/utm/fundicao/
@@ -15,15 +15,30 @@ O nome vem da metáfora de fundição: o verso é o magma e a gravura antiga é 
 | SORTEAR TUDO | Frase, estética e gravura novas |
 | OUTRA VARIAÇÃO | Mesma frase e estética, outra composição (corte, posição, tratamento) |
 | 6 PROPOSTAS | A mesma frase em seis estéticas diferentes; toque na que quiser levar |
-| BAIXAR | PNG 300 dpi ou PDF, A4 ou A3, na cor escolhida ou em P&B (ou as duas) |
+| BAIXAR | Cartaz: PNG 300 dpi ou PDF, A4 ou A3. Rede: PNG no tamanho exato do formato. Sempre na cor escolhida ou em P&B (ou as duas) |
 
-Logo abaixo da prévia fica a **cor**: MAGMA (preto + magma, o padrão), CORES (sete paletas) ou CYBERPUNK (três paletas de neon). Tocando numa bolinha, a paleta muda. SORTEAR TUDO e 6 PROPOSTAS sorteiam paletas dentro da família escolhida.
+Acima da prévia fica o **formato**: CARTAZ, POST, STORY ou QUADRADO. O mesmo cartaz se refaz na proporção escolhida, e a escolha vale para a prévia, as propostas e o download.
+
+Logo abaixo da prévia fica a **cor**: MAGMA (preto + magma, o padrão), CORES (sete paletas), CYBERPUNK (três paletas de neon) ou CIANOTIPIA (três azuis de cópia ao sol). Tocando numa bolinha, a paleta muda. SORTEAR TUDO e 6 PROPOSTAS sorteiam paletas dentro da família escolhida.
 
 Abas:
 - **FRASE**: escrever a sua (use `/` para quebrar a linha), sortear do banco ou gerar uma nova. A lista filtra por versos do EP, frases novas e tema.
-- **ESTÉTICA**: escolher uma das onze estéticas.
+- **ESTÉTICA**: escolher uma das doze estéticas.
 - **ARTE**: trocar a gravura (o app escolhe sozinho se você não escolher). Também dá para usar uma imagem sua: você escreve autor, obra e ano, e o crédito entra no cartaz. A imagem importada fica só na sessão aberta, neste aparelho.
 - **AJUSTES**: o rodapé (chamada, linha de créditos, assinatura e endereço do QR) e o papel da prévia (branco ou creme).
+
+## Formatos
+| Formato | Tamanho | Para quê |
+|---|---|---|
+| Cartaz | A4 (210 × 297 mm) ou A3 | imprimir: PNG 300 dpi e PDF |
+| Post | 1080 × 1350 px (4:5) | feed do Instagram e do Facebook |
+| Story | 1080 × 1920 px (9:16) | story do Instagram e status do WhatsApp |
+| Quadrado | 1080 × 1080 px (1:1) | feed e qualquer rede que corte em quadrado |
+
+- O desenho tem sempre a mesma largura; muda a altura. No post e no quadrado, cada estética refaz a composição para a altura que sobra: o disco da Espiral e o planisfério da Carta celeste encolhem, os versos e as gravuras se redistribuem.
+- No **story**, o cartaz A4 inteiro fica no meio, colado num "muro" com a borda do papel rasgada. As faixas de cima e de baixo ficam livres para o nome do perfil e para a caixa de resposta do Instagram, que cobririam o texto. O muro sai na tinta principal (no cyberpunk, no fundo escuro; na cianotipia, no azul).
+- Os PNGs de rede são desenhados no dobro do tamanho e reduzidos, para a letra e a retícula não serrilharem. Não há PDF nesses formatos.
+- Na imagem de rede, os créditos das gravuras ficam miúdos. O botão **COPIAR LEGENDA DO POST** copia um texto pronto para o post: o verso, a chamada com o link, a linha de créditos, os créditos das gravuras (autor, obra e ano) e a assinatura.
 
 ## Cores
 Toda estética desenha em duas camadas, a principal e a de destaque. A paleta decide a cor de cada uma e como elas se juntam.
@@ -41,14 +56,19 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 | Cyberpunk | Neon | ciano + magenta no fundo escuro |
 | Cyberpunk | Ácido | verde ácido + violeta no fundo escuro |
 | Cyberpunk | Magma neon | ciano + magma no fundo escuro |
+| Cianotipia | Prússia | negativo: o desenho sai branco no azul da prússia |
+| Cianotipia | Chá | negativo virado no chá: violeta no papel amarelado |
+| Cianotipia | Positiva | o desenho em azul sobre uma aguada clara (gasta pouca tinta) |
 
 - **Magma e Cores** funcionam como tinta: as cores se multiplicam sobre o papel, como numa risografia. Onde as duas se cruzam aparece uma terceira cor.
 - **Cyberpunk** funciona como luz: as cores se somam sobre o fundo escuro, com brilho de neon, linhas de varredura de tela e as duas cores separadas, como num monitor antigo. Para continuar legível, o QR fica num adesivo claro.
 - O cyberpunk é feito para tela, post e gráfica; o fundo escuro gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.
+- **Cianotipia** imita a cópia de contato ao sol, o processo das plantas azuis de Anna Atkins: uma tinta só, o azul. A emulsão parece pincelada à mão, com as bordas irregulares, os fios do pincel seco nas pontas e a carga acabando ao longo de cada pincelada, além de respingos nas margens. No **negativo** (Prússia e Chá), o que a estética pinta na tinta principal bloqueia a luz e sai branco, como um fotograma; o destaque sai em azul-claro. Na **Positiva**, o desenho sai azul sobre uma aguada clara. O QR sai sempre positivo (módulos azuis num quadrado claro), porque QR invertido falha em muitos leitores.
+- O negativo cobre a folha de azul: lindo na tela e na gráfica, pesado na impressora de casa. Para imprimir em casa, use a Positiva ou o P&B.
 - O **P&B** não depende da cor: sai sempre preto no papel branco, com direção de arte própria (ver abaixo).
 - Nas paletas Gráfica e Pardo o papel colorido faz parte do desenho. Dá para imprimir assim ou só com as tintas num papel dessa cor.
 
-## As onze estéticas
+## As doze estéticas
 | Estética | Como é |
 |---|---|
 | Fundição | Duas gravuras fundidas em preto e magma, com recorte rasgado ou de tesoura. O verso sai em desregistro de riso |
@@ -62,6 +82,7 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 | Laudo | Laudo de laboratório: amostra na lâmina, campos datilografados, carimbo magma, verso no "resultado" |
 | Carta celeste | A gravura num planisfério com grade, constelação em magma |
 | Neon | Cyberpunk: a gravura vira holograma em linhas de varredura, sobre uma grade em perspectiva, com moldura de HUD e o verso com as cores separadas. Funciona em qualquer cor, mas foi pensada para as paletas de neon |
+| Fotograma | Cópia de contato: um a três bichos, plantas ou instrumentos pousados no papel (insetos de Hooke, flores de Grandville, sismógrafos de Milne, diagramas). O corpo deixa passar um pouco de luz, as linhas bloqueiam tudo e a luz que vaza pela borda faz um halo na cor de destaque. Cada amostra ganha uma etiqueta ("FIG. 1 — UMA FORMIGA"). Funciona em qualquer cor, mas foi pensada para a cianotipia |
 
 Todas as estéticas levam o mesmo cabeçalho (faixa e BPM, quando o verso é do EP) e o mesmo rodapé, com chamada, créditos das gravuras e QR.
 
@@ -97,8 +118,9 @@ Notas honestas:
 - Three Good Giants credita Doré e Robida juntos, sem dizer quem fez cada gravura.
 
 ## O que sai
-- **PNG**: 300 dpi, papel branco ou creme. A4 tem 2480 × 3508 px e A3 tem 3508 × 4961 px. No celular, o A3 sai em 260 dpi para caber na memória.
-- **PDF**: a imagem vai sem perda, e os textos pequenos e o QR saem em vetor, nítidos em qualquer tamanho. O papel é branco ou o da paleta. No cyberpunk o PDF leva só a imagem, já com o brilho.
+- **PNG do cartaz**: 300 dpi, papel branco ou creme. A4 tem 2480 × 3508 px e A3 tem 3508 × 4961 px. No celular, o A3 sai em 260 dpi para caber na memória.
+- **PNG de rede**: 1080 × 1350 (post), 1080 × 1920 (story) ou 1080 × 1080 (quadrado), em cor RGB ou em cinza no P&B.
+- **PDF**: a imagem vai sem perda, e os textos pequenos e o QR saem em vetor, nítidos em qualquer tamanho. O papel é branco ou o da paleta. No cyberpunk e na cianotipia o PDF leva só a imagem, já com o brilho ou com a pincelada.
 - **Cor**: a paleta escolhida, com desregistro e textura de tinta (ou brilho e varredura, no cyberpunk).
 - **P&B**: tem desenho próprio, de gravura e xerox, pronto para a impressora de casa. O que seria magma vira um gesto em preto, conforme a estética: faixas invertidas (preto com letra branca), letras só no contorno, verso com sombra sólida separada por um filete branco, listras largas, varredura horizontal ou retícula grossa (pontos, linhas ou pontilhado, sorteada por cartaz). As gravuras ganham mais contraste e retícula mais grossa, para não virarem cinza.
 - O A3 é o mesmo desenho do A4 ampliado. As margens têm 8 mm; imprima em tamanho real (100%).
@@ -106,9 +128,9 @@ Notas honestas:
 ## Arquivos
 ```
 index.html, estilo.css, app.js      interface
-motor/        folha (tintas, luz e composição), paletas (as cores), tipo (texto em contorno),
-              tratamentos (retículas, xerox, pixel), comum (cabeçalho, rodapé, QR, créditos),
-              estilos_a/estilos_b/estilos_c (as onze estéticas), compositor (escolhe gravura, estética e cor),
+motor/        folha (tintas, luz, cianotipia, muro do story e composição), paletas (as cores), tipo (texto em contorno),
+              tratamentos (retículas, xerox, pixel), comum (formatos, cabeçalho, rodapé, QR, créditos),
+              estilos_a/estilos_b/estilos_c (as doze estéticas), compositor (escolhe gravura, estética e cor),
               exporta (PNG e PDF)
 dados/        frases.js (banco), gerador.js (frases novas), acervo.js (fichas das gravuras)
 acervo/       gravuras tratadas em cinza (+ miniaturas em acervo/mini)

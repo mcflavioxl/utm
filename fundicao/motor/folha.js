@@ -19,9 +19,10 @@ function tela(w, h) {
 }
 
 export class Folha {
-  constructor({ dpi = 300, escala = 1, pb = false, semente = 1, W = 210, H = 297 } = {}) {
+  constructor({ dpi = 300, escala = 1, pxmm = null, pb = false, semente = 1, W = 210, H = 297 } = {}) {
     this.W = W; this.H = H; this.dpi = dpi; this.escala = escala; this.pb = pb; this.semente = semente;
-    this.pxmm = (dpi / 25.4) * escala;
+    this.pxmm = pxmm || (dpi / 25.4) * escala;
+    this.muro = 0;          // story: faixas de "muro" (mm) em cima e embaixo, com o cartaz colado no meio
     this.w = Math.round(W * this.pxmm); this.h = Math.round(H * this.pxmm);
     this.K = new Float32Array(this.w * this.h);
     this.M = new Float32Array(this.w * this.h);
@@ -213,12 +214,14 @@ export class Folha {
   /* compõe a folha.
      cor:  { tipo: 'indexado', w, h, idx (Uint8Array), pal (Uint8Array 256*3) }
      P&B:  { tipo: 'cinza', w, h, cinza (Uint8Array) } */
-  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null } = {}) {
+  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null, ciano = null } = {}) {
+    if (ciano && !this.pb) return this._compoeCiano({ ciano, vetor });
     if (luz && !this.pb) return this._compoeLuz({ luz, tinta, acento, vetor });
     let K = this.K.slice(), M = this.M;
     if (this.pb && this.I) { const I = this.I; for (let o = 0; o < K.length; o++) { const i = I[o]; if (i > 0) K[o] = K[o] * (1 - i) + (1 - K[o]) * i; } }
     if (vetor && this.vet.length) { M = M.slice(); this.rasterizaVetor(K, M); }
     if (this.pb) this._pb(K, M);
+    if (this.muro) { if (M === this.M) M = M.slice(); this._muro(K, M, 'tinta'); }
     const tx = this.textura * (this.pb ? 0.5 : 1), s = this.semente;
     const deriva = this._grade(12, (x, y) => ruido(x / 55, y / 55, s + 11));
     const mancha = this._grade(0.9, (x, y) => ruido(x / 2.2, y / 2.2, s + 23));
@@ -281,6 +284,7 @@ export class Folha {
 Folha.prototype._compoeLuz = function ({ luz, tinta, acento, vetor }) {
   const K = this.K.slice(), M = this.M.slice();
   if (vetor && this.vet.length) this.rasterizaVetor(K, M, { pulaQR: true });
+  if (this.muro) this._muro(K, M, 'luz');
   const W = this.w, Hh = this.h, s = this.semente;
   // brilho: camadas reduzidas (~3 px/mm) e desfocadas em dois raios
   const fat = Math.max(1, Math.round(this.pxmm / 3));
@@ -335,9 +339,197 @@ Folha.prototype._compoeLuz = function ({ luz, tinta, acento, vetor }) {
   return { tipo: 'indexado', w: W, h: Hh, idx, pal };
 };
 
+// ---------- story: o cartaz colado num muro ----------
+// borda rasgada do papel (em px, por coluna) e cobertura do muro num pixel (1 = muro, 0 = cartaz)
+Folha.prototype._bordasMuro = function () {
+  if (!this.muro) return null;
+  if (this._bm) return this._bm;
+  const s = this.semente, pm = this.pxmm, top = new Float32Array(this.w), bot = new Float32Array(this.w);
+  for (let x = 0; x < this.w; x++) {
+    const X = (x + 0.5) / pm, i = Math.floor(X / 0.7), t = X / 0.7 - i;
+    const j1 = (hash2(i, 1, s + 91) - 0.5) * (1 - t) + (hash2(i + 1, 1, s + 91) - 0.5) * t;
+    const j2 = (hash2(i, 2, s + 92) - 0.5) * (1 - t) + (hash2(i + 1, 2, s + 92) - 0.5) * t;
+    top[x] = (this.muro + (ruido(X / 7, 1.5, s + 93) - 0.5) * 2.4 + j1 * 1.1) * pm;
+    bot[x] = (this.H - this.muro + (ruido(X / 7, 4.5, s + 94) - 0.5) * 2.4 + j2 * 1.1) * pm;
+  }
+  this._bm = { top, bot, ate: Math.ceil((this.muro + 2.5) * pm), desde: Math.floor((this.H - this.muro - 2.5) * pm) };
+  return this._bm;
+};
+const cobMuro = (B, x, y) => { const a = B.top[x] - y - 0.5, b = y + 0.5 - B.bot[x]; const v = (a > b ? a : b) + 0.5; return v <= 0 ? 0 : v >= 1 ? 1 : v; };
+// tinta e P&B: o muro sai na tinta principal (chapado, com a textura da riso); luz: fica o fundo escuro
+Folha.prototype._muro = function (K, M, modo) {
+  const B = this._bordasMuro(), W = this.w;
+  const linha = (y) => {
+    for (let x = 0, o = y * W; x < W; x++, o++) {
+      const c = cobMuro(B, x, y); if (c <= 0) continue;
+      if (modo === 'tinta') K[o] = c + (1 - c) * K[o]; else K[o] *= 1 - c;
+      M[o] *= 1 - c;
+    }
+  };
+  for (let y = 0; y < Math.min(this.h, B.ate); y++) linha(y);
+  for (let y = Math.max(0, B.desde); y < this.h; y++) linha(y);
+};
+
+// ---------- cianotipia: azul da prússia de cópia de contato ----------
+// Uma tinta só: cada pixel vira uma exposição t (0 = papel, 1 = azul fechado), lida numa rampa de 256 tons.
+// A emulsão é pincelada à mão: bordas irregulares, fios do pincel nas pontas, carga que acaba ao longo do traço.
+// negativo: o que a estética pinta na tinta principal bloqueia a luz e sai branco (fotograma); o destaque sai azul-claro.
+// positivo: o desenho sai azul sobre uma aguada clara (gasta pouca tinta na impressora).
+Folha.prototype._compoeCiano = function ({ ciano, vetor }) {
+  const K = this.K.slice(), M = this.M.slice();
+  if (vetor && this.vet.length) this.rasterizaVetor(K, M, { pulaQR: true });
+  const Wp = this.w, Hp = this.h, s = this.semente, pm = this.pxmm, Wmm = this.W;
+  const neg = ciano.modo !== 'positivo';
+  const ya = this.muro, yz = this.H - this.muro, I0 = 2.3;
+  // bordas de cima e de baixo (px, por coluna)
+  const yt = new Float32Array(Wp), yb = new Float32Array(Wp);
+  for (let x = 0; x < Wp; x++) {
+    const X = (x + 0.5) / pm;
+    yt[x] = (ya + I0 + 2.6 * ruido(X / 40, 3.1, s + 41) + 0.9 * ruido(X / 3.2, 7.7, s + 42)) * pm;
+    yb[x] = (yz - I0 - 2.6 * ruido(X / 40, 9.3, s + 43) - 0.9 * ruido(X / 3.2, 1.9, s + 44)) * pm;
+  }
+  // pinceladas horizontais, uma embaixo da outra. Cada uma começa num ponto e corre até acabar a carga:
+  // na ponta onde começa, a borda é cheia; na ponta onde acaba, o pincel seco deixa fios que afinam.
+  // O corpo da pincelada nunca passa de ~7 mm da borda: o texto começa a 8 mm e não pode cair no papel.
+  const nb = Math.max(3, Math.round((yz - ya) / 50));
+  const cortes = [], sent = [], offE = [], offD = [];
+  for (let k = 1; k < nb; k++) cortes.push(ya + (yz - ya) * k / nb + (hash2(k, 5, s + 53) - 0.5) * 14);
+  for (let k = 0; k < nb; k++) { sent.push(hash2(k, 9, s + 54) < 0.5); offE.push(hash2(k, 6, s + 59) * 2.6); offD.push(hash2(k, 7, s + 60) * 2.6); }
+  const ondaC = (i, X) => cortes[i] + 5.2 * (ruido(X / 46, i * 3.7, s + 55) - 0.5);
+  const cE = cortes.map((_, i) => ondaC(i, 0)), cD = cortes.map((_, i) => ondaC(i, Wmm));
+  const RC = 2.2, SOB = 2.4, I1 = 1.8;
+  // borda de uma ponta numa linha: a pincelada mais saliente entre as que cobrem a linha, com o canto arredondado
+  const ponta = (Y, cs, off, seco) => {
+    let melhor = Infinity, km = 0;
+    for (let k = 0; k < nb; k++) {
+      const t0 = k === 0 ? -1e9 : cs[k - 1] - SOB, t1 = k === nb - 1 ? 1e9 : cs[k] + SOB;
+      if (Y < t0 || Y > t1) continue;
+      const dist = Math.min(Y - t0, t1 - Y);
+      const e = off[k] + (seco(k) ? 1.2 : 0) + (dist < RC ? RC - Math.sqrt(Math.max(0, RC * RC - (RC - dist) * (RC - dist))) : 0);
+      if (e < melhor) { melhor = e; km = k; }
+    }
+    return [melhor, km];
+  };
+  const xl = new Float32Array(Hp), xr = new Float32Array(Hp), fl = new Float32Array(Hp), fr = new Float32Array(Hp), fid = new Float32Array(Hp);
+  for (let y = 0; y < Hp; y++) {
+    const Y = (y + 0.5) / pm, fio = Math.floor(Y / 0.22), vazio = hash2(fio, 17, s + 61) < 0.3;
+    const [eE, kE] = ponta(Y, cE, offE, (k) => !sent[k]), [eD, kD] = ponta(Y, cD, offD, (k) => sent[k]);
+    const tufo = (k, lado) => { const t = ruido(Y / 1.3, k * 7 + lado, s + 62), u = ruido(Y / 9, k * 3 + lado, s + 63); return Math.max(0, t - 0.38) / 0.62 * (0.4 + 0.6 * u) * (0.6 + 0.4 * hash2(fio, lado, s + 64)); };
+    const wE = 1.2 * ruido(Y / 30, 2.2, s + 47), wD = 1.2 * ruido(Y / 30, 6.6, s + 49);
+    xl[y] = (I1 + Math.min(eE + wE, 5)) * pm;
+    xr[y] = (Wmm - I1 - Math.min(eD + wD, 5)) * pm;
+    // fios secos: do corpo até perto da borda do papel
+    fl[y] = !sent[kE] && !vazio ? tufo(kE, 1) * (xl[y] / pm - 0.5) * pm : 0;
+    fr[y] = sent[kD] && !vazio ? tufo(kD, 2) * (Wmm - xr[y] / pm - 0.5) * pm : 0;
+    fid[y] = fio;
+  }
+  // textura do traço: riscos ao longo da pincelada, que somem e voltam (grade fina na vertical, larga na horizontal)
+  const gx = 3, gy = 0.16, nx = Math.ceil(Wmm / gx) + 2, ny = Math.ceil(this.H / gy) + 2, risco = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const X = i * gx, Y = j * gy;
+    risco[j * nx + i] = 0.95 + 0.11 * (ruido(X / 40, Y / 0.7, s + 51) - 0.5) + 0.05 * (ruido(X / 11, Y / 0.32, s + 52) - 0.5);
+  }
+  const G = this._grade(1.2, (X, Y) => {
+    let k = 0, sobre = 0;
+    for (let i = 0; i < cortes.length; i++) {
+      const d = Y - (cortes[i] + 5.2 * (ruido(X / 46, i * 3.7, s + 55) - 0.5));
+      if (d > 0) k = i + 1;
+      const a = 1 - Math.abs(d) / 2.4; if (a > sobre) sobre = a;
+    }
+    const p = sent[k] ? X / Wmm : 1 - X / Wmm;
+    return (1 - 0.14 * p * p) * (0.9 + 0.1 * ruido(X / 24, Y / 24, s + 56)) * (0.97 + 0.06 * ruido(X / 6, Y / 6, s + 57)) + 0.08 * sobre;
+  });
+  const BM = this._bordasMuro();
+  const lG = new Float32Array(Wp), lR = new Float32Array(Wp), idx = new Uint8Array(Wp * Hp);
+  const mole = 1 / (0.26 * pm), fimPx = 1 / (9 * pm), pino = 1 / (0.2 * pm), lav = ciano.aguada ?? 0.13;
+  for (let y = 0; y < Hp; y++) {
+    this._linhaGrade(G, y, lG);
+    // risco: interpola a grade anisotrópica nesta linha
+    { const fy = ((y + 0.5) / pm) / gy, j0 = Math.min(ny - 2, Math.floor(fy)), ty = fy - j0, r0 = j0 * nx, r1 = r0 + nx;
+      for (let x = 0; x < Wp; x++) { const fx = ((x + 0.5) / pm) / gx, i0 = Math.min(nx - 2, Math.floor(fx)), tx = fx - i0;
+        const v0 = risco[r0 + i0] + (risco[r0 + i0 + 1] - risco[r0 + i0]) * tx, v1 = risco[r1 + i0] + (risco[r1 + i0 + 1] - risco[r1 + i0]) * tx;
+        lR[x] = v0 + (v1 - v0) * ty; } }
+    const yc = y + 0.5, a = xl[y], b = xr[y], fa = fl[y], fb = fr[y], py = Math.floor(y * pino);
+    const muroAqui = BM && (y < BM.ate || y >= BM.desde);
+    for (let x = 0, o = y * Wp; x < Wp; x++, o++) {
+      const xc = x + 0.5;
+      const vert = Math.min(yc - yt[x], yb[x] - yc) * mole;
+      let D = 0;
+      if (vert > 0) {
+        const ex = xc - a < b - xc ? xc - a : b - xc;
+        let c = ex * mole;
+        if (c < 1) {   // fora do corpo: talvez um fio seco, que afina até a ponta e falha no caminho
+          const dE = a - xc, dD = xc - b;
+          let fv = 0;
+          if (fa > 0 && dE > -1 && dE < fa) fv = 1 - dE / fa;
+          if (fb > 0 && dD > -1 && dD < fb) fv = Math.max(fv, 1 - dD / fb);
+          if (fv > 0) { const fx = ruido(xc / pm / 1.6, fid[y] * 1.7, s + 65); fv *= fx < 0.3 ? 0 : fx < 0.45 ? (fx - 0.3) / 0.15 : 1; c = Math.max(c, fv * 0.85); }
+        }
+        if (c > 0) {
+          if (c > 1) c = 1;
+          if (vert < 1) c *= vert;
+          const fim = ex * fimPx;
+          D = c * lG[x] * lR[x] * (0.82 + 0.18 * (fim > 1 ? 1 : fim < 0 ? 0 : fim));
+          if (hash2(Math.floor(x * pino), py, s + 58) > 0.99995) D *= 0.25;   // furinho na emulsão
+          if (D > 1) D = 1;
+        }
+      }
+      const k = K[o], m = M[o];
+      let t;
+      if (neg) t = D * (1 - k) * (1 - 0.55 * m);
+      else { const cont = 1 - (1 - k) * (1 - 0.5 * m); t = 1 - (1 - lav * D) * (1 - cont * (0.88 + 0.12 * D)); }
+      if (muroAqui) { const cm = cobMuro(BM, x, y); if (cm > 0) { const tm = 0.86 + 0.14 * Math.min(1, lG[x] * lR[x]); t = cm * tm + (1 - cm) * t; } }
+      idx[o] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
+    }
+  }
+  // respingos de emulsão nas margens (longe do texto)
+  const ng = 4 + Math.floor(hash2(1, 20, s) * 6);
+  for (let i = 0; i < ng; i++) {
+    const lado = Math.floor(hash2(i, 21, s) * 4), u = 0.06 + hash2(i, 22, s) * 0.88, v = 0.8 + hash2(i, 23, s) * 3.8;
+    const X = lado === 0 || lado === 1 ? u * Wmm : lado === 2 ? v : Wmm - v;
+    const Y = lado === 0 ? ya + v : lado === 1 ? yz - v : ya + 10 + u * (yz - ya - 20);
+    const R0 = 0.22 + hash2(i, 24, s) ** 2 * 1.2;
+    const g = this.mascara([X - 4.5, Y - 4.5, 9, 9], (ctx) => {
+      ctx.beginPath(); ctx.arc(X, Y, R0, 0, Math.PI * 2); ctx.fill();
+      for (let j = 0; j < 5; j++) {
+        const an = hash2(i, 30 + j, s) * 6.283, dd = R0 + 0.4 + hash2(i, 40 + j, s) * 2.6, rj = 0.07 + hash2(i, 50 + j, s) * 0.28;
+        ctx.beginPath(); ctx.arc(X + Math.cos(an) * dd, Y + Math.sin(an) * dd, rj, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    for (let jj = 0; jj < g.h; jj++) for (let ii = 0; ii < g.w; ii++) {
+      const v2 = g.a[jj * g.w + ii]; if (v2 <= 0) continue;
+      const o = (g.y0 + jj) * Wp + g.x0 + ii, q = Math.round(v2 * 0.86 * 255);
+      if (q > idx[o]) idx[o] = q;
+    }
+  }
+  // QR sempre positivo: módulos azuis num quadrado claro (QR invertido falha em muitos leitores)
+  if (vetor) for (const it of this.vet) {
+    if (!it.qr) continue;
+    const [qx, qy, ql] = it.qr;
+    const mod = this.mascara([qx, qy, ql, ql], (ctx) => { ctx.beginPath(); for (const [rx, ry, rw, rh] of it.rets) ctx.rect(rx, ry, rw, rh); ctx.fill(); });
+    for (let j = 0; j < mod.h; j++) for (let i = 0; i < mod.w; i++) idx[(mod.y0 + j) * Wp + mod.x0 + i] = Math.round(mod.a[j * mod.w + i] * 0.95 * 255);
+  }
+  return { tipo: 'indexado', w: Wp, h: Hp, idx, pal: rampa(ciano.rampa) };
+};
+
+// rampa de cor em luz linear (para os meios-tons não ficarem sujos)
+const linear = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const srgb = (v) => { const c = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, c)) * 255); };
+export function rampa(paradas) {
+  const pal = new Uint8Array(768);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255; let j = 0;
+    while (j < paradas.length - 2 && t > paradas[j + 1][0]) j++;
+    const [t0, c0] = paradas[j], [t1, c1] = paradas[j + 1], u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+    for (let c = 0; c < 3; c++) pal[i * 3 + c] = srgb(linear(c0[c]) + (linear(c1[c]) - linear(c0[c])) * u);
+  }
+  return pal;
+}
+
 export function imageData(comp) {
   const n = comp.w * comp.h, out = new Uint8ClampedArray(n * 4);
   if (comp.tipo === 'cinza') { for (let i = 0, j = 0; i < n; i++, j += 4) { const g = comp.cinza[i]; out[j] = out[j + 1] = out[j + 2] = g; out[j + 3] = 255; } }
+  else if (comp.tipo === 'rgb') { const c = comp.rgb; for (let i = 0, j = 0, q = 0; i < n; i++, j += 4, q += 3) { out[j] = c[q]; out[j + 1] = c[q + 1]; out[j + 2] = c[q + 2]; out[j + 3] = 255; } }
   else { const p = comp.pal; for (let i = 0, j = 0; i < n; i++, j += 4) { const q = comp.idx[i] * 3; out[j] = p[q]; out[j + 1] = p[q + 1]; out[j + 2] = p[q + 2]; out[j + 3] = 255; } }
   return new ImageData(out, comp.w, comp.h);
 }
