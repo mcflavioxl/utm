@@ -213,9 +213,10 @@ export function silhueta(cx, regEscuro, { raio = 1.4, limiar = 0.12 } = {}) {
 }
 
 // tinta da gravura conforme o fundo (escuro: o claro vira tinta; claro: o escuro vira tinta)
-export const MODO = { pb: false };
+export const MODO = { pb: false, contraste: 1 };
 export function tomDaArte(reg, meta, { luz = false, gama = 1 } = {}) {
-  const t = R.tom(reg, { luz, gama });
+  let t = R.tom(reg, { luz, gama });
+  if (MODO.contraste !== 1) { const k = MODO.contraste; t = R.curva(t, (v) => (v - 0.5) * k + 0.5); }   // molde de foto
   if (!MODO.pb) return t;
   // P&B: sem a segunda tinta, a gravura precisa de mais contraste para não virar cinza
   return R.curva(t, (v) => { const c = (v - 0.5) * 1.5 + 0.5; return c * c * (3 - 2 * c) * 0.3 + c * 0.7; });

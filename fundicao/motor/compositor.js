@@ -6,7 +6,8 @@ import { rng, sementeNova } from './semente.js';
 import * as EA from './estilos_a.js';
 import * as EB from './estilos_b.js';
 import * as EC from './estilos_c.js';
-import { PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra } from './paletas.js';
+import { PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra, defineMolde, temMolde } from './paletas.js';
+import * as MO from './molde.js';
 import { ACERVO } from '../dados/acervo.js';
 import { FRASES, FAIXAS } from '../dados/frases.js';
 
@@ -79,6 +80,14 @@ export function proposta({ frase, estilo, artes, semente, paleta } = {}) {
 }
 
 // sorteia uma paleta da família (evitando repetir a atual quando der)
+// ---------- molde de foto ----------
+let MOLDE_ATUAL = null;
+export function usaMolde(m) { MOLDE_ATUAL = m || null; defineMolde(m ? MO.paletaDoMolde(m) : null); }
+export const moldeAtual = () => MOLDE_ATUAL;
+export const estiloDoMolde = (r) => (MOLDE_ATUAL ? MO.sorteiaEstilos(MOLDE_ATUAL, 1, r)[0] : null);
+export const { tiraMolde, leitura, coresDoMolde, modoDe, trocaPapel, pixelsDe } = MO;
+export { temMolde };
+
 export function sorteiaPaleta(familia, atual) {
   const l = paletasDa(familia);
   if (l.length <= 1) return l[0] ? l[0].id : 'magma';
@@ -92,6 +101,7 @@ export function propostas(n, { frase, estilos, artes, familia = 'magma' } = {}) 
   let lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
   if (familia === 'cyber' && !estilos) lista = ['neon', ...lista.filter((e) => e !== 'neon')];
   if (familia === 'ciano' && !estilos) lista = ['fotograma', ...lista.filter((e) => e !== 'fotograma')];
+  if (familia === 'molde' && !estilos && MOLDE_ATUAL) lista = MO.sorteiaEstilos(MOLDE_ATUAL, ESTILOS.length, r);
   const pals = r.embaralha(paletasDa(familia).map((p) => p.id));
   const out = [];
   for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova(), paleta: pals[i % pals.length] }));
@@ -117,13 +127,23 @@ export async function desenha(prop, { dpi = 60, escala = 1, pxmm = null, pb = fa
     artes.push({ meta, img: await imagem(id) });
   }
   // papel obrigatório sem gravura: usa qualquer uma
-  if (!artes[0]) { const id = escolheArtes(est, prop.frase, rng(prop.semente), [])[0]; artes[0] = { meta: metaDe(id), img: await imagem(id) }; }
+  if (!artes[0]) {
+    let id = escolheArtes(est, prop.frase, rng(prop.semente), [])[0];
+    // o sorteio pode pular um papel opcional (a vinheta do Lambe): aqui ele é obrigatório
+    if (!id) id = escolheArtes({ ...est, papeis: [{ ...est.papeis[0], opcional: false }] }, prop.frase, rng(prop.semente), [])[0];
+    artes[0] = { meta: metaDe(id), img: await imagem(id) };
+  }
   // daqui até o fim é síncrono: a geometria do formato vale só para este desenho
   const fm = C.defineFormato(formato);
   const f = new Folha({ dpi, escala, pxmm, pb, semente: prop.semente, H: fm.H });
   f.muro = fm.muro || 0;
   const r = rng((prop.semente ^ 0x9e3779b9) >>> 0);
   f.desreg = [r.entre(0.5, 1.1) * r.sinal(), r.entre(0.3, 0.8)];
+  const pal = paletaPorId(prop.paleta);
+  if (pal.ajuste) {   // molde de foto: grão, desregistro, retícula e contraste da referência
+    f.textura = pal.ajuste.textura; f.lpiFator = pal.ajuste.lpi;
+    f.desreg = f.desreg.map((v) => v * pal.ajuste.desreg);
+  }
   const usadas = artes.filter(Boolean);
   const cx = {
     f, r, pb, frase: prop.frase, faixas: FAIXAS, rod: { ...RODAPE_PADRAO, ...rod },
@@ -131,8 +151,8 @@ export async function desenha(prop, { dpi = 60, escala = 1, pxmm = null, pb = fa
     artes, artesUsadas: usadas,
     cab: C.cabecalho(prop.frase, FAIXAS),
   };
-  C.MODO.pb = pb;
-  try { est.desenha(cx); } finally { C.MODO.pb = false; C.defineFormato('cartaz'); }
+  C.MODO.pb = pb; C.MODO.contraste = pal.ajuste ? pal.ajuste.contraste : 1;
+  try { est.desenha(cx); } finally { C.MODO.pb = false; C.MODO.contraste = 1; C.defineFormato('cartaz'); }
   return f;
 }
 

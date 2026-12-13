@@ -4,6 +4,8 @@
 //  - tinta: as cores se multiplicam sobre o papel, como risografia e lambe-lambe
 //  - luz: as cores se somam sobre o fundo escuro, como neon e tela de CRT (cyberpunk)
 //  - ciano: uma tinta só, o azul da cianotipia (cópia de contato ao sol), com a emulsão pincelada à mão
+//  - opaco: tinta clara por cima de papel escuro, como serigrafia em papel preto (só no molde de foto)
+// A família "molde" tem uma paleta só, tirada de uma foto do usuário (ver molde.js).
 // O P&B não depende da paleta: sai sempre preto no papel branco, com o destaque em hachura.
 
 export const FAMILIAS = [
@@ -11,7 +13,13 @@ export const FAMILIAS = [
   { id: 'cores', nome: 'Cores', desc: 'duplas de tinta de risografia e papéis de lambe-lambe' },
   { id: 'cyber', nome: 'Cyberpunk', desc: 'neon no fundo escuro, com brilho e linhas de varredura' },
   { id: 'ciano', nome: 'Cianotipia', desc: 'azul da prússia de cópia ao sol, com a emulsão pincelada' },
+  { id: 'molde', nome: 'Molde', desc: 'cores e textura tiradas de uma foto sua' },
 ];
+
+// a paleta do molde (uma só, a da última foto); nula até o usuário mandar uma foto
+let MOLDE = null;
+export const defineMolde = (p) => { MOLDE = p || null; };
+export const temMolde = () => !!MOLDE;
 
 // rampas da cianotipia (exposição 0 = papel → 1 = azul fechado)
 const PRUSSIA = [[0, [244, 241, 231]], [0.22, [184, 208, 222]], [0.5, [86, 134, 180]], [0.78, [30, 72, 132]], [1, [9, 33, 80]]];
@@ -37,14 +45,15 @@ export const PALETAS = [
   { id: 'positiva', familia: 'ciano', nome: 'Positiva', desc: 'o desenho em azul numa aguada clara (gasta pouca tinta)', ciano: { modo: 'positivo', rampa: PRUSSIA, aguada: 0.13 } },
 ];
 
-export const paletaPorId = (id) => PALETAS.find((p) => p.id === id) || PALETAS[0];
-export const paletasDa = (familia) => PALETAS.filter((p) => p.familia === familia);
+export const paletaPorId = (id) => (id === 'molde' && MOLDE) || PALETAS.find((p) => p.id === id) || PALETAS[0];
+export const paletasDa = (familia) => (familia === 'molde' ? (MOLDE ? [MOLDE] : []) : PALETAS.filter((p) => p.familia === familia));
 
 // opções de composição da folha para uma paleta (papelUsuario vale quando a paleta não tem papel próprio)
 export function opcoesCompor(paleta, papelUsuario) {
   const p = typeof paleta === 'string' ? paletaPorId(paleta) : paleta;
   if (p.ciano) return { ciano: p.ciano };
   if (p.luz) return { tinta: p.tinta, acento: p.acento, luz: { fundo: p.fundo, brilho: 0.42 } };
+  if (p.opaco) return { tinta: p.tinta, acento: p.acento, papel: p.papel, opaco: true };
   return { tinta: p.tinta, acento: p.acento, papel: p.papel || papelUsuario };
 }
 
