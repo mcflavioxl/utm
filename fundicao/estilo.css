@@ -54,6 +54,20 @@ a { color: var(--osso); text-decoration-color: var(--magma); text-underline-offs
 .paleta[aria-pressed="true"] { color: var(--osso); }
 .paleta[aria-pressed="true"] i { outline: 2px solid var(--magma); outline-offset: 2px; }
 .paleta:focus-visible { outline: 2px solid var(--magma); outline-offset: 2px; }
+.bt-molde { display: block; margin: 12px auto 0; border-style: dashed; border-color: var(--cinza); color: var(--osso); }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#estadoMolde:empty { display: none; }
+.arquivo { display: block; text-align: center; cursor: pointer; margin-top: 6px; }
+.molde-topo { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; margin-top: 12px; }
+.molde-topo img { width: 96px; height: 120px; object-fit: cover; border-radius: var(--raio); border: 1px solid var(--linha); background: var(--basalto); }
+.molde-topo .rotulo { margin-top: 0; }
+.papeis { display: flex; gap: 10px; flex-wrap: wrap; }
+.papeis button { display: grid; justify-items: center; gap: 4px; background: none; border: 0; color: var(--cinza); font-size: 12px; cursor: pointer; padding: 2px; min-width: 64px; }
+.papeis i { width: 44px; height: 44px; border-radius: 50%; display: block; border: 1px solid #ffffff33; }
+.papeis b { color: var(--osso); font-weight: 600; letter-spacing: 0.03em; }
+.papeis button:focus-visible { outline: 2px solid var(--magma); outline-offset: 2px; }
+.lidos { display: flex; flex-wrap: wrap; gap: 6px; }
+.lidos span { border: 1px solid var(--linha); border-radius: 99px; padding: 5px 10px; font-size: 14px; color: var(--osso); }
 .vista { max-width: 480px; margin: 10px auto 0; justify-content: center; }
 .legenda { font-size: 14px; color: var(--cinza); margin: 10px auto 0; max-width: 480px; min-height: 2.8em; }
 .legenda b { color: var(--osso); font-weight: 700; }

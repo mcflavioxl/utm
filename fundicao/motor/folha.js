@@ -29,6 +29,7 @@ export class Folha {
     this.vet = [];
     this.desreg = [0.8, 0.5];
     this.textura = 1;
+    this.lpiFator = 1;      // molde de foto: retícula mais grossa ou mais fina
     if (pb) {
       // P&B tem direção de arte própria: I = camada de inversão (o preto vira branco onde ela cobre)
       this.I = new Float32Array(this.w * this.h);
@@ -214,14 +215,15 @@ export class Folha {
   /* compõe a folha.
      cor:  { tipo: 'indexado', w, h, idx (Uint8Array), pal (Uint8Array 256*3) }
      P&B:  { tipo: 'cinza', w, h, cinza (Uint8Array) } */
-  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null, ciano = null } = {}) {
+  compoe({ papel = PAPEL_BRANCO, acento = MAGMA, tinta = TINTA, vetor = true, luz = null, ciano = null, opaco = false } = {}) {
+    if (this.pb) opaco = false;
     if (ciano && !this.pb) return this._compoeCiano({ ciano, vetor });
     if (luz && !this.pb) return this._compoeLuz({ luz, tinta, acento, vetor });
     let K = this.K.slice(), M = this.M;
     if (this.pb && this.I) { const I = this.I; for (let o = 0; o < K.length; o++) { const i = I[o]; if (i > 0) K[o] = K[o] * (1 - i) + (1 - K[o]) * i; } }
-    if (vetor && this.vet.length) { M = M.slice(); this.rasterizaVetor(K, M); }
+    if (vetor && this.vet.length) { M = M.slice(); this.rasterizaVetor(K, M, { pulaQR: opaco }); }
     if (this.pb) this._pb(K, M);
-    if (this.muro) { if (M === this.M) M = M.slice(); this._muro(K, M, 'tinta'); }
+    if (this.muro) { if (M === this.M) M = M.slice(); this._muro(K, M, opaco ? 'luz' : 'tinta'); }
     const tx = this.textura * (this.pb ? 0.5 : 1), s = this.semente;
     const deriva = this._grade(12, (x, y) => ruido(x / 55, y / 55, s + 11));
     const mancha = this._grade(0.9, (x, y) => ruido(x / 2.2, y / 2.2, s + 23));
@@ -274,7 +276,17 @@ export class Folha {
     const pal = new Uint8Array(256 * 3);
     for (let kq = 0; kq < 16; kq++) for (let mq = 0; mq < 16; mq++) {
       const k = kq / 15, m = mq / 15, i = ((kq << 4) | mq) * 3;
-      for (let c = 0; c < 3; c++) pal[i + c] = Math.round(papel[c] * (1 - m * (1 - acento[c] / 255)) * (1 - k * (1 - tinta[c] / 255)));
+      // tinta: multiplica sobre o papel (riso). opaco: tinta clara cobre o papel escuro (serigrafia em papel preto)
+      for (let c = 0; c < 3; c++) pal[i + c] = opaco
+        ? Math.round((papel[c] * (1 - m) + acento[c] * m) * (1 - k) + tinta[c] * k)
+        : Math.round(papel[c] * (1 - m * (1 - acento[c] / 255)) * (1 - k * (1 - tinta[c] / 255)));
+    }
+    // opaco: o QR sai positivo, num quadrado de tinta clara com os módulos no papel escuro
+    if (opaco && vetor) for (const it of this.vet) {
+      if (!it.qr) continue;
+      const [qx, qy, ql] = it.qr;
+      const mod = this.mascara([qx, qy, ql, ql], (ctx) => { ctx.beginPath(); for (const [rx, ry, rw, rh] of it.rets) ctx.rect(rx, ry, rw, rh); ctx.fill(); });
+      for (let j = 0; j < mod.h; j++) for (let i = 0; i < mod.w; i++) idx[(mod.y0 + j) * this.w + mod.x0 + i] = Math.round((1 - mod.a[j * mod.w + i]) * 15) << 4;
     }
     return { tipo: 'indexado', w: this.w, h: this.h, idx, pal };
   }

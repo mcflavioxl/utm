@@ -88,7 +88,8 @@ function sortearTudo() {
   const lista = frasesFiltradas();
   const fr = r.de(lista.length ? lista : K.FRASES);
   const fam = E.prop ? familiaAtual() : 'magma';
-  E.prop = K.proposta({ frase: fr, semente: sementeNova(), paleta: K.sorteiaPaleta(fam, E.prop && E.prop.paleta) });
+  const estilo = fam === 'molde' ? K.estiloDoMolde(r) : undefined;
+  E.prop = K.proposta({ frase: fr, estilo, semente: sementeNova(), paleta: K.sorteiaPaleta(fam, E.prop && E.prop.paleta) });
   $('txFrase').value = E.prop.frase.t; notaFrase();
   previa(); desenhaSlots(); desenhaCores();
 }
@@ -102,6 +103,7 @@ function notaFrase() {
 function desenhaCores() {
   const fam = $('optFamilia'); fam.innerHTML = '';
   for (const fa of K.FAMILIAS) {
+    if (fa.id === 'molde' && !K.temMolde()) continue;
     const b = document.createElement('button'); b.textContent = fa.nome.toUpperCase(); b.title = fa.desc;
     b.setAttribute('aria-pressed', String(fa.id === familiaAtual()));
     b.onclick = () => {
@@ -113,16 +115,76 @@ function desenhaCores() {
   }
   const box = $('optPaleta'); box.innerHTML = '';
   const lista = K.paletasDa(familiaAtual());
-  box.hidden = lista.length < 2;
+  box.hidden = lista.length < 2 && familiaAtual() !== 'molde';
   for (const p of lista) {
     const a = K.amostra(p, papelRGB());
     const b = document.createElement('button'); b.className = 'paleta';
     b.setAttribute('aria-label', `${p.nome}: ${p.desc}`); b.title = p.desc;
     b.setAttribute('aria-pressed', String(p.id === paletaAtual().id));
     b.innerHTML = `<i style="background: radial-gradient(circle at 36% 50%, ${a.c1} 0 26%, transparent 27%), radial-gradient(circle at 64% 50%, ${a.c2} 0 26%, transparent 27%), ${a.fundo}"></i><span>${esc(p.nome)}</span>`;
-    b.onclick = () => { E.prop = { ...E.prop, paleta: p.id }; desenhaCores(); previa(); };
+    b.onclick = p.id === 'molde' ? () => abreMolde() : () => { E.prop = { ...E.prop, paleta: p.id }; desenhaCores(); previa(); };
     box.appendChild(b);
   }
+}
+
+// ---------- molde de foto: o app lê cores, contraste e textura de uma referência ----------
+const CHAVE_MOLDE = 'fundicao-molde-v1';
+let moldeEmEdicao = null;
+function salvaMolde(m) { try { localStorage.setItem(CHAVE_MOLDE, JSON.stringify(m)); } catch (e) { /* sem espaço: vale só nesta sessão */ } }
+function carregaMolde() {
+  try { const m = JSON.parse(localStorage.getItem(CHAVE_MOLDE) || 'null'); if (m && m.cores && m.papeis) K.usaMolde(m); } catch (e) { /* molde estragado: ignora */ }
+}
+function abreMolde() {
+  $('veuMolde').hidden = false; $('estadoMolde').textContent = '';
+  moldeEmEdicao = K.moldeAtual() ? JSON.parse(JSON.stringify(K.moldeAtual())) : null;
+  $('rotArqMolde').textContent = moldeEmEdicao ? 'ESCOLHER OUTRA FOTO' : 'ESCOLHER FOTO';
+  mostraMolde();
+}
+async function leFotoMolde() {
+  const arq = $('arqMolde').files[0];
+  if (!arq) return;
+  $('estadoMolde').textContent = 'Tirando o molde…'; await quadro();
+  try {
+    const { px, w, h, mini } = await K.pixelsDe(arq, 480);
+    const m = K.tiraMolde(px, w, h); m.mini = mini;
+    moldeEmEdicao = m;
+    $('estadoMolde').textContent = '';
+    $('rotArqMolde').textContent = 'ESCOLHER OUTRA FOTO';
+    mostraMolde();
+  } catch (e) {
+    console.error(e);
+    $('estadoMolde').textContent = 'Não consegui ler essa foto. Tente outra (JPG ou PNG).';
+  }
+  $('arqMolde').value = '';
+}
+function mostraMolde() {
+  const m = moldeEmEdicao;
+  $('blocoMolde').hidden = !m;
+  if (!m) return;
+  $('miniMolde').src = m.mini || '';
+  const c = K.coresDoMolde(m), css = (v) => `rgb(${v[0]},${v[1]},${v[2]})`;
+  const hex = (v) => '#' + v.map((x) => x.toString(16).padStart(2, '0')).join('');
+  const nomes = c.escuro ? { fundo: 'FUNDO', tinta: 'TINTA CLARA', acento: 'DESTAQUE' } : { fundo: 'PAPEL', tinta: 'TINTA', acento: 'DESTAQUE' };
+  const box = $('papeisMolde'); box.innerHTML = '';
+  for (const papel of ['fundo', 'tinta', 'acento']) {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', `${nomes[papel]}: ${hex(c[papel])}. Toque para trocar`);
+    b.innerHTML = `<i style="background:${css(c[papel])}"></i><b>${nomes[papel]}</b><span>${hex(c[papel])}</span>`;
+    b.onclick = () => { K.trocaPapel(m, papel); mostraMolde(); };
+    box.appendChild(b);
+  }
+  const modo = { tinta: 'tinta sobre o papel, como riso', opaco: 'tinta clara sobre fundo escuro, como serigrafia em papel preto', luz: 'luz de neon no escuro' }[m.modo];
+  $('lidosMolde').innerHTML = [...K.leitura(m), modo].map((t) => `<span>${esc(t)}</span>`).join('');
+  const est = m.ranking.slice(0, 3).map((e) => K.estiloPorId(e.id).nome);
+  $('estMolde').innerHTML = `Estéticas mais parecidas com a foto: <b>${est.map(esc).join('</b>, <b>')}</b>.`;
+}
+function aplicaMolde(depois) {
+  const m = moldeEmEdicao; if (!m) return;
+  K.usaMolde(m); salvaMolde(m);
+  E.prop = { ...E.prop, paleta: 'molde' };
+  $('veuMolde').hidden = true;
+  desenhaCores();
+  if (depois === 'propostas') propostas(); else previa();
 }
 
 // ---------- formato: cartaz, post, story, quadrado ----------
@@ -261,6 +323,7 @@ async function propostas() {
   const g = $('gradePropostas'); g.innerHTML = '';
   const fr = E.prop.frase;
   const lista = K.propostas(6, { frase: fr, familia: familiaAtual() });
+  $('notaPropostas').textContent = familiaAtual() === 'molde' ? 'Na pegada da sua foto: as estéticas mais parecidas com ela aparecem mais. Toque na que quiser levar.' : 'Toque na que quiser levar.';
   for (const p of lista) {
     const b = document.createElement('button'); b.className = 'prop'; b.style.aspectRatio = `210 / ${formatoAtual().H}`;
     const cv = document.createElement('canvas'); b.appendChild(cv);
@@ -300,7 +363,7 @@ async function exporta(tipo) {
     const pal = paletaAtual();
     for (const pb of versoes) {
       const cor = pb ? 'pb' : pal.id === 'magma' ? 'cor' : pal.id;
-      const soRaster = !pb && (pal.luz || pal.ciano);   // neon e cianotipia: o PDF leva a imagem inteira
+      const soRaster = !pb && (pal.luz || pal.ciano || pal.opaco);   // neon e cianotipia: o PDF leva a imagem inteira
       const opc = pb ? { papel: papelRGB() } : K.opcoesCompor(pal, papelRGB());
       if (rede) {
         // rede: desenha no dobro e reduz (letra e retícula sem serrilhado), no tamanho exato em pixels
@@ -397,6 +460,10 @@ async function inicia() {
   $('btPDF').onclick = () => exporta('pdf');
   $('btZip').onclick = () => exporta('zip');
   $('btLegenda').onclick = copiaLegenda;
+  $('btMolde').onclick = abreMolde;
+  $('arqMolde').onchange = leFotoMolde;
+  $('btMoldePropostas').onclick = () => aplicaMolde('propostas');
+  $('btMoldeCores').onclick = () => aplicaMolde('cores');
   $('btAplicaFrase').onclick = () => { const f = fraseDoTexto(); if (f) nova({ frase: f }); };
   $('btDoBanco').onclick = () => { const l = frasesFiltradas(); nova({ frase: rng(sementeNova()).de(l.length ? l : K.FRASES) }); desenhaFrases(); };
   $('btGerar').onclick = () => nova({ frase: geraFrase(rng(sementeNova())) });
@@ -407,6 +474,7 @@ async function inicia() {
   ligaOpcoes('optFolha', 'folha', notaBaixar);
   ligaOpcoes('optVersao', 'versao');
   ajustes();
+  carregaMolde();
   try { await T.carregaFontes('fontes/'); } catch (e) { $('legenda').textContent = 'Não carreguei as fontes. Confira a conexão e recarregue.'; return; }
   montaFiltros(); desenhaEstilos(); montaAcervo();
   if (!K.FORMATOS.some((f) => f.id === E.formato)) E.formato = 'cartaz';
@@ -435,6 +503,7 @@ function notaBaixar() {
   } else {
     if (E.folha === 'A3') partes.push(`O A3 é o mesmo desenho ampliado${movel ? '; no celular sai em 260 dpi para caber na memória' : ''}.`);
     if (pal.luz) partes.push('O cyberpunk tem fundo escuro: ótimo para tela, post e gráfica, mas gasta muita tinta na impressora de casa. Para imprimir em casa, use o P&B.');
+    else if (pal.opaco) partes.push('O molde da sua foto tem fundo escuro com tinta clara por cima, como serigrafia em papel preto. Na impressora de casa isso vira muita tinta; para imprimir em casa, use o P&B.');
     else if (pal.ciano && pal.ciano.modo !== 'positivo') partes.push('A cianotipia negativa cobre a folha de azul: linda na tela e na gráfica, mas gasta muita tinta em casa. Para imprimir em casa, use a Positiva ou o P&B.');
     else if (pal.papel) partes.push(`A paleta ${pal.nome} imita papel colorido; dá para imprimir assim ou só com as tintas num papel dessa cor.`);
   }

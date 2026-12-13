@@ -21,6 +21,8 @@ Acima da prévia fica o **formato**: CARTAZ, POST, STORY ou QUADRADO. O mesmo ca
 
 Logo abaixo da prévia fica a **cor**: MAGMA (preto + magma, o padrão), CORES (sete paletas), CYBERPUNK (três paletas de neon) ou CIANOTIPIA (três azuis de cópia ao sol). Tocando numa bolinha, a paleta muda. SORTEAR TUDO e 6 PROPOSTAS sorteiam paletas dentro da família escolhida.
 
+Embaixo das cores fica **TIRAR MOLDE DE UMA FOTO**: você manda uma imagem de referência e o app faz o cartaz na pegada dela (ver "Molde de foto").
+
 Abas:
 - **FRASE**: escrever a sua (use `/` para quebrar a linha), sortear do banco ou gerar uma nova. A lista filtra por versos do EP, frases novas e tema.
 - **ESTÉTICA**: escolher uma das doze estéticas.
@@ -39,6 +41,21 @@ Abas:
 - No **story**, o cartaz A4 inteiro fica no meio, colado num "muro" com a borda do papel rasgada. As faixas de cima e de baixo ficam livres para o nome do perfil e para a caixa de resposta do Instagram, que cobririam o texto. O muro sai na tinta principal (no cyberpunk, no fundo escuro; na cianotipia, no azul).
 - Os PNGs de rede são desenhados no dobro do tamanho e reduzidos, para a letra e a retícula não serrilharem. Não há PDF nesses formatos.
 - Na imagem de rede, os créditos das gravuras ficam miúdos. O botão **COPIAR LEGENDA DO POST** copia um texto pronto para o post: o verso, a chamada com o link, a linha de créditos, os créditos das gravuras (autor, obra e ano) e a assinatura.
+
+## Molde de foto
+Mande a foto de um cartaz, de uma capa de disco, de um muro, de uma roupa: qualquer imagem com a pegada que você quer. O app "tira o molde", como na fundição, e lê três coisas:
+
+| O que lê | Como vira cartaz |
+|---|---|
+| Cores | A cor que domina a borda da foto vira o papel (ou o fundo); a cor escura mais presente vira a tinta; a mais viva vira o destaque. Foto de fundo escuro vira tinta clara sobre papel escuro (como serigrafia em papel preto) ou, se as cores forem de neon, luz no escuro |
+| Contraste | As gravuras saem mais duras ou mais suaves |
+| Textura | Foto granulada deixa a tinta mais falhada, o desregistro maior e a retícula mais grossa; foto lisa deixa tudo mais limpo |
+
+- A janela mostra as três cores tiradas (toque numa para trocar pela próxima cor da foto, por preto, por papel ou pelo magma), o que o app leu ("fundo colorido", "alto contraste", "granulado", "tons quentes"…) e as três estéticas mais parecidas com a foto.
+- **6 PROPOSTAS NESSA PEGADA** sorteia seis cartazes com essas cores, puxando para as estéticas mais parecidas. **USAR SÓ AS CORES NESTE CARTAZ** troca só a cor do cartaz aberto.
+- Depois disso aparece a família de cor **MOLDE**. Ela fica guardada no aparelho até você tirar outro molde; SORTEAR TUDO dentro dela também puxa para as estéticas da foto.
+- A foto não entra no cartaz e não sai do aparelho: o app guarda só as cores, os números da textura e uma miniatura. A fonte e o layout da foto não são copiados; o desenho continua sendo o das doze estéticas. Para usar uma imagem sua como arte do cartaz, use a aba ARTE.
+- O molde lê cor e textura; ele não sabe se a foto é de neon, de xerox ou de serigrafia. Se as cores saírem trocadas, toque nelas para corrigir.
 
 ## Cores
 Toda estética desenha em duas camadas, a principal e a de destaque. A paleta decide a cor de cada uma e como elas se juntam.
@@ -59,6 +76,7 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 | Cianotipia | Prússia | negativo: o desenho sai branco no azul da prússia |
 | Cianotipia | Chá | negativo virado no chá: violeta no papel amarelado |
 | Cianotipia | Positiva | o desenho em azul sobre uma aguada clara (gasta pouca tinta) |
+| Molde | Molde | as cores da sua foto (ver "Molde de foto") |
 
 - **Magma e Cores** funcionam como tinta: as cores se multiplicam sobre o papel, como numa risografia. Onde as duas se cruzam aparece uma terceira cor.
 - **Cyberpunk** funciona como luz: as cores se somam sobre o fundo escuro, com brilho de neon, linhas de varredura de tela e as duas cores separadas, como num monitor antigo. Para continuar legível, o QR fica num adesivo claro.
@@ -120,7 +138,7 @@ Notas honestas:
 ## O que sai
 - **PNG do cartaz**: 300 dpi, papel branco ou creme. A4 tem 2480 × 3508 px e A3 tem 3508 × 4961 px. No celular, o A3 sai em 260 dpi para caber na memória.
 - **PNG de rede**: 1080 × 1350 (post), 1080 × 1920 (story) ou 1080 × 1080 (quadrado), em cor RGB ou em cinza no P&B.
-- **PDF**: a imagem vai sem perda, e os textos pequenos e o QR saem em vetor, nítidos em qualquer tamanho. O papel é branco ou o da paleta. No cyberpunk e na cianotipia o PDF leva só a imagem, já com o brilho ou com a pincelada.
+- **PDF**: a imagem vai sem perda, e os textos pequenos e o QR saem em vetor, nítidos em qualquer tamanho. O papel é branco ou o da paleta. No cyberpunk, na cianotipia e no molde de fundo escuro o PDF leva só a imagem, já com o brilho, a pincelada ou a tinta clara.
 - **Cor**: a paleta escolhida, com desregistro e textura de tinta (ou brilho e varredura, no cyberpunk).
 - **P&B**: tem desenho próprio, de gravura e xerox, pronto para a impressora de casa. O que seria magma vira um gesto em preto, conforme a estética: faixas invertidas (preto com letra branca), letras só no contorno, verso com sombra sólida separada por um filete branco, listras largas, varredura horizontal ou retícula grossa (pontos, linhas ou pontilhado, sorteada por cartaz). As gravuras ganham mais contraste e retícula mais grossa, para não virarem cinza.
 - O A3 é o mesmo desenho do A4 ampliado. As margens têm 8 mm; imprima em tamanho real (100%).
@@ -128,7 +146,7 @@ Notas honestas:
 ## Arquivos
 ```
 index.html, estilo.css, app.js      interface
-motor/        folha (tintas, luz, cianotipia, muro do story e composição), paletas (as cores), tipo (texto em contorno),
+motor/        folha (tintas, luz, cianotipia, muro do story e composição), paletas (as cores), molde (lê a foto de referência), tipo (texto em contorno),
               tratamentos (retículas, xerox, pixel), comum (formatos, cabeçalho, rodapé, QR, créditos),
               estilos_a/estilos_b/estilos_c (as doze estéticas), compositor (escolhe gravura, estética e cor),
               exporta (PNG e PDF)
