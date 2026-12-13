@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SISMO">
+<meta name="theme-color" content="#0e0c0b">
 <title>SISMO.EXE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,6 +106,16 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 .btn{min-height:46px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:400 18px/1 Anton,Impact,sans-serif;letter-spacing:.02em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-transform:uppercase;white-space:nowrap;border-radius:0}
 .btn:hover{background:var(--pan2)}
 .btn.hot{background:var(--acc);border-color:var(--acc);color:#120c08}
+.micfab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;border-radius:50%;border:3px solid #120c08;background:var(--acc);color:#120c08;font:400 10px/1 Silkscreen,monospace;text-transform:uppercase;box-shadow:5px 5px 0 #120c08;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.micfab svg{width:30px;height:30px}
+.micfab:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #120c08}
+.micfab.on{background:#d8321c;color:#fff1cf}
+.micsheet{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;background:rgba(14,12,11,.72);padding:16px}
+.micbox{width:min(520px,100%);background:var(--pan,#1a1614);border:2px solid var(--acc);padding:18px;display:grid;gap:10px}
+.micbox h3{margin:0;font:400 26px/1.05 Anton,sans-serif;text-transform:uppercase}
+.micbox p{margin:0 0 4px;line-height:1.4}
+.micbox .btn{justify-content:center;text-align:center;text-decoration:none}
+.wrap{padding-bottom:110px}
 .btn.on{background:var(--ink);color:var(--bg)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,.chip:focus-visible,.tab:focus-visible,select:focus-visible,input:focus-visible,.bpm button:focus-visible,.sq:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -176,7 +192,7 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
     </div>
   </div>
   <div class="acts">
-    <button class="btn hot" id="recBtn" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="currentColor"/></svg><span>Gravar</span></button>
+    <button class="btn hot" id="recBtn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="currentColor"/></svg><span>Gravar</span></button>
     <label class="btn filebtn hot" id="fileLbl"><span>Enviar áudio</span><input id="fileIn" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.flac"></label>
     <button class="btn" id="demoBtn" type="button">Exemplo</button>
     <button class="btn" id="clearBtn" type="button">Apagar take</button>
@@ -328,6 +344,16 @@ footer a{color:inherit}
 </div>
 <div class="count" id="count" hidden><div><div class="n" id="countN">4</div><div class="m" id="countM">Prepare a voz</div></div></div>
 <div class="recbar" id="recbar" hidden><span><i class="dot"></i><b id="recTime">Gravando 0:00</b></span><button class="btn" type="button" id="recStop">Parar</button></div>
+<button class="micfab" id="micFab" type="button" aria-label="Gravar pelo microfone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Gravar</span></button>
+<div class="micsheet" id="micSheet" hidden role="dialog" aria-modal="true" aria-labelledby="micSheetH">
+  <div class="micbox">
+    <h3 id="micSheetH">Microfone bloqueado aqui</h3>
+    <p>Dentro do Claude a página não recebe o áudio do microfone. Abra o SISMO.EXE no navegador: lá o botão grava direto. Dica: no navegador, use "Adicionar à tela de início" e o SISMO vira um ícone no celular, com microfone.</p>
+    <a class="btn hot" id="openSite" href="https://mcflavioxl.github.io/utm/sismo/" target="_blank" rel="noopener">Abrir no navegador</a>
+    <label class="btn" for="fileIn">Enviar áudio gravado</label>
+    <button class="btn" type="button" id="micClose">Fechar</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /* SISMO.EXE (universo FLVXL) — núcleo: escuta (YIN), notas, tom, BPM, harmonia, geradores e exportação.
@@ -2394,14 +2420,12 @@ function renderStatus() {
 }
 function renderHint() {
   const what = S.target === 'melodia' ? 'Cantarole a melodia: mmm, lá-lá ou assobio.' : 'Cantarole a linha de baixo na sua região mesmo: o app leva pro grave e usa as notas como raiz dos acordes.';
-  const lock = ' Aqui dentro do Claude a página não consegue abrir o microfone, e o app nunca usa a câmera.';
+  const lock = ' Dentro do Claude o microfone fica bloqueado: o botão Gravar oferece abrir o SISMO no navegador, onde ele grava direto.';
   const rk = MIC ? recKind() : '';
   const how = MIC ? (rk === 'junto' ? ` Grava uma volta do loop por cima do que já existe: contagem de 4 no clique e o loop entra no 1, a ${fmtBpm(S.bpm)} BPM. Use fone pro som não vazar no microfone.`
       : rk === 'metronomo' ? ` Use fone de ouvido para o clique não vazar: contagem de 4 no clique e ${S.rec.bars} compassos a ${fmtBpm(S.bpm)} BPM.`
       : ' Cantarole no seu tempo, sem clique: depois da contagem 4-3-2-1, cante e toque em Parar. O app lê o BPM aproximado.')
-    : IOS ? lock + ' Grave no app Gravador, toque em ••• › Compartilhar › Salvar em Arquivos e escolha o arquivo em Enviar áudio.'
-    : ANDROID ? lock + ' Grave no gravador de voz do celular e escolha o arquivo em Enviar áudio.'
-    : lock + ' Grave em qualquer gravador e arraste o arquivo pra cá, ou abra o SISMO.EXE no site para gravar pelo microfone.';
+    : lock + ' Ou grave no gravador do celular e escolha o arquivo em Enviar áudio.';
   byId('hint').textContent = what + how + (MIC ? '' : ' O app lê o BPM aproximado do áudio.');
 }
 function render() { renderStatus(); renderRoll(); renderPanels(); renderEdit(); }
@@ -2920,6 +2944,14 @@ function showCount(n, msg) {
   byId('countN').textContent = n;
   byId('countM').textContent = msg;
 }
+// Botão do microfone: grava direto. Dentro do Claude, tenta mesmo assim; se a página for bloqueada, oferece abrir no navegador.
+function micTap() {
+  if (REC.on) { stopRec(); return; }
+  if (REC.starting) return;
+  if (!MIC && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { byId('micSheet').hidden = false; return; }
+  startRec();
+}
+function micState() { const f = byId('micFab'); f.hidden = !!REC.on; f.classList.toggle('on', !!REC.on); f.querySelector('span').textContent = REC.on ? 'Parar' : 'Gravar'; f.setAttribute('aria-label', REC.on ? 'Parar a gravação' : 'Gravar pelo microfone'); }
 async function startRec() {
   if (REC.on || REC.starting) return;
   ensureCtx();
@@ -2930,7 +2962,8 @@ async function startRec() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch (e) {
     REC = { on: false }; byId('count').hidden = true; audioSession('playback');
-    toast('Sem acesso ao microfone. Libere o microfone deste site nas configurações do navegador, ou grave no celular e use Enviar áudio.');
+    if (!MIC) { byId('micSheet').hidden = false; return; }
+    toast('Sem acesso ao microfone. Toque no cadeado ao lado do endereço e permita o microfone, ou use Enviar áudio.');
     return;
   }
   stopPlay();
@@ -2971,7 +3004,7 @@ function beginCount() {
     if (AC.currentTime >= REC.stopAt) stopRec();
   };
   src.connect(proc); proc.connect(mute); mute.connect(AC.destination);
-  byId('recBtn').querySelector('span').textContent = 'Parar';
+  byId('recBtn').querySelector('span').textContent = 'Parar'; micState();
   byId('tuner').classList.add('on');
   byId('rollwrap').scrollLeft = 0;
   updCount();
@@ -2997,7 +3030,7 @@ function stopRec() {
   REC.stream.getTracks().forEach(t => t.stop());
   EN.endSession(REC.cs); stopPlay();
   audioSession('playback');
-  byId('recBtn').querySelector('span').textContent = 'Gravar';
+  byId('recBtn').querySelector('span').textContent = 'Gravar'; micState();
   byId('tuner').classList.remove('on'); byId('count').hidden = true; byId('recbar').hidden = true; veilOff();
   const an = REC.an; an.finish(); an.process();
   const sr = AC.sampleRate, len = REC.chunks.reduce((s, c) => s + c.length, 0);
@@ -3504,7 +3537,10 @@ function bind() {
   byId('zipBtn').addEventListener('click', exportZip);
   byId('mp3Btn').addEventListener('click', exportMp3);
   byId('saveIdea').addEventListener('click', saveIdea);
-  byId('recBtn').addEventListener('click', () => { if (REC.on) stopRec(); else startRec(); });
+  byId('recBtn').addEventListener('click', micTap);
+  byId('micFab').addEventListener('click', micTap);
+  byId('micClose').addEventListener('click', () => { byId('micSheet').hidden = true; });
+  byId('micSheet').addEventListener('click', e => { if (e.target.id === 'micSheet' || e.target.closest('#openSite') || e.target.closest('label[for="fileIn"]')) setTimeout(() => { byId('micSheet').hidden = true; }, 50); });
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,select,textarea')) return;
     if (REC.on) { if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); stopRec(); } return; }
@@ -3527,7 +3563,8 @@ function readSoon() { cancelAnimationFrame(readRaf); readRaf = requestAnimationF
 /* ---------- início ---------- */
 async function init() {
   colors(); buildLists(); bind(); initDownloads();
-  if (MIC) { byId('recBtn').hidden = false; byId('fileLbl').classList.remove('hot'); buildRecOpts(); }
+  byId('fileLbl').classList.remove('hot');
+  if (MIC) buildRecOpts();
   const saved = loadJSON(KS);
   if (saved && saved.S) {
     try { restore(saved); veilOff(); return; } catch (e) { console.error(e); }
