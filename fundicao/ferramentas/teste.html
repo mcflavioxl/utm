@@ -22,7 +22,7 @@ window.molde = async (url) => {
   const { px, w, h } = await pixelsDe(url);
   const m = K.tiraMolde(px, w, h); K.usaMolde(m);
   const c = K.coresDoMolde(m);
-  return { ms: Math.round(performance.now() - t0), w, h, modo: m.modo, cores: m.cores, papeis: m.papeis, final: c, tracos: m.tracos, ajuste: m.ajuste, ranking: m.ranking.slice(0, 5), leitura: K.leitura(m) };
+  return { ms: Math.round(performance.now() - t0), w, h, layout: m.layout, estilo: m.estilo, modo: m.modo, cores: m.cores, papeis: m.papeis, final: c, tracos: m.tracos, ajuste: m.ajuste, ranking: m.ranking.slice(0, 5), leitura: K.leitura(m) };
 };
 window.gera = async ({ fraseIdx, frase, estilo, semente, artes, paleta }, { dpi = 60, pb = false, a3 = false, saida = ['previa'], formato = 'cartaz', rede = false } = {}) => {
   const fr = frase ? (typeof frase === 'string' ? { t: frase, faixa: null, temas: ['luta'] } : frase) : (fraseIdx !== undefined ? K.FRASES[fraseIdx] : undefined);

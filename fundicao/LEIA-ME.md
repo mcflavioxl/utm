@@ -25,7 +25,7 @@ Embaixo das cores fica **TIRAR MOLDE DE UMA FOTO**: você manda uma imagem de re
 
 Abas:
 - **FRASE**: escrever a sua (use `/` para quebrar a linha), sortear do banco ou gerar uma nova. A lista filtra por versos do EP, frases novas e tema.
-- **ESTÉTICA**: escolher uma das doze estéticas.
+- **ESTÉTICA**: escolher uma das doze estéticas (treze, quando há um molde de foto: a décima terceira é o **Esqueleto**).
 - **ARTE**: trocar a gravura (o app escolhe sozinho se você não escolher). Também dá para usar uma imagem sua: você escreve autor, obra e ano, e o crédito entra no cartaz. A imagem importada fica só na sessão aberta, neste aparelho.
 - **AJUSTES**: o rodapé (chamada, linha de créditos, assinatura e endereço do QR) e o papel da prévia (branco ou creme).
 
@@ -43,19 +43,23 @@ Abas:
 - Na imagem de rede, os créditos das gravuras ficam miúdos. O botão **COPIAR LEGENDA DO POST** copia um texto pronto para o post: o verso, a chamada com o link, a linha de créditos, os créditos das gravuras (autor, obra e ano) e a assinatura.
 
 ## Molde de foto
-Mande a foto de um cartaz, de uma capa de disco, de um muro, de uma roupa: qualquer imagem com a pegada que você quer. O app "tira o molde", como na fundição, e lê três coisas:
+Mande a foto de um cartaz, de uma capa de disco, de um muro, de uma roupa: qualquer imagem com a pegada que você quer. O app "tira o molde", como na fundição, e lê cinco coisas:
 
 | O que lê | Como vira cartaz |
 |---|---|
 | Cores | A cor que domina a borda da foto vira o papel (ou o fundo); a cor escura mais presente vira a tinta; a mais viva vira o destaque. Foto de fundo escuro vira tinta clara sobre papel escuro (como serigrafia em papel preto) ou, se as cores forem de neon, luz no escuro |
 | Contraste | As gravuras saem mais duras ou mais suaves |
 | Textura | Foto granulada deixa a tinta mais falhada, o desregistro maior e a retícula mais grossa; foto lisa deixa tudo mais limpo |
+| Composição | Onde ficam os blocos de texto (alinhamento, peso da letra, letra vazada, linha inclinada), as formas de cor chapada (círculo, retângulo, faixa, diagonal, triângulo, mancha) e as áreas de imagem. A estética **Esqueleto** repete essa composição |
+| Estilo de design | O nome do estilo, com outro nome pelo qual ele é conhecido, uma frase dizendo como ele é e as pistas que o app viu na foto. Quando dois estilos empatam, o app mostra os dois |
 
-- A janela mostra as três cores tiradas (toque numa para trocar pela próxima cor da foto, por preto, por papel ou pelo magma), o que o app leu ("fundo colorido", "alto contraste", "granulado", "tons quentes"…) e as três estéticas mais parecidas com a foto.
-- **6 PROPOSTAS NESSA PEGADA** sorteia seis cartazes com essas cores, puxando para as estéticas mais parecidas. **USAR SÓ AS CORES NESTE CARTAZ** troca só a cor do cartaz aberto.
+- A janela mostra as três cores tiradas (toque numa para trocar pela próxima cor da foto, por preto, por papel ou pelo magma), o estilo de design, um desenho da composição achada (laranja: texto; creme: forma; tracejado azul: imagem), o que mais o app leu ("fundo colorido", "alto contraste", "granulado", "tons quentes"…) e as três estéticas do app mais parecidas com a foto.
+- **REPETIR A COMPOSIÇÃO DA FOTO** abre o cartaz na estética **Esqueleto**: as formas no mesmo lugar e no mesmo jeito, a gravura onde a foto tinha imagem (com o tratamento do estilo: retícula, xerox, grão, linhas ou pixel) e o verso onde a foto tinha o texto grande. Se a foto tinha vários blocos grandes de texto, o verso é dividido entre eles, como nas faixas de um lambe-lambe; linha inclinada sai inclinada e letra vazada sai vazada. Os blocos pequenos recebem informação real do cartaz (faixa, BPM, nome do EP). A letra vem do estilo (Anton no lambe e no construtivismo, Big Shoulders na Bauhaus e na psicodelia, Archivo no suíço e no minimalismo, uma letra por linha no punk).
+- **6 PROPOSTAS NESSA PEGADA** sorteia seis cartazes com essas cores: o primeiro na estética Esqueleto, os outros puxando para as estéticas mais parecidas. **USAR SÓ AS CORES NESTE CARTAZ** troca só a cor do cartaz aberto.
 - Depois disso aparece a família de cor **MOLDE**. Ela fica guardada no aparelho até você tirar outro molde; SORTEAR TUDO dentro dela também puxa para as estéticas da foto.
-- A foto não entra no cartaz e não sai do aparelho: o app guarda só as cores, os números da textura e uma miniatura. A fonte e o layout da foto não são copiados; o desenho continua sendo o das doze estéticas. Para usar uma imagem sua como arte do cartaz, use a aba ARTE.
-- O molde lê cor e textura; ele não sabe se a foto é de neon, de xerox ou de serigrafia. Se as cores saírem trocadas, toque nelas para corrigir.
+- A foto não entra no cartaz e não sai do aparelho: o app guarda só as cores, os números da textura, o esqueleto da composição e uma miniatura. O texto da foto não é copiado, nem a fonte: o app não lê as palavras, só onde elas estão e o tamanho delas. Para usar uma imagem sua como arte do cartaz, use a aba ARTE.
+- O estilo de design é um palpite feito por regras (cor, forma, textura, posição), não por inteligência artificial. Funciona bem em cartazes de desenho claro (Bauhaus, construtivismo, suíço, lambe-lambe, minimalismo, punk, risografia, neon); erra mais em foto comum e em desenho muito carregado.
+- O cartaz tem duas tintas. Uma foto com muitas cores perde as que sobram: a terceira cor vira meio-tom do destaque. Texto em curva ou em espiral não é lido como texto. Se as cores saírem trocadas, toque nelas para corrigir.
 
 ## Cores
 Toda estética desenha em duas camadas, a principal e a de destaque. A paleta decide a cor de cada uma e como elas se juntam.
@@ -86,7 +90,7 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 - O **P&B** não depende da cor: sai sempre preto no papel branco, com direção de arte própria (ver abaixo).
 - Nas paletas Gráfica e Pardo o papel colorido faz parte do desenho. Dá para imprimir assim ou só com as tintas num papel dessa cor.
 
-## As doze estéticas
+## As treze estéticas
 | Estética | Como é |
 |---|---|
 | Fundição | Duas gravuras fundidas em preto e magma, com recorte rasgado ou de tesoura. O verso sai em desregistro de riso |
@@ -100,6 +104,7 @@ Toda estética desenha em duas camadas, a principal e a de destaque. A paleta de
 | Laudo | Laudo de laboratório: amostra na lâmina, campos datilografados, carimbo magma, verso no "resultado" |
 | Carta celeste | A gravura num planisfério com grade, constelação em magma |
 | Neon | Cyberpunk: a gravura vira holograma em linhas de varredura, sobre uma grade em perspectiva, com moldura de HUD e o verso com as cores separadas. Funciona em qualquer cor, mas foi pensada para as paletas de neon |
+| Esqueleto | Só aparece quando há um molde de foto. Repete a composição da foto: formas, imagem e texto no mesmo lugar, com a letra e o tratamento do estilo de design que o app reconheceu (ver "Molde de foto") |
 | Fotograma | Cópia de contato: um a três bichos, plantas ou instrumentos pousados no papel (insetos de Hooke, flores de Grandville, sismógrafos de Milne, diagramas). O corpo deixa passar um pouco de luz, as linhas bloqueiam tudo e a luz que vaza pela borda faz um halo na cor de destaque. Cada amostra ganha uma etiqueta ("FIG. 1 — UMA FORMIGA"). Funciona em qualquer cor, mas foi pensada para a cianotipia |
 
 Todas as estéticas levam o mesmo cabeçalho (faixa e BPM, quando o verso é do EP) e o mesmo rodapé, com chamada, créditos das gravuras e QR.
@@ -148,7 +153,7 @@ Notas honestas:
 index.html, estilo.css, app.js      interface
 motor/        folha (tintas, luz, cianotipia, muro do story e composição), paletas (as cores), molde (lê a foto de referência), tipo (texto em contorno),
               tratamentos (retículas, xerox, pixel), comum (formatos, cabeçalho, rodapé, QR, créditos),
-              estilos_a/estilos_b/estilos_c (as doze estéticas), compositor (escolhe gravura, estética e cor),
+              estilos_a/estilos_b/estilos_c/estilos_d (as treze estéticas), esqueleto (lê a composição da foto), compositor (escolhe gravura, estética e cor),
               exporta (PNG e PDF)
 dados/        frases.js (banco), gerador.js (frases novas), acervo.js (fichas das gravuras)
 acervo/       gravuras tratadas em cinza (+ miniaturas em acervo/mini)

@@ -130,7 +130,7 @@
 <div class="veu" id="veuMolde" hidden>
   <div class="caixa" role="dialog" aria-label="Tirar o molde de uma foto">
     <div class="caixa-topo"><h2>TIRAR O MOLDE</h2><button class="x" data-fecha>fechar</button></div>
-    <p class="nota">Mande a foto de um cartaz, de uma capa de disco, de um muro, de uma roupa: qualquer imagem com a pegada que você quer. O app lê as <b>cores</b>, o <b>contraste</b> e a <b>textura</b> e faz o cartaz nessa pegada. A foto não entra no cartaz, e a fonte e o layout dela não são copiados.</p>
+    <p class="nota">Mande a foto de um cartaz, de uma capa de disco, de um muro, de uma roupa: qualquer imagem com a pegada que você quer. O app lê as <b>cores</b>, a <b>textura</b> e a <b>composição</b> (onde ficam o texto, as formas e a imagem) e diz o nome do estilo de design. A foto não entra no cartaz e o texto dela não é copiado: entram o seu verso, as gravuras e as fontes do app.</p>
     <label class="bt magma arquivo" for="arqMolde" id="rotArqMolde">ESCOLHER FOTO</label>
     <input type="file" id="arqMolde" accept="image/*" class="oculto">
     <p class="estado" id="estadoMolde" aria-live="polite"></p>
@@ -142,11 +142,23 @@
           <div class="papeis" id="papeisMolde"></div>
         </div>
       </div>
-      <p class="rotulo">O que o app leu</p>
+      <p class="rotulo">Estilo de design <small>palpite do app, pela forma da foto</small></p>
+      <div class="estilo-lido" id="estiloMolde"></div>
+      <p class="rotulo">Composição que o app achou</p>
+      <div class="esq-molde">
+        <canvas id="esqMolde" role="img" aria-label="Desenho da composição achada na foto"></canvas>
+        <ul class="esq-legenda">
+          <li><i class="k-texto"></i>texto <small id="esqTextos"></small></li>
+          <li><i class="k-forma"></i>forma de cor chapada <small id="esqFormas"></small></li>
+          <li><i class="k-imagem"></i>imagem <small id="esqImagens"></small></li>
+        </ul>
+      </div>
+      <p class="rotulo">O que mais o app leu</p>
       <div class="lidos" id="lidosMolde"></div>
       <p class="nota" id="estMolde"></p>
       <div class="linha-bts col">
-        <button class="bt magma" id="btMoldePropostas">6 PROPOSTAS NESSA PEGADA</button>
+        <button class="bt magma" id="btMoldeRepete">REPETIR A COMPOSIÇÃO DA FOTO</button>
+        <button class="bt" id="btMoldePropostas">6 PROPOSTAS NESSA PEGADA</button>
         <button class="bt" id="btMoldeCores">USAR SÓ AS CORES NESTE CARTAZ</button>
       </div>
     </div>
