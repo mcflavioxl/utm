@@ -54,6 +54,8 @@ const FONTES_ROD = {
   mono: { chamada: 'monob', apoio: 'mono', forte: 'monob', cred: 'mono', credA: 'monob', credI: 'mono', topo: 'mono' },
   pixel: { chamada: 'pixelb', apoio: 'arqn6', forte: 'arqn7', cred: 'arqn5', credA: 'arqn6', credI: 'arqn5i', topo: 'pixel' },
   stencil: { chamada: 'stencil', apoio: 'arqn6', forte: 'arqn7', cred: 'arqn5', credA: 'arqn6', credI: 'arqn5i', topo: 'arqn6' },
+  arqn: { chamada: 'arqn7', apoio: 'arqn6', forte: 'arqn7', cred: 'arqn5', credA: 'arqn6', credI: 'arqn5i', topo: 'arqn6' },
+  bsd: { chamada: 'bsd', apoio: 'arqn6', forte: 'arqn7', cred: 'arqn5', credA: 'arqn6', credI: 'arqn5i', topo: 'arqn6' },
 };
 
 // ---------- cabeçalho ----------

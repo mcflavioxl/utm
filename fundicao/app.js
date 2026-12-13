@@ -63,7 +63,9 @@ function origemFrase(fr) {
 }
 function legenda() {
   const est = estiloAtual();
-  const artes = E.prop.artes.filter(Boolean).map((id) => K.metaDe(id)).filter(Boolean);
+  let artes = E.prop.artes.filter(Boolean).map((id) => K.metaDe(id)).filter(Boolean);
+  // Esqueleto: só entra gravura onde a foto tinha imagem
+  if (est.id === 'molde') { const L = K.moldeAtual() && K.moldeAtual().layout; artes = artes.slice(0, L ? Math.min(2, L.imagens.length) : artes.length); }
   const cred = artes.map((m) => `${m.titulo || m.obra} (${m.autor}, ${m.ano})`).join(' + ');
   const pal = paletaAtual();
   const fm = formatoAtual();
@@ -176,15 +178,81 @@ function mostraMolde() {
   const modo = { tinta: 'tinta sobre o papel, como riso', opaco: 'tinta clara sobre fundo escuro, como serigrafia em papel preto', luz: 'luz de neon no escuro' }[m.modo];
   $('lidosMolde').innerHTML = [...K.leitura(m), modo].map((t) => `<span>${esc(t)}</span>`).join('');
   const est = m.ranking.slice(0, 3).map((e) => K.estiloPorId(e.id).nome);
-  $('estMolde').innerHTML = `Estéticas mais parecidas com a foto: <b>${est.map(esc).join('</b>, <b>')}</b>.`;
+  $('estMolde').innerHTML = `Estéticas do app mais parecidas com a foto: <b>${est.map(esc).join('</b>, <b>')}</b>.`;
+  mostraEstilo(m); desenhaEsqueleto(m);
+}
+// o nome do estilo de design, em palavras simples
+function mostraEstilo(m) {
+  const box = $('estiloMolde'), e = m.estilo && m.estilo[0];
+  $('btMoldeRepete').hidden = !m.layout;
+  if (!e) { box.innerHTML = '<p>Esta foto foi lida numa versão antiga do app. Escolha a foto de novo para ver o estilo e a composição.</p>'; return; }
+  const outro = m.estilo[1] && m.estilo[1].nota > e.nota - 0.12 ? m.estilo[1] : null;
+  box.innerHTML = `<h3>${esc(e.nome.toUpperCase())}</h3>`
+    + (e.outros ? `<p class="outros">também chamado: ${esc(e.outros)}</p>` : '')
+    + `<p>${esc(e.desc)}</p>`
+    + (e.porque.length ? `<p class="porque">Pistas na foto: ${e.porque.map(esc).join(', ')}.</p>` : '')
+    + (outro ? `<p class="segundo">Pode ser também <b>${esc(outro.nome)}</b>: ${esc(outro.desc)}.</p>` : '');
+}
+// o esqueleto da foto: onde o app achou texto, forma e imagem
+function desenhaEsqueleto(m) {
+  const cv = $('esqMolde'), L = m.layout;
+  cv.parentElement.hidden = !L;
+  if (!L) return;
+  const W = 400, H = Math.round(W / (L.proporcao || 0.75));
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const desenha = (img) => {
+    ctx.clearRect(0, 0, W, H);
+    if (img) { ctx.globalAlpha = 0.35; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }
+    for (const f of L.formas) {
+      ctx.fillStyle = '#f3e9d7aa'; ctx.beginPath();
+      const [x, y, w, h] = f.caixa.map((v, i) => v * (i % 2 ? H : W));
+      if (f.tipo === 'circulo') ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+      else if (f.tipo === 'diagonal' && f.centro) {
+        const cs = Math.cos(f.ang), sn = Math.sin(f.ang), [cu, cv2] = f.centro, P = (p, q) => [(cu + p * cs - q * sn) * W, (cv2 + (p * sn + q * cs) * (L.proporcao || 0.75)) * H];
+        [P(-f.comp / 2, -f.larg / 2), P(f.comp / 2, -f.larg / 2), P(f.comp / 2, f.larg / 2), P(-f.comp / 2, f.larg / 2)].forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+      } else if (f.tipo === 'poligono' && f.pontos) f.pontos.forEach(([u, v], i) => (i ? ctx.lineTo(u * W, v * H) : ctx.moveTo(u * W, v * H)));
+      else if (f.tipo === 'mancha' && f.mascara) {
+        const { w: mw, h: mh, bits } = f.mascara;
+        for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) if (bits[j * mw + i] === '1') ctx.rect(x + (i * w) / mw, y + (j * h) / mh, w / mw + 0.5, h / mh + 0.5);
+      } else ctx.rect(x, y, w, h);
+      ctx.fill();
+    }
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#7fd3ff'; ctx.lineWidth = 2;
+    for (const im of L.imagens) { const [x, y, w, h] = im.caixa; ctx.strokeRect(x * W, y * H, w * W, h * H); }
+    ctx.setLineDash([]); ctx.strokeStyle = '#ff5a1f'; ctx.fillStyle = '#ff5a1f33';
+    for (const t of L.textos) {
+      ctx.save();
+      if (t.ang !== undefined && t.centro) {
+        ctx.translate(t.centro[0] * W, t.centro[1] * H); ctx.rotate(Math.atan2(Math.sin(t.ang) * H * (L.proporcao || 0.75), Math.cos(t.ang) * W) );
+        ctx.fillRect(-t.comp * W / 2, -t.alt * H / 2, t.comp * W, t.alt * H); ctx.strokeRect(-t.comp * W / 2, -t.alt * H / 2, t.comp * W, t.alt * H);
+      } else {
+        const [x, y, w, h] = t.caixa;
+        ctx.fillRect(x * W, y * H, w * W, h * H); ctx.strokeRect(x * W, y * H, w * W, h * H);
+        // uma risca por linha de texto
+        ctx.beginPath();
+        for (let k = 0; k < t.linhas; k++) { const yy = (y + ((k + 0.5) / t.linhas) * h) * H; ctx.moveTo(x * W + 3, yy); ctx.lineTo((x + w) * W - 3, yy); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  };
+  desenha(null);
+  if (m.mini) { const img = new Image(); img.onload = () => desenha(img); img.src = m.mini; }
+  const n = (k, um, varios) => (k === 0 ? 'nenhum' : k === 1 ? um : `${k} ${varios}`);
+  $('esqTextos').textContent = n(L.textos.length, '1 bloco', 'blocos') + (L.textos.some((t) => t.vazado) ? ', com letra vazada' : '') + (L.textos.some((t) => t.ang !== undefined) ? ', com linha inclinada' : '');
+  $('esqFormas').textContent = n(L.formas.length, '1 forma', 'formas');
+  $('esqImagens').textContent = n(L.imagens.length, '1 área', 'áreas') + (L.imagens.length ? ' (no cartaz entra uma gravura do acervo)' : '');
 }
 function aplicaMolde(depois) {
   const m = moldeEmEdicao; if (!m) return;
   K.usaMolde(m); salvaMolde(m);
   E.prop = { ...E.prop, paleta: 'molde' };
   $('veuMolde').hidden = true;
-  desenhaCores();
-  if (depois === 'propostas') propostas(); else previa();
+  desenhaCores(); desenhaEstilos();
+  if (depois === 'propostas') propostas();
+  else if (depois === 'repete') { E.fixas = []; nova({ estilo: 'molde' }); }
+  else previa();
 }
 
 // ---------- formato: cartaz, post, story, quadrado ----------
@@ -244,6 +312,7 @@ function fraseDoTexto() {
 function desenhaEstilos() {
   const d = $('listaEstilos'); d.innerHTML = '';
   for (const e of K.ESTILOS) {
+    if (e.id === 'molde' && !K.temLayout()) continue;   // só aparece quando há uma foto de molde lida com a composição
     const b = document.createElement('button'); b.className = 'estilo'; b.dataset.id = e.id;
     b.innerHTML = `<b>${e.nome.toUpperCase()}</b><span>${e.desc}</span>`;
     b.onclick = () => { E.fixas = []; nova({ estilo: e.id }); };
@@ -463,6 +532,7 @@ async function inicia() {
   $('btMolde').onclick = abreMolde;
   $('arqMolde').onchange = leFotoMolde;
   $('btMoldePropostas').onclick = () => aplicaMolde('propostas');
+  $('btMoldeRepete').onclick = () => aplicaMolde('repete');
   $('btMoldeCores').onclick = () => aplicaMolde('cores');
   $('btAplicaFrase').onclick = () => { const f = fraseDoTexto(); if (f) nova({ frase: f }); };
   $('btDoBanco').onclick = () => { const l = frasesFiltradas(); nova({ frase: rng(sementeNova()).de(l.length ? l : K.FRASES) }); desenhaFrases(); };

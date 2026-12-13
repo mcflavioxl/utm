@@ -5,6 +5,7 @@
 //  - as estéticas mais parecidas com a foto.
 // A foto não entra no cartaz: só os números que saem dela. Fonte e layout não são copiados.
 import { rng } from './semente.js';
+import { esqueleto } from './esqueleto.js';
 
 // ---------- cor: sRGB ↔ Lab (D65) ----------
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -82,10 +83,12 @@ export function tiraMolde(px, w, h) {
 
   // 3) traços: luminância, grão, bordas, chapados, cor
   const L = new Float32Array(n), C = new Float32Array(n), HUE = new Float32Array(n), noFundo = new Uint8Array(n);
+  const La = new Float32Array(n), Aa = new Float32Array(n), Ba = new Float32Array(n);
   const hist = new Float32Array(64);
   for (let i = 0; i < n; i++) {
     const o = i * 4, l = paraLab([px[o], px[o + 1], px[o + 2]]);
     L[i] = l[0] / 100; C[i] = croma(l); HUE[i] = Math.atan2(l[2], l[1]);
+    La[i] = l[0]; Aa[i] = l[1]; Ba[i] = l[2];
     noFundo[i] = dE(l, fundo.lab) < 14 ? 1 : 0;
     hist[Math.min(63, Math.floor(L[i] * 64))]++;
   }
@@ -165,6 +168,10 @@ export function tiraMolde(px, w, h) {
     if (!molde.cores.some((c) => dE(c.lab, lab) < 10)) molde.cores.push({ rgb, lab: lab.map((v) => +v.toFixed(1)), peso: 0, extra: true });
   }
   molde.modo = modoDe(molde);
+  // a composição: texto, formas, imagens e vazio
+  const fin = coresDoMolde(molde);
+  molde.layout = esqueleto({ L: La, a: Aa, b: Ba }, w, h, { fundo: paraLab(fin.fundo), tinta: paraLab(fin.tinta), acento: paraLab(fin.acento) });
+  molde.estilo = nomeiaEstilo(molde, cores, fundo);
   return molde;
 }
 
@@ -316,4 +323,80 @@ export async function pixelsDe(fonte, maxLado = 480) {
     m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
     return { px, w, h, mini: m.toDataURL('image/jpeg', 0.8) };
   } finally { if (typeof fonte !== 'string') URL.revokeObjectURL(url); }
+}
+
+// ---------- o nome do estilo ----------
+// Um vocabulário de linguagens gráficas, cada uma com o que a caracteriza, e uma nota feita das medidas da foto.
+// É um palpite: o app mede cor, textura e composição; ele não reconhece a obra nem o autor.
+export const ESTILOS_GRAFICOS = {
+  suico: { nome: 'Design suíço', outros: 'Estilo Tipográfico Internacional', desc: 'grade rígida, muito espaço vazio, letra limpa alinhada à esquerda e poucas cores', fonte: 'arqn7', rod: 'arqn', trata: 'pontos' },
+  construtivismo: { nome: 'Construtivismo russo', outros: 'construtivismo, agitprop', desc: 'diagonais fortes, blocos chapados em vermelho e preto, letra pesada e inclinada', fonte: 'anton', rod: 'anton', trata: 'xerox' },
+  bauhaus: { nome: 'Bauhaus', outros: 'design geométrico modernista', desc: 'círculo, quadrado e triângulo chapados, cores primárias, tudo sobre uma grade', fonte: 'bsd', rod: 'bsd', trata: 'pontos' },
+  psicodelia: { nome: 'Psicodelia', outros: 'cartaz psicodélico dos anos 60', desc: 'curvas que enchem a folha toda e cores vivas que vibram uma contra a outra', fonte: 'bsd', rod: 'bsd', trata: 'grao' },
+  punk: { nome: 'Punk e fanzine', outros: 'colagem xerox, faça você mesmo', desc: 'colagem em preto e branco, xerox granulado, letra recortada e torta', fonte: 'misto', rod: 'stencil', trata: 'xerox' },
+  lambe: { nome: 'Lambe-lambe de gráfica', outros: 'cartaz de rua, tipografia popular', desc: 'papel colorido e letra gigante em faixas, com pouca ou nenhuma imagem', fonte: 'anton', rod: 'anton', trata: 'xerox' },
+  minimalismo: { nome: 'Minimalismo', outros: 'design minimalista', desc: 'quase tudo vazio, um elemento só e pouca cor', fonte: 'arqn5', rod: 'arqn', trata: 'pontos' },
+  opart: { nome: 'Op art', outros: 'arte óptica', desc: 'padrão geométrico repetido, em contraste forte, que faz o olho vibrar', fonte: 'arqn7', rod: 'arqn', trata: 'linhas' },
+  riso: { nome: 'Risografia', outros: 'impressão riso, duotone', desc: 'duas ou três tintas chapadas, grão, sobreposição e desregistro', fonte: 'anton', rod: 'anton', trata: 'grao' },
+  cyber: { nome: 'Cyberpunk', outros: 'neon, estética de tela', desc: 'fundo escuro, cores de neon e brilho de tela', fonte: 'bsd', rod: 'mono', trata: 'linhas' },
+  pixel: { nome: 'Pixel art', outros: '8-bit, videogame antigo', desc: 'formas em escadinha, pixel grosso e poucas cores chapadas', fonte: 'pixel', rod: 'pixel', trata: 'bayer' },
+  gravura: { nome: 'Gravura e xilogravura', outros: 'xilo, gravura de cordel, gravura em metal', desc: 'traço de hachura, preto no papel, alto contraste', fonte: 'anton', rod: 'anton', trata: 'traco' },
+  foto: { nome: 'Fotomontagem', outros: 'cartaz fotográfico', desc: 'foto em tons contínuos, recortada e combinada com letra', fonte: 'anton', rod: 'anton', trata: 'pontos' },
+  ciano: { nome: 'Cianotipia', outros: 'blueprint, cópia ao sol', desc: 'tudo em azul da prússia, com o desenho branco no azul', fonte: 'arqn7', rod: 'arqn', trata: 'pontos' },
+};
+const PALAVRA = {
+  vazio: 'muito espaço vazio', textoEsq: 'texto alinhado à esquerda', diag: 'diagonais fortes', vermelhoPreto: 'vermelho e preto',
+  geom: 'formas geométricas chapadas', circ: 'círculos', primarias: 'cores primárias', curvas: 'curvas', muitasCores: 'muitas cores',
+  granulado: 'grão de xerox', colagem: 'colagem', textoGrande: 'letra gigante', fundoColorido: 'papel colorido', poucosElem: 'um ou dois elementos',
+  padrao: 'padrão repetido', organico: 'formas orgânicas', fundoEscuro: 'fundo escuro', saturado: 'cores saturadas', traco: 'traço de gravura', eixo: 'formas retas',
+  azul: 'tudo azul', chapado: 'cores chapadas', contraste: 'alto contraste', continuo: 'tons contínuos', poucas: 'poucas cores', forte: 'cor de neon',
+};
+const RECEITA = {
+  suico: { vazio: 1, textoEsq: 0.8, eixo: 0.3, poucas: 0.4, diag: -0.8, granulado: -0.5, curvas: -0.5, saturado: -0.2 },
+  construtivismo: { diag: 1.3, vermelhoPreto: 0.8, chapado: 0.4, textoGrande: 0.3, contraste: 0.3 },
+  bauhaus: { geom: 0.8, circ: 0.6, primarias: 1, chapado: 0.5, diag: -0.2 },
+  psicodelia: { organico: 1, saturado: 0.8, muitasCores: 0.6, curvas: 0.4, vazio: -0.8, granulado: -0.8, poucas: -0.5 },
+  punk: { granulado: 0.8, saturado: -0.8, contraste: 0.6, colagem: 0.8 },
+  lambe: { fundoColorido: 0.8, textoGrande: 1, chapado: 0.4 },
+  minimalismo: { vazio: 1.2, poucosElem: 1, saturado: -0.3, granulado: -0.4 },
+  opart: { padrao: 1.4, saturado: -0.6, contraste: 0.6, chapado: 0.4 },
+  riso: { granulado: 0.6, poucas: 0.5, saturado: 0.5, fundoEscuro: -0.6, chapado: 0.3, organico: 0.3 },
+  cyber: { fundoEscuro: 1.2, saturado: 1, forte: 0.5 },
+  pixel: { eixo: 1, chapado: 0.6, traco: -0.3, curvas: -0.4 },
+  gravura: { traco: 1.2, saturado: -0.7, contraste: 0.3 },
+  foto: { continuo: 1, muitasCores: 0.5, granulado: -0.4, traco: -0.5, vazio: -0.3 },
+  ciano: { azul: 1.6 },
+};
+function nomeiaEstilo(m, cores, fundo) {
+  const T = m.tracos, L = m.layout, M = L.medidas;
+  const hue = (c) => ((Math.atan2(c.lab[2], c.lab[1]) * 180) / Math.PI + 360) % 360;
+  const vivas = cores.filter((c) => c.peso >= 0.03 && croma(c.lab) >= 38);
+  const tem = (a, b) => vivas.some((c) => { const g = hue(c); return a < b ? g >= a && g <= b : g >= a || g <= b; });
+  const vermelho = tem(10, 50), amarelo = tem(75, 105), azulP = tem(240, 310);
+  const nTipos = (t) => L.formas.filter((f) => f.tipo === t).length;
+  const geomN = ['circulo', 'retangulo', 'faixa', 'poligono', 'diagonal'].reduce((s, t) => s + nTipos(t), 0);
+  const principal = L.textos[0];
+  const X = {
+    ...T,
+    vazio: cl((M.vazio - 0.45) / 0.4),
+    // bordas em qualquer direção dão ~41% de "diagonal": só conta o que passa disso
+    diag: cl(cl((M.diagonal - 0.45) / 0.2) + (nTipos('diagonal') ? 0.5 : 0) + (L.textos.some((t) => t.ang) ? 0.5 : 0)),
+    vermelhoPreto: vermelho && cores.some((c) => c.peso >= 0.03 && c.lab[0] < 25) ? 1 : 0,
+    geom: cl(geomN / 4), circ: cl(nTipos('circulo') * 0.6), primarias: (vermelho + amarelo + azulP) / 3,
+    curvas: cl((M.curvas - 0.3) / 0.15) * (1 - T.eixo),
+    organico: cl(L.formas.filter((f) => f.tipo === 'mancha').reduce((s, f) => s + f.area, 0) / 0.35),
+    muitasCores: cl((m.significativas - 3) / 3),
+    textoGrande: cl((Math.max(0, ...L.textos.filter((t) => t.peso !== 'leve').map((t) => t.corpo)) - 0.06) / 0.12), textoEsq: principal && principal.alinha === 'esquerda' && !principal.ang ? 1 : 0,
+    fundoColorido: croma(fundo.lab) > 25 && fundo.lab[0] >= 40 ? 1 : 0,
+    poucosElem: M.elementos <= 2 ? 1 : M.elementos <= 3 ? 0.5 : 0,
+    padrao: cl((L.formas.length - 7) / 6) * (T.saturado < 0.3 ? 1 : 0.5),
+    colagem: cl(T.granulado * 0.5 + (L.imagens.length ? 0.3 : 0) + (L.textos.some((t) => t.vazado) ? 0.4 : 0)),
+    continuo: (1 - T.chapado) * (1 - T.traco) * (1 - T.granulado),
+  };
+  return Object.entries(RECEITA).map(([id, w]) => {
+    let s = 0, t = 0; const contrib = [];
+    for (const [k, v] of Object.entries(w)) { const c = v * (X[k] || 0); s += c; if (v > 0) t += v; if (v > 0 && c > 0.25) contrib.push([c, PALAVRA[k]]); }
+    const porta = id === 'cyber' ? 0.25 + 0.75 * cl((45 - fundo.lab[0]) / 20) : 1;   // neon pede fundo escuro
+    return { id, ...ESTILOS_GRAFICOS[id], nota: +((s / Math.max(2.6, t)) * porta).toFixed(3), porque: contrib.sort((a, b) => b[0] - a[0]).slice(0, 3).map((c) => c[1]) };
+  }).sort((a, b) => b.nota - a.nota).slice(0, 4);
 }

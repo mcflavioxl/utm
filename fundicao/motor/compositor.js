@@ -6,12 +6,16 @@ import { rng, sementeNova } from './semente.js';
 import * as EA from './estilos_a.js';
 import * as EB from './estilos_b.js';
 import * as EC from './estilos_c.js';
+import * as ED from './estilos_d.js';
 import { PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra, defineMolde, temMolde } from './paletas.js';
 import * as MO from './molde.js';
 import { ACERVO } from '../dados/acervo.js';
 import { FRASES, FAIXAS } from '../dados/frases.js';
 
-export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta, EC.neon, EC.fotograma];
+export const ESTILOS = [EA.fundicao, EA.lambe, EA.xerox, EA.espiral, EA.estencil, EB.glitch, EB.oitobit, EB.micelio, EB.laudo, EB.carta, EC.neon, EC.fotograma, ED.molde];
+// a estética Molde só entra no sorteio quando há um molde de foto
+export const temLayout = () => !!(MOLDE_ATUAL && MOLDE_ATUAL.layout);
+export const estilosSorteaveis = () => (temLayout() ? ESTILOS : ESTILOS.filter((e) => e.id !== 'molde'));
 export const estiloPorId = (id) => ESTILOS.find((e) => e.id === id) || ESTILOS[0];
 export const { FORMATOS, formatoPorId } = C;
 export { FRASES, FAIXAS, ACERVO, PAPEL_BRANCO, PAPEL_CREME, PALETAS, FAMILIAS, paletaPorId, paletasDa, opcoesCompor, amostra };
@@ -74,7 +78,7 @@ export function proposta({ frase, estilo, artes, semente, paleta } = {}) {
   semente = semente || sementeNova();
   const r = rng(semente);
   const fr = frase || r.de(FRASES);
-  const est = estilo ? estiloPorId(estilo) : r.de(ESTILOS);
+  const est = estilo ? estiloPorId(estilo) : r.de(estilosSorteaveis());
   const ids = escolheArtes(est, fr, r.filho(), artes || []);
   return { estilo: est.id, frase: fr, artes: ids, semente, paleta: paletaPorId(paleta || 'magma').id };
 }
@@ -84,7 +88,7 @@ export function proposta({ frase, estilo, artes, semente, paleta } = {}) {
 let MOLDE_ATUAL = null;
 export function usaMolde(m) { MOLDE_ATUAL = m || null; defineMolde(m ? MO.paletaDoMolde(m) : null); }
 export const moldeAtual = () => MOLDE_ATUAL;
-export const estiloDoMolde = (r) => (MOLDE_ATUAL ? MO.sorteiaEstilos(MOLDE_ATUAL, 1, r)[0] : null);
+export const estiloDoMolde = (r) => (MOLDE_ATUAL ? (temLayout() && r.chance(0.5) ? 'molde' : MO.sorteiaEstilos(MOLDE_ATUAL, 1, r)[0]) : null);
 export const { tiraMolde, leitura, coresDoMolde, modoDe, trocaPapel, pixelsDe } = MO;
 export { temMolde };
 
@@ -98,10 +102,10 @@ export function sorteiaPaleta(familia, atual) {
 // várias propostas diferentes entre si para a mesma frase (na família de cor escolhida)
 export function propostas(n, { frase, estilos, artes, familia = 'magma' } = {}) {
   const r = rng(sementeNova());
-  let lista = r.embaralha(estilos && estilos.length ? estilos : ESTILOS.map((e) => e.id));
+  let lista = r.embaralha(estilos && estilos.length ? estilos : estilosSorteaveis().map((e) => e.id));
   if (familia === 'cyber' && !estilos) lista = ['neon', ...lista.filter((e) => e !== 'neon')];
   if (familia === 'ciano' && !estilos) lista = ['fotograma', ...lista.filter((e) => e !== 'fotograma')];
-  if (familia === 'molde' && !estilos && MOLDE_ATUAL) lista = MO.sorteiaEstilos(MOLDE_ATUAL, ESTILOS.length, r);
+  if (familia === 'molde' && !estilos && MOLDE_ATUAL) lista = [...(temLayout() ? ['molde'] : []), ...MO.sorteiaEstilos(MOLDE_ATUAL, ESTILOS.length, r)];
   const pals = r.embaralha(paletasDa(familia).map((p) => p.id));
   const out = [];
   for (let i = 0; i < n; i++) out.push(proposta({ frase, estilo: lista[i % lista.length], artes, semente: sementeNova(), paleta: pals[i % pals.length] }));
@@ -147,7 +151,7 @@ export async function desenha(prop, { dpi = 60, escala = 1, pxmm = null, pb = fa
   const usadas = artes.filter(Boolean);
   const cx = {
     f, r, pb, frase: prop.frase, faixas: FAIXAS, rod: { ...RODAPE_PADRAO, ...rod },
-    linhas: T.linhasDe(prop.frase.t).map(T.caixaAlta), paleta: paletaPorId(prop.paleta),
+    linhas: T.linhasDe(prop.frase.t).map(T.caixaAlta), paleta: paletaPorId(prop.paleta), molde: MOLDE_ATUAL,
     artes, artesUsadas: usadas,
     cab: C.cabecalho(prop.frase, FAIXAS),
   };
