@@ -274,7 +274,7 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
   <div class="row full"><span class="lab">De onde vem a melodia</span><div class="chips" data-k="mel.src"><button class="chip" data-v="hum">Meu cantarolado</button><button class="chip" data-v="gen">Gerada</button></div></div>
   <div class="row full" id="rowStyle"><span class="lab">Gerar melodia no estilo</span><div class="chips" data-k="mel.style" data-list="MEL_STYLES"></div></div>
   <div class="row full"><span class="lab">Variação</span><div class="chips" data-k="mel.variation" data-list="VARIATIONS"></div><p class="desc" id="melDesc"></p></div>
-  <div class="row"><span class="lab">Som</span><div class="chips" data-k="mel.sound" data-list="MEL_SOUNDS"></div><p class="desc" id="soundDesc"></p></div>
+  <div class="row"><label class="lab" for="r-mo">Enfeites da flauta <output id="v-mel.orn"></output></label><input id="r-mo" type="range" min="0" max="1" step="0.01" data-k="mel.orn"><p class="desc" id="soundDesc"></p></div>
   <div class="row"><span class="lab">Oitava</span><div class="stepper"><button type="button" data-step="mel.oct" data-d="-1" aria-label="Oitava abaixo">−</button><output id="o-mel.oct">0</output><button type="button" data-step="mel.oct" data-d="1" aria-label="Oitava acima">+</button></div></div>
   <div class="row"><label class="lab" for="r-md">Densidade (gerada) <output id="v-mel.density"></output></label><input id="r-md" type="range" min="0" max="1" step="0.01" data-k="mel.density"></div>
   <div class="row"><label class="lab" for="r-mb">Ousadia <output id="v-mel.bold"></output></label><input id="r-mb" type="range" min="0" max="1" step="0.01" data-k="mel.bold"></div>
@@ -1677,7 +1677,10 @@ function schedule(o) {
     for (const n of ns) {
       const p = n.p + 12 * (tr.oct || 0);
       const legato = pv && !n.v2 && !pv.v2 && pv.s + pv.d >= n.s - 2 ? pv.pp : null;
-      ev.push({ t: sw(n.s) / tps, d: Math.max(0.03, n.d / tps), k: kind, p, v: n.v / 127, g: n.g ? legato : null, lg: legato });
+      const e = { t: sw(n.s) / tps, d: Math.max(0.03, n.d / tps), k: kind, p, v: n.v / 127, g: n.g ? legato : null, lg: legato };
+      if (n.art) { const o12 = 12 * (tr.oct || 0); Object.assign(e, { art: n.art, vd: n.vd, os: n.os, oe: n.oe, ofall: n.ofall, br: n.br,
+        ogp: n.ogp != null ? n.ogp + o12 : null, otp: n.otp != null ? n.otp + o12 : null }); }
+      ev.push(e);
       if (!n.v2) pv = { s: n.s, d: n.d, pp: p };
     }
   };
@@ -1685,6 +1688,69 @@ function schedule(o) {
   if (o.drums && o.drums !== 'sem') for (const n of drumNotes(o.drums, o.nBars)) ev.push({ t: sw(n.s) / tps, d: n.d / tps, k: n.k, p: n.p, v: n.v / 127 });
   ev.sort((a, b) => a.t - b.t);
   return { ev, loopDur: L / tps, tps };
+}
+
+/* ---------- 7b. Interpretação da flauta ----------
+   Decide, nota a nota, como uma flautista tocaria: staccato nas curtas, ligado (sem novo ataque) nas notas coladas,
+   sustentado nas longas com vibrato que entra depois; dinâmica pela frase, pelo tempo forte e pela altura;
+   enfeites dosados (deslize de entrada, apojatura, queda no fim, trinado raro) e respiração antes da frase. */
+const FL_STYLE = {
+  boombap: { stacMax: 0.17, legMax: 7, gate: 1, vibMin: 0.4, scoop: 0.35, grace: 0.22, fall: 0.3, trill: 0.1, breath: 0.65 },
+  trap: { stacMax: 0.14, legMax: 7, gate: 1, vibMin: 0.4, scoop: 0.2, grace: 0.3, fall: 0.35, trill: 0.14, breath: 0.6 },
+  // funk: seco e curto — nada de ligadura, notas soltas encurtadas e vibrato só nas bem longas
+  funk: { stacMax: 0.3, legMax: 0, gate: 0.6, vibMin: 0.7, scoop: 0.1, grace: 0.25, fall: 0.12, trill: 0.05, breath: 0.4 },
+};
+function flutePerform(notes, o) {
+  const st = FL_STYLE[o.vibe] || FL_STYLE.boombap, tps = o.bpm / 60 * PPQ, R = rng((o.seed || 1) * 31 + 7);
+  const amt = o.orn === undefined ? 0.5 : o.orn, pr = x => Math.min(0.95, x * amt * 2);
+  const pcs = scaleSet(o.keyRoot || 0, o.mode || 'menor');
+  const up = p => { for (let k = 1; k <= 3; k++) if (pcs.has(mod12(p + k))) return p + k; return p + 2; };
+  const dn = p => { for (let k = 1; k <= 3; k++) if (pcs.has(mod12(p - k))) return p - k; return p - 2; };
+  const ns = notes.filter(n => !n.v2).slice().sort((a, b) => a.s - b.s);
+  if (!ns.length) return [];
+  const gapBefore = i => i === 0 ? Infinity : ns[i].s - (ns[i - 1].s + ns[i - 1].d);
+  const gapAfter = i => i === ns.length - 1 ? Infinity : ns[i + 1].s - (ns[i].s + ns[i].d);
+  // frases: começam depois de uma pausa de um tempo ou mais
+  const ph = []; ns.forEach((n, i) => { if (i === 0 || gapBefore(i) >= PPQ) ph.push([]); ph[ph.length - 1].push(i); });
+  const meanV = ns.reduce((a, n) => a + n.v, 0) / ns.length / 127, medP = median(ns.map(n => n.p));
+  const out = ns.map(n => ({ ...n }));
+  let legRun = 0;
+  for (const idx of ph) {
+    let top = idx[0]; for (const i of idx) if (ns[i].p > ns[top].p) top = i;
+    const xp = idx.length > 1 ? idx.indexOf(top) / (idx.length - 1) : 0.5;
+    idx.forEach((i, k) => {
+      const n = ns[i], o2 = out[i], dur = n.d / tps, x = idx.length > 1 ? k / (idx.length - 1) : 0.5;
+      const prev = i > 0 ? ns[i - 1] : null, touch = prev && gapBefore(i) <= PPQ / 16;
+      const iv = prev ? Math.abs(n.p - prev.p) : 99;
+      // articulação
+      let art, dd = dur;
+      if (touch && st.legMax > 0 && iv > 0 && iv <= st.legMax && legRun < 4) { art = 'leg'; legRun++; }
+      else {
+        legRun = 0;
+        if (st.gate < 1 && dur > st.stacMax) { o2.d = Math.max(Math.round(PPQ / 4), Math.round(n.d * st.gate)); dd = o2.d / tps; }
+        art = dd <= st.stacMax ? 'stac' : 'sus';
+      }
+      o2.art = art;
+      o2.vd = dd >= st.vibMin ? 0.22 + 0.1 * R() : -1;
+      // dinâmica: arco da frase (mais forte no pico), tempo forte, altura, duração e um pouco do que veio do cantarolado
+      const pos = n.s % BAR, metric = pos % (2 * PPQ) === 0 ? 0.08 : pos % PPQ === 0 ? 0.04 : pos % (PPQ / 2) === 0 ? 0 : -0.05;
+      let v = 0.62 + 0.2 * (0.5 - Math.abs(x - xp)) + metric + 0.006 * (n.p - medP) + (dur >= 0.5 ? 0.04 : 0)
+        + 0.5 * (n.v / 127 - meanV) + (R() - 0.5) * 0.07;
+      o2.v = clamp(Math.round(clamp(v, 0.25, 1) * 127), 30, 127);
+      // enfeites (um no começo, um no fim, no máximo)
+      const first = k === 0, last = k === idx.length - 1 || gapAfter(i) >= PPQ;
+      if (art === 'sus' && dd >= 0.25) {
+        if (first && R() < pr(st.scoop)) o2.os = 'scoop';
+        else if (!first && metric >= 0.04 && R() < pr(st.grace)) { o2.os = 'grace'; o2.ogp = R() < 0.7 ? up(n.p) : dn(n.p); }
+      }
+      if (last && dd >= 0.3 && art !== 'stac') {
+        if (dd >= 0.75 && R() < pr(st.trill)) { o2.oe = 'trill'; o2.otp = up(n.p); }
+        else if (R() < pr(st.fall)) { o2.oe = 'fall'; o2.ofall = R() < 0.5 ? 2 : 3; }
+      }
+      if (first && (gapBefore(i) / tps >= 0.5) && R() < st.breath) o2.br = true;
+    });
+  }
+  return out;
 }
 
 /* ---------- 8. Exportação: MIDI, WAV, ZIP ---------- */
@@ -1854,7 +1920,7 @@ const API = {
   detectKey, scaleSet, snapPitch,
   candidates, inferChords, chordName, roman, chordPcs,
   BASS_STYLES, MEL_STYLES, VARIATIONS, genBass, genMelody, vary, nearestPitch, stepScale, monoClean,
-  DRUMS, drumNotes, swingTick, schedule,
+  DRUMS, drumNotes, swingTick, schedule, flutePerform, FL_STYLE,
   midiFile, wavFile, zipParts, crc32, id3Tag, keyId3,
   DEMO, synthHum,
 };
@@ -1889,22 +1955,22 @@ const BASS_CHAR = {
 };
 const BASS_OLD = { sub: '808', synth: '808', dedo: 'bbap', acustico: 'bbap' };
 const BBAP = { drive: 2.2, harm: 1.3 };
-const MEL_SOUNDS = [['rhodes', 'Rhodes'], ['flauta', 'Flauta'], ['808', '808 melódico'], ['pluck', 'Pluck'], ['vibra', 'Vibrafone'], ['chip', 'Chip 8-bit'], ['assobio', 'Assobio G-funk']];
-const GM = { rhodes: 4, chip: 80, assobio: 78, flauta: 73, vibra: 11, pluck: 46, '808': 38, bbap: 33 };
+const MEL_SOUNDS = [['flauta', 'Flauta']];
+const GM = { flauta: 73, '808': 38, bbap: 33 };
 const LISTS = {
   BASS_STYLES: C.BASS_STYLES, MEL_STYLES: C.MEL_STYLES, VARIATIONS: C.VARIATIONS, BASS_SOUNDS, MEL_SOUNDS,
   DRUMS: Object.keys(C.DRUMS).map(k => [k, C.DRUMS[k].nome]),
 };
 const VIBES = {
-  boombap: { nome: 'Boom bap grimey', desc: 'Swing de MPC, baixo curto e sujo, Rhodes empoeirado e fita gasta.', bpm: 90, lo: 70, hi: 105, swing: 56, drums: 'boombap', bass: ['boombap', 'bbap'], mel: 'rhodes', dirt: 0.38, verb: 0.15 },
+  boombap: { nome: 'Boom bap grimey', desc: 'Swing de MPC, baixo curto e sujo, flauta com cara de sample de vinil e fita gasta.', bpm: 90, lo: 70, hi: 105, swing: 56, drums: 'boombap', bass: ['boombap', 'bbap'], mel: 'flauta', dirt: 0.38, verb: 0.15 },
   trap: { nome: 'Trap', desc: 'Bateria em meio-tempo com palma no 3, chimbal com rolos, 808 deslizante e flauta.', bpm: 140, lo: 120, hi: 165, swing: 50, drums: 'trap', bass: ['slide808', '808'], mel: 'flauta', dirt: 0.12, verb: 0.32 },
-  funk: { nome: 'Funk tamborzão', desc: 'O tamborzão, "tum pa-pá pu-tum pá", com o 808 estourado nas batidas graves. 130 é o andamento clássico; 150, a onda acelerada.', bpm: 130, lo: 115, hi: 155, swing: 50, drums: 'tamborzao', bass: ['tamborzao', '808'], mel: 'pluck', dirt: 0.3, verb: 0.12 },
+  funk: { nome: 'Funk tamborzão', desc: 'O tamborzão, "tum pa-pá pu-tum pá", com o 808 estourado nas batidas graves e flauta seca e curta. 130 é o andamento clássico; 150, a onda acelerada.', bpm: 130, lo: 115, hi: 155, swing: 50, drums: 'tamborzao', bass: ['tamborzao', '808'], mel: 'flauta', dirt: 0.3, verb: 0.12 },
 };
 const DEF = {
   v: 2, bpm: 90, readBpm: 90, readRaw: 0, readEst: true, tempoFrom: 'melodia', swing: 56, grid: 24, cpb: 1, sev: false, borrow: true, harmBold: 0.5, harmSeed: 0,
   barsMode: 'auto', key: { root: 9, mode: 'menor' }, keyAuto: true, snap: true, autoTune: true, gateDb: -30, minNote: 70, qStrength: 1, shift: 0,
   target: 'melodia', tab: 'partes', vibe: 'boombap', funk150: false,
-  mel: { src: 'hum', variation: 'original', style: 'motivo', sound: 'rhodes', oct: 1, prevOct: 1, seed: 1, bold: 0.4, density: 0.5 },
+  mel: { src: 'hum', variation: 'original', style: 'motivo', sound: 'flauta', oct: 1, prevOct: 1, seed: 1, bold: 0.4, density: 0.5, orn: 0.5 },
   bass: { src: 'gen', style: 'boombap', sound: '808', oct: 0, seed: 1, bold: 0.45, density: 0.55 },
   drums: 'boombap',
   mix: { mel: 0.72, bass: 0.9, drums: 0.55, voice: 0, dirt: 0.38, verb: 0.15 },
@@ -2075,14 +2141,7 @@ function setFunkTempo(is150) {
   if (S.vibe !== 'funk') vibeSettings('funk');
   vibeTempo('explicit'); applyMix(); update(PLACE);
 }
-function setMelSound(name) {
-  const old = S.mel.sound; if (old === name) return;
-  const base = R.mel.length ? C.median(R.mel.map(n => n.p)) : 62;
-  if (name === '808') { S.mel.prevOct = S.mel.oct; S.mel.oct = clamp(S.mel.oct + Math.round((46 - (base + 12 * S.mel.oct)) / 12), -3, 1); }
-  else if (old === '808') S.mel.oct = clamp(S.mel.prevOct, -2, 3);
-  S.mel.sound = name;
-  if (name === 'flauta') loadFlute().then(() => renderPanels());
-}
+function setMelSound(name) { S.mel.sound = 'flauta'; loadFlute().then(() => renderPanels()); }
 function tempoMul(k) {
   const nr = S.readBpm * k, nb = S.bpm * k;
   if (nr < 40 || nr > 220 || nb < 40 || nb > 220) { toast('Fica fora do alcance do app (40 a 220 BPM).'); return; }
@@ -2413,8 +2472,10 @@ function readText() {
   return `Lido ~${Math.round(S.readRaw)} BPM; leitura em ${fmtBpm(S.readBpm)}.`;
 }
 function soundText() {
-  if (S.mel.sound === 'flauta') return FL.bufs ? 'Flauta gravada (VSCO 2 CE, domínio público).' : FL.failed ? 'Flauta sintetizada: as gravações não carregaram neste modo.' : 'Carregando a flauta gravada…';
-  if (S.mel.sound === '808') return '808 tocando a melodia, com glide entre notas ligadas, uma ou duas oitavas abaixo.';
+  const tr = { boombap: 'com cara de sample de vinil (faixa estreita e fita oscilando)', trap: 'brilhante, com eco pontuado', funk: 'seca, curta e presente' }[S.vibe] || '';
+  if (FL.failed) return 'Flauta sintetizada: as gravações não carregaram neste modo.';
+  if (!FL.ok) return 'Carregando a flauta gravada…';
+  return `Flauta gravada (VSCO 2 CE, domínio público), tocada com staccato, ligaduras e vibrato que entra depois; nesta vibe, ${tr}. Enfeites: deslize de entrada, apojatura, queda no fim da frase, trinado e respiração.`;
   return '';
 }
 function renderStatus() {
@@ -2576,6 +2637,7 @@ function makeEngine(ctx, withCrackle) {
     if (!s) return;
     const now = ctx.currentTime;
     for (const k of Object.keys(s)) { try { s[k].gain.setTargetAtTime(0, now, 0.015); } catch (e) {} }
+    if (s._stop) for (const n of s._stop) { try { n.stop(now + 0.3); } catch (e) {} }
     setTimeout(() => { for (const k of Object.keys(s)) { try { s[k].disconnect(); } catch (e) {} } }, 250);
   };
   return E;
@@ -2650,42 +2712,7 @@ const INST = {
     g.connect(out); o1.start(t); o2.start(t); o1.stop(end + 0.3); o2.stop(end + 0.3); o2.onended = () => g.disconnect();
     if (from == null) bassClick(E, out, v * 0.7, t, 900);
   },
-  pluck(E, out, p, v, t, d) { ksPlay(E, out, p, v, t, d, { bright: 0.8, decay: 0.996, dur: 1.6, lp: 7000, gain: 1.25 }); },
-  rhodes(E, out, p, v, t, d) {
-    const c = E.ctx, f = mtof(p), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), bell = c.createOscillator(), bg = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter();
-    car.frequency.value = f; mod.frequency.value = f; bell.frequency.value = f * 4.01;
-    mg.gain.setValueAtTime(f * (0.9 + 1.6 * v), t); mg.gain.setTargetAtTime(f * 0.25, t, 0.3);
-    bg.gain.setValueAtTime(0.1 * v, t); bg.gain.setTargetAtTime(0, t, 0.06);
-    lp.type = 'lowpass'; lp.frequency.value = 5200;
-    const pk = 0.3 * (0.4 + 0.6 * v), end = end0(t, d, 0.08);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.003); g.gain.setTargetAtTime(0, t + 0.004, 1.5); g.gain.setTargetAtTime(0, end, 0.09);
-    mod.connect(mg); mg.connect(car.frequency); car.connect(g); bell.connect(bg); bg.connect(g); g.connect(lp); lp.connect(out);
-    for (const o of [car, mod, bell]) { o.start(t); o.stop(end + 0.5); }
-    car.onended = () => lp.disconnect();
-  },
-  chip(E, out, p, v, t, d) {
-    const c = E.ctx, f = mtof(p), o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-    o.setPeriodicWave(E.pulse); o.frequency.value = f;
-    lfo.frequency.value = 6; lg.gain.value = 0; lg.gain.setValueAtTime(0, t + 0.12); lg.gain.linearRampToValueAtTime(f * 0.008, t + 0.25);
-    lfo.connect(lg); lg.connect(o.frequency);
-    const pk = 0.24 * (0.5 + 0.5 * v), end = end0(t, d, 0.05);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.002); g.gain.setValueAtTime(pk, Math.max(t + 0.003, end - 0.01)); g.gain.linearRampToValueAtTime(0, end + 0.02);
-    o.connect(g); g.connect(out); o.start(t); o.stop(end + 0.05); lfo.start(t); lfo.stop(end + 0.05); o.onended = () => g.disconnect();
-  },
-  assobio(E, out, p, v, t, d, from) {
-    const c = E.ctx, f = mtof(p), o = c.createOscillator(), o2 = c.createOscillator(), m2 = c.createGain(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-    o2.type = 'triangle'; m2.gain.value = 0.12;
-    for (const x of [o, o2]) { if (from != null) { x.frequency.setValueAtTime(mtof(from), t); x.frequency.exponentialRampToValueAtTime(f, t + 0.07); } else x.frequency.value = f; }
-    lfo.frequency.value = 5.4; lg.gain.value = 0; lg.gain.setValueAtTime(0, t + 0.14); lg.gain.linearRampToValueAtTime(f * 0.015, t + 0.35);
-    lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
-    const pk = 0.24 * (0.5 + 0.5 * v), end = end0(t, d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + (from != null ? 0.01 : 0.03)); g.gain.setTargetAtTime(0, end, 0.05);
-    o.connect(g); o2.connect(m2); m2.connect(g); g.connect(out);
-    for (const x of [o, o2, lfo]) { x.start(t); x.stop(end + 0.3); }
-    o.onended = () => g.disconnect();
-  },
   flauta(E, out, p, v, t, d) {
-    if (FL.bufs) return flutePlay(E, out, p, v, t, d);
     const c = E.ctx, f = mtof(p), o = c.createOscillator(), h2 = c.createOscillator(), h2g = c.createGain(), g = c.createGain(), nz = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     o.frequency.value = f; h2.frequency.value = f * 2; h2g.gain.value = 0.16;
     lfo.frequency.value = 5; lg.gain.value = 0; lg.gain.setValueAtTime(0, t + 0.2); lg.gain.linearRampToValueAtTime(f * 0.007, t + 0.45);
@@ -2699,63 +2726,137 @@ const INST = {
     nz.start(t, 0.2); nz.stop(end + 0.3);
     o.onended = () => { g.disconnect(); ng.disconnect(); };
   },
-  vibra(E, out, p, v, t, d) {
-    const c = E.ctx, f = mtof(p), g = c.createGain(), trem = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-    trem.gain.value = 0.75; lfo.frequency.value = 5.2; lg.gain.value = 0.22; lfo.connect(lg); lg.connect(trem.gain);
-    const end = end0(t, d, 0.1), pk = 0.31 * (0.4 + 0.6 * v);
-    const oscs = [[1, 1, 1.6], [4, 0.26, 0.5], [10, 0.06, 0.12]].map(a => {
-      const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * a[0];
-      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(pk * a[1], t + 0.002); og.gain.setTargetAtTime(0, t + 0.003, a[2]);
-      o.connect(og); og.connect(trem); return o;
-    });
-    g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, end + 0.15, 0.2);
-    trem.connect(g); g.connect(out);
-    for (const o of oscs) { o.start(t); o.stop(end + 1.2); }
-    lfo.start(t); lfo.stop(end + 1.2); oscs[0].onended = () => g.disconnect();
-  },
 };
-// Flauta gravada: VSCO 2 Community Edition (Versilian Studios, CC0), dez notas de C4 a C7.
-const FL = { notes: [60, 64, 69, 72, 76, 81, 84, 88, 93, 96], bufs: null, p: null, failed: false };
+// Flauta gravada: VSCO 2 Community Edition (Versilian Studios, CC0). Três articulações: staccato (camadas de
+// intensidade × 2 gravações alternadas, de Lá4 a Dó7), sustentação sem vibrato (suave e forte) e com vibrato (Dó4 a Dó7).
+const FL = { man: null, bufs: {}, p: null, failed: false, ok: false, rr: {}, stats: { stac: 0, sus: 0, leg: 0, grace: 0, scoop: 0, fall: 0, trill: 0, breath: 0, vib: 0 } };
 function loadFlute() {
-  if (FL.bufs || FL.failed) return Promise.resolve(FL.bufs);
+  if (FL.ok || FL.failed) return Promise.resolve(FL.ok);
   if (!FL.p) FL.p = (async () => {
-    const K = window.OfflineAudioContext || window.webkitOfflineAudioContext, dc = AC || new K(1, 1, 44100), out = {};
-    await Promise.all(FL.notes.map(async m => {
-      const r = await fetch(`flauta/${m}.mp3`); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const ab = await r.arrayBuffer();
-      out[m] = await new Promise((res, rej) => { const q = dc.decodeAudioData(ab, res, rej); if (q && q.then) q.then(res, rej); });
+    const K = window.OfflineAudioContext || window.webkitOfflineAudioContext, dc = AC || new K(1, 1, 44100);
+    const r = await fetch('flauta/notas.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const man = await r.json(); if (man.v !== 2) throw new Error('manifesto antigo');
+    const files = new Set();
+    for (const k of ['stac', 'sus', 'vib']) for (const m in man[k]) JSON.stringify(man[k][m]).replace(/"([^"]+\.mp3)"/g, (_, f) => files.add(f));
+    await Promise.all([...files].map(async f => {
+      const q = await fetch('flauta/' + f); if (!q.ok) throw new Error('HTTP ' + q.status + ' ' + f);
+      const ab = await q.arrayBuffer();
+      const b = await new Promise((res, rej) => { const z = dc.decodeAudioData(ab, res, rej); if (z && z.then) z.then(res, rej); });
+      // o MP3 traz um silêncio curto no começo: acha o ataque de verdade pra nota sair na hora certa
+      const d = b.getChannelData(0); let pk = 0; for (let k = 0; k < d.length; k++) pk = Math.max(pk, Math.abs(d[k]));
+      let on = 0; while (on < d.length && Math.abs(d[on]) < pk * 0.02) on++;
+      b.lead = Math.max(0, on / b.sampleRate - 0.001);
+      FL.bufs[f] = b;
     }));
-    FL.bufs = out; return out;
-  })().catch(e => { FL.failed = true; console.warn('Flauta gravada indisponível; usando a sintetizada.', e); return null; });
+    FL.man = man; FL.ok = true; return true;
+  })().catch(e => { FL.failed = true; console.warn('Flauta gravada indisponível; usando a sintetizada.', e); return false; });
   return FL.p;
 }
-function flutePlay(E, out, p, v, t, d) {
-  let m = FL.notes[0], bd = 99;
-  for (const x of FL.notes) { const dd = Math.abs(x - p); if (dd < bd) { bd = dd; m = x; } }
-  const c = E.ctx, s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter();
-  s.buffer = FL.bufs[m]; s.playbackRate.value = Math.pow(2, (p - m) / 12);
-  lp.type = 'lowpass'; lp.frequency.value = 9000;
-  const end = end0(t, d, 0.08), pk = 0.55 * (0.45 + 0.55 * v), last = t + s.buffer.duration / s.playbackRate.value - 0.03;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.02); g.gain.setTargetAtTime(0, Math.max(t + 0.03, Math.min(end, last - 0.12)), 0.07);
-  s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(Math.max(t + 0.05, Math.min(end + 0.4, last))); s.onended = () => g.disconnect();
+const flKey = (set, p) => { let m = null, bd = 99; for (const k in set) { const d = Math.abs(+k - p); if (d < bd) { bd = d; m = +k; } } return m; };
+const flFix = p => { while (p < 59) p += 12; while (p > 98) p -= 12; return p; };
+// Cadeia da flauta por vibe: boom bap com cara de sample de vinil (faixa estreita, saturação leve e fita oscilando),
+// trap brilhante com eco pontuado, funk seco e presente.
+function fluteBus(E, sess) {
+  if (sess.fl) return sess.fl;
+  const c = E.ctx, inp = c.createGain(), stop = []; let last = inp;
+  const add = n => { last.connect(n); last = n; return n; };
+  const bq = (type, f, q, gain) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; if (gain != null) b.gain.value = gain; return add(b); };
+  sess.flLat = 0;
+  if (S.vibe === 'trap') {
+    bq('highpass', 220, 0.7); bq('highshelf', 5500, null, 3);
+    const d = c.createDelay(2), fb = c.createGain(), wet = c.createGain(), lpd = c.createBiquadFilter();
+    d.delayTime.value = Math.min(1.9, 0.75 * 60 / S.bpm); fb.gain.value = 0.3; wet.gain.value = 0.22; lpd.type = 'lowpass'; lpd.frequency.value = 3200;
+    last.connect(d); d.connect(lpd); lpd.connect(fb); fb.connect(d); lpd.connect(wet); wet.connect(sess.mel);
+    sess.flDelay = [d, fb, wet, lpd];
+  } else if (S.vibe === 'funk') {
+    bq('highpass', 300, 0.7); bq('peaking', 3000, 0.8, 3);
+  } else {
+    bq('highpass', 260, 0.7); bq('lowpass', 5200, 0.5); bq('peaking', 1200, 0.7, 2.5);
+    const sh = add(c.createWaveShaper()); if (!E.curves.soft) E.curves.soft = tanhCurve(1.4); sh.curve = E.curves.soft;
+    const dl = add(c.createDelay(0.05)); dl.delayTime.value = 0.012;
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.55; lg.gain.value = 0.0011;
+    lfo.connect(lg); lg.connect(dl.delayTime); lfo.start(); stop.push(lfo);
+    sess.flLat = 0.012; // a fita atrasa 12 ms: a nota sai antes pra cair no tempo
+  }
+  // volume medido: põe a flauta no mesmo nível (LUFS) do som que ela substituiu em cada vibe
+  inp.gain.value = { trap: 2.0, funk: 1.42 }[S.vibe] || 1;
+  last.connect(sess.mel);
+  sess.fl = inp; sess._stop = stop;
+  return inp;
 }
-function ksBuf(E, p, o) {
-  const key = p + ':' + o.bright + ':' + o.decay;
-  if (E.ks[key]) return E.ks[key];
-  const c = E.ctx, sr = c.sampleRate, f = mtof(p), N = Math.max(2, Math.floor(sr / f - 0.5)), len = Math.floor(sr * o.dur);
-  const buf = c.createBuffer(1, len, sr), y = buf.getChannelData(0), ring = new Float32Array(N), r = C.rng(p * 31 + 7);
-  let lp = 0; for (let i = 0; i < N; i++) { lp += ((r() * 2 - 1) - lp) * o.bright; ring[i] = lp; }
-  let idx = 0, pk = 0;
-  for (let i = 0; i < len; i++) { const a = ring[idx], b = ring[(idx + 1) % N]; y[i] = a; ring[idx] = o.decay * 0.5 * (a + b); idx = (idx + 1) % N; const ab = Math.abs(a); if (ab > pk) pk = ab; }
-  if (pk > 0) for (let i = 0; i < len; i++) y[i] /= pk;
-  return (E.ks[key] = { buf, rate: f / (sr / (N + 0.5)) });
+function flBreath(E, out, t, v) {
+  const c = E.ctx, n = c.createBufferSource(), bp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain(), t0 = Math.max(0, t - 0.2);
+  n.buffer = E.noise; bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.6; hp.type = 'highpass'; hp.frequency.value = 500;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.03 * (0.5 + v), t0 + 0.1); g.gain.linearRampToValueAtTime(0, Math.max(t0 + 0.12, t - 0.02));
+  n.connect(bp); bp.connect(hp); hp.connect(g); g.connect(out); n.start(t0, 0.4, 0.22); n.onended = () => g.disconnect();
+  FL.stats.breath++;
 }
-function ksPlay(E, out, p, v, t, d, o) {
-  const c = E.ctx, k = ksBuf(E, p, o), s = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = k.buf; s.playbackRate.value = k.rate; lp.type = 'lowpass'; lp.frequency.value = o.lp;
-  const end = end0(t, d, 0.08);
-  g.gain.setValueAtTime(o.gain * (0.35 + 0.65 * v), t); g.gain.setTargetAtTime(0, end, 0.06);
-  s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(Math.min(t + o.dur, end + 0.4)); s.onended = () => g.disconnect();
+// Uma nota de flauta. kind: 'stac' (staccato), 'sus' (sustentada com ataque) ou 'leg' (ligada: sem novo ataque,
+// entra no meio da gravação com um portamento curto a partir da nota anterior).
+function flNote(E, out, o) {
+  const c = E.ctx, man = FL.man, lowStac = o.kind === 'stac' && o.p < 67;
+  let m, file;
+  if (o.kind === 'stac' && !lowStac) {
+    m = flKey(man.stac, o.p); const layers = man.stac[m], li = Math.min(layers.length - 1, Math.floor(o.v * layers.length * 0.999)), rrs = layers[li];
+    FL.rr[m] = ((FL.rr[m] || 0) + 1) % rrs.length; file = rrs[FL.rr[m]];
+  } else { m = flKey(man.sus, o.p); const ls = man.sus[m]; file = ls[o.v > 0.62 ? ls.length - 1 : 0]; }
+  const buf = FL.bufs[file], rate = Math.pow(2, (o.p - m) / 12), legato = o.kind === 'leg' && o.from != null;
+  const s = c.createBufferSource(), x1 = c.createGain(), lp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = buf;
+  lp.type = 'lowpass'; lp.frequency.value = 2600 + 9000 * o.v; lp.Q.value = 0.3; // mais forte = mais brilho, como na flauta de verdade
+  const pr = s.playbackRate;
+  if (legato) { pr.setValueAtTime(Math.pow(2, (o.from - m) / 12), o.t); pr.exponentialRampToValueAtTime(rate, o.t + 0.05); }
+  else if (o.scoop) { pr.setValueAtTime(rate * Math.pow(2, -1.5 / 12), o.t); pr.exponentialRampToValueAtTime(rate, o.t + 0.09); }
+  else pr.setValueAtTime(rate, o.t);
+  const off = buf.lead + (legato ? 0.13 : 0), avail = (buf.duration - off) / rate - 0.05;
+  const end = o.t + Math.max(0.05, o.d), stopAt = Math.min(end + (o.kind === 'stac' && !lowStac ? 0.25 : 0.15), o.t + avail);
+  const pk = 0.62 * (0.35 + 0.65 * o.v);
+  g.gain.setValueAtTime(0, o.t);
+  if (o.kind === 'stac' && !lowStac) { g.gain.linearRampToValueAtTime(pk, o.t + 0.004); g.gain.setTargetAtTime(0, Math.max(o.t + 0.03, end), 0.04); }
+  else {
+    g.gain.linearRampToValueAtTime(pk, o.t + (legato ? 0.035 : 0.012));
+    if (o.d > 0.5) { g.gain.linearRampToValueAtTime(pk * 1.15, o.t + o.d * 0.45); g.gain.linearRampToValueAtTime(pk * 0.95, end); }
+    g.gain.setTargetAtTime(0, Math.max(o.t + 0.03, Math.min(end, stopAt - 0.12)), lowStac ? 0.03 : 0.07);
+  }
+  const bend = (param, r) => {
+    if (o.fall && o.d > 0.25) { const ft = Math.max(o.t + 0.1, end - 0.16); param.setValueAtTime(r, ft); param.exponentialRampToValueAtTime(r * Math.pow(2, -o.fall / 12), end); }
+  };
+  bend(pr, rate);
+  if (o.trill != null && o.d > 0.6) {
+    const r2 = Math.pow(2, (o.trill - m) / 12), t0 = o.t + o.d * 0.55; let k = 0;
+    for (let x = t0; x < end - 0.08; x += 0.075, k++) pr.setValueAtTime(k % 2 ? rate : r2, x);
+    pr.setValueAtTime(rate, Math.max(t0, end - 0.08));
+  }
+  s.connect(x1); x1.connect(lp); lp.connect(g); g.connect(out);
+  s.start(o.t, off); s.stop(stopAt + 0.05); s.onended = () => g.disconnect();
+  // vibrato que entra depois: cruza (potência igual) da gravação sem vibrato para a com vibrato
+  if (o.vd >= 0 && o.kind !== 'stac' && o.trill == null && o.d > o.vd + 0.2) {
+    const mv = flKey(man.vib, o.p), vb = FL.bufs[man.vib[mv][0]], vr = Math.pow(2, (o.p - mv) / 12);
+    const s2 = c.createBufferSource(), x2 = c.createGain(); s2.buffer = vb; s2.playbackRate.setValueAtTime(vr, o.t); bend(s2.playbackRate, vr);
+    const xs = o.t + o.vd, n = 32, up = new Float32Array(n), down = new Float32Array(n);
+    for (let k = 0; k < n; k++) { const a = k / (n - 1) * Math.PI / 2; up[k] = Math.sin(a); down[k] = Math.cos(a); }
+    x1.gain.setValueAtTime(1, xs); x1.gain.setValueCurveAtTime(down, xs, 0.3);
+    x2.gain.setValueAtTime(0, o.t); x2.gain.setValueCurveAtTime(up, xs, 0.3);
+    const voff = vb.lead + 0.45, vstop = Math.min(stopAt, o.t + (vb.duration - voff) / vr - 0.05);
+    s2.connect(x2); x2.connect(lp); s2.start(o.t, voff); s2.stop(vstop + 0.05);
+    FL.stats.vib++;
+  }
+}
+function fluteEv(E, sess, e, t) {
+  const out = fluteBus(E, sess), p = flFix(e.p);
+  t = Math.max(0, t - (sess.flLat || 0));
+  if (!FL.ok) return INST.flauta(E, out, p, e.v, t, e.d);
+  if (e.br) flBreath(E, out, t, e.v);
+  let from = e.art === 'leg' && e.lg != null ? flFix(e.lg) : null;
+  if (e.os === 'grace' && e.ogp != null) {
+    const gp = flFix(e.ogp); flNote(E, out, { p: gp, v: e.v * 0.8, t: Math.max(0, t - 0.06), d: 0.075, kind: 'sus' }); from = gp; FL.stats.grace++;
+  }
+  const kind = from != null ? 'leg' : e.art === 'stac' ? 'stac' : e.art ? 'sus' : (e.d < 0.16 ? 'stac' : 'sus');
+  FL.stats[kind]++;
+  if (e.os === 'scoop') FL.stats.scoop++;
+  if (e.oe) FL.stats[e.oe]++;
+  flNote(E, out, { p, v: e.v, t, d: e.d, kind, from, vd: e.vd == null ? (e.d >= 0.4 ? 0.25 : -1) : e.vd, scoop: e.os === 'scoop',
+    fall: e.oe === 'fall' ? e.ofall : 0, trill: e.oe === 'trill' && e.otp != null ? flFix(e.otp) : null });
 }
 function kick(E, out, v, t) {
   const c = E.ctx, o = c.createOscillator(), g = c.createGain();
@@ -2816,12 +2917,7 @@ function clickSnd(E, out, acc, t) {
 function playEv(E, sess, e, t, snd) {
   snd = snd || { mel: S.mel.sound, bass: S.bass.sound };
   try {
-    if (e.k === 'mel' && snd.mel === '808') {
-      // o 808 é bem mais encorpado que os outros timbres de melodia: entra uns 4 dB mais baixo
-      if (!sess.mel808) { sess.mel808 = E.ctx.createGain(); sess.mel808.gain.value = 0.6; sess.mel808.connect(sess.mel); }
-      INST['808'](E, sess.mel808, e.p, e.v, t, e.d, e.lg);
-    }
-    else if (e.k === 'mel') INST[snd.mel](E, sess.mel, e.p, e.v, t, e.d, e.lg);
+    if (e.k === 'mel') fluteEv(E, sess, e, t);
     else if (e.k === 'bass') INST[snd.bass](E, sess.bass, e.p, e.v, t, e.d, e.g);
     else if (e.k === 'bumbo') {
       kick(E, sess.drums, e.v, t);
@@ -2840,7 +2936,8 @@ function playEv(E, sess, e, t, snd) {
 
 /* ---------- agenda em tempo real ---------- */
 const P = { playing: false, start: 0, loopDur: 2, ev: [], idx: 0, loop: 0, vLoop: -1, timer: 0, sess: null, exclude: null };
-function schedOpts() { return { bpm: S.bpm, swing: S.swing, nBars: R.nBars, mel: { notes: R.mel, oct: S.mel.oct }, bass: { notes: R.bass, oct: S.bass.oct }, drums: S.drums }; }
+function perfMel() { return C.flutePerform(R.mel, { bpm: S.bpm, vibe: S.vibe, seed: S.mel.seed, orn: S.mel.orn, keyRoot: S.key.root, mode: S.key.mode }); }
+function schedOpts() { return { bpm: S.bpm, swing: S.swing, nBars: R.nBars, mel: { notes: perfMel(), oct: S.mel.oct }, bass: { notes: R.bass, oct: S.bass.oct }, drums: S.drums }; }
 function rebuildSched() {
   const sc = C.schedule(schedOpts());
   const ev = P.exclude ? sc.ev.filter(e => e.k !== P.exclude) : sc.ev;
@@ -3201,7 +3298,7 @@ function chordNotes() {
 function swung(ns, oct) { return ns.map(n => ({ s: C.swingTick(n.s, S.swing), d: n.d, p: n.p + 12 * (oct || 0), v: n.v })); }
 function midiTracks() {
   const tr = [
-    { name: 'MELODIA', ch: 0, program: GM[S.mel.sound], notes: swung(R.mel, S.mel.oct) },
+    { name: 'MELODIA', ch: 0, program: GM.flauta, notes: swung(perfMel(), S.mel.oct) },
     { name: 'BAIXO', ch: 1, program: GM[S.bass.sound], notes: swung(R.bass, S.bass.oct) },
     { name: 'ACORDES', ch: 2, program: 89, notes: chordNotes() },
   ];
@@ -3224,7 +3321,7 @@ async function measureLatency() {
 }
 async function renderPart(sc, part) {
   const lat = await measureLatency();
-  if (S.mel.sound === 'flauta') await loadFlute();
+  await loadFlute();
   const sr = 44100, L = sc.loopDur, OC = OCtx();
   const oc = new OC(2, Math.ceil((2 * L + 0.1) * sr), sr), E = makeEngine(oc, part === 'mix');
   const vol = x => x * x * 1.25;
@@ -3395,6 +3492,7 @@ function restore(data) {
   S = merge(clone(DEF), data.S);
   if (data.S && data.S.readBpm === undefined) S.readBpm = S.bpm;
   if (BASS_OLD[S.bass.sound]) S.bass.sound = BASS_OLD[S.bass.sound];
+  if (S.mel.sound !== 'flauta') { if (S.mel.sound === '808') S.mel.oct = clamp(S.mel.prevOct == null ? 1 : S.mel.prevOct, -2, 3); S.mel.sound = 'flauta'; }
   if (!BASS_RANGE[S.bass.sound]) S.bass.sound = '808';
   if (!TABS.includes(S.tab)) S.tab = 'partes';
   for (const s of SLOTS) {
@@ -3426,7 +3524,7 @@ function renderIdeas() {
 /* ---------- eventos ---------- */
 const LEVELS = {
   'bass.src': [GEN, { bass: true }], 'bass.style': [GEN, { bass: true }], 'bass.sound': [GEN, { bass: true }],
-  'mel.src': [GEN, { mel: true }], 'mel.style': [GEN, { mel: true }], 'mel.variation': [GEN, { mel: true }], 'mel.sound': [SCHED],
+  'mel.src': [GEN, { mel: true }], 'mel.style': [GEN, { mel: true }], 'mel.variation': [GEN, { mel: true }], 'mel.sound': [SCHED], 'mel.orn': [SCHED],
   drums: [GEN, { bass: true }], cpb: [HARM], grid: [PLACE], barsMode: [PLACE], qStrength: [PLACE],
 };
 const NUMK = new Set(['cpb', 'grid', 'qStrength', 'exp.reps']);
@@ -3594,6 +3692,7 @@ function readSoon() { cancelAnimationFrame(readRaf); readRaf = requestAnimationF
 /* ---------- início ---------- */
 async function init() {
   colors(); buildLists(); bind(); initDownloads();
+  loadFlute().then(() => renderPanels());
   byId('fileLbl').classList.remove('hot');
   if (MIC) buildRecOpts();
   const saved = loadJSON(KS);
