@@ -1879,16 +1879,24 @@ const IN_FRAME = (() => { try { return window.self !== window.top; } catch (e) {
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ANDROID = /Android/i.test(navigator.userAgent);
 
-const BASS_SOUNDS = [['808', '808 sujo'], ['sub', 'Sub limpo'], ['dedo', 'Baixo de dedo'], ['synth', 'Synth analógico'], ['acustico', 'Acústico']];
-const BASS_RANGE = { '808': [26, 41], sub: [26, 41], dedo: [28, 47], synth: [28, 47], acustico: [28, 45] };
+const BASS_SOUNDS = [['808', '808'], ['bbap', 'Baixo boom bap']];
+const BASS_RANGE = { '808': [26, 41], bbap: [28, 45] };
+// Caráter do 808 por vibe: cauda (decay/sus), sujeira (drive/harm), glide e quanto o baixo abaixa quando o bumbo bate.
+const BASS_CHAR = {
+  boombap: { decay: 0.45, sus: 0.25, drive: 3.0, harm: 1.1, knock: 7, lp: 1500, glide: 0.07, pitch: 1.8, click: 0.8, duck: 0.4 },
+  trap: { decay: 1.8, sus: 0.7, drive: 2.8, harm: 1.45, knock: 9, lp: 1800, glide: 0.09, pitch: 2.0, click: 0.6, duck: 0.5 },
+  funk: { decay: 0.6, sus: 0.35, drive: 7.0, harm: 1.9, knock: 6, lp: 2200, glide: 0.06, pitch: 2.4, click: 1.0, duck: 0.45 },
+};
+const BASS_OLD = { sub: '808', synth: '808', dedo: 'bbap', acustico: 'bbap' };
+const BBAP = { drive: 2.2, harm: 1.3 };
 const MEL_SOUNDS = [['rhodes', 'Rhodes'], ['flauta', 'Flauta'], ['808', '808 melódico'], ['pluck', 'Pluck'], ['vibra', 'Vibrafone'], ['chip', 'Chip 8-bit'], ['assobio', 'Assobio G-funk']];
-const GM = { rhodes: 4, chip: 80, assobio: 78, flauta: 73, vibra: 11, pluck: 46, '808': 38, sub: 38, dedo: 33, synth: 39, acustico: 32 };
+const GM = { rhodes: 4, chip: 80, assobio: 78, flauta: 73, vibra: 11, pluck: 46, '808': 38, bbap: 33 };
 const LISTS = {
   BASS_STYLES: C.BASS_STYLES, MEL_STYLES: C.MEL_STYLES, VARIATIONS: C.VARIATIONS, BASS_SOUNDS, MEL_SOUNDS,
   DRUMS: Object.keys(C.DRUMS).map(k => [k, C.DRUMS[k].nome]),
 };
 const VIBES = {
-  boombap: { nome: 'Boom bap grimey', desc: 'Swing de MPC, 808 sujo, Rhodes empoeirado e fita gasta.', bpm: 90, lo: 70, hi: 105, swing: 56, drums: 'boombap', bass: ['boombap', '808'], mel: 'rhodes', dirt: 0.38, verb: 0.15 },
+  boombap: { nome: 'Boom bap grimey', desc: 'Swing de MPC, baixo curto e sujo, Rhodes empoeirado e fita gasta.', bpm: 90, lo: 70, hi: 105, swing: 56, drums: 'boombap', bass: ['boombap', 'bbap'], mel: 'rhodes', dirt: 0.38, verb: 0.15 },
   trap: { nome: 'Trap', desc: 'Bateria em meio-tempo com palma no 3, chimbal com rolos, 808 deslizante e flauta.', bpm: 140, lo: 120, hi: 165, swing: 50, drums: 'trap', bass: ['slide808', '808'], mel: 'flauta', dirt: 0.12, verb: 0.32 },
   funk: { nome: 'Funk tamborzão', desc: 'O tamborzão, "tum pa-pá pu-tum pá", com o 808 estourado nas batidas graves. 130 é o andamento clássico; 150, a onda acelerada.', bpm: 130, lo: 115, hi: 155, swing: 50, drums: 'tamborzao', bass: ['tamborzao', '808'], mel: 'pluck', dirt: 0.3, verb: 0.12 },
 };
@@ -2127,7 +2135,7 @@ function genStage(which) {
   }
   if (which.bass || (which.mel && S.bass.style === 'contra' && bassSrc() === 'gen')) {
     if (bassSrc() === 'hum') {
-      const hb = R.hum.baixo, tgt = (S.bass.sound === '808' || S.bass.sound === 'sub') ? 34 : 38;
+      const hb = R.hum.baixo, tgt = S.bass.sound === '808' ? 34 : 38;
       const sh = Math.round((tgt - C.median(hb.map(n => n.p))) / 12) * 12;
       R.bassShift = sh;
       R.bass = hb.map(n => ({ s: n.s, d: n.d, p: n.p + sh, v: n.v }));
@@ -2504,6 +2512,21 @@ function ensureCtx() {
 }
 // iPhone com iOS 16.4 ou mais novo: 'playback' toca mesmo com a chave do silencioso; 'play-and-record' durante a gravação.
 function audioSession(type) { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
+function bassChar() { return BASS_CHAR[S.vibe] || BASS_CHAR.boombap; }
+// Curva assimétrica: gera harmônicos pares e ímpares (2ª, 3ª, 4ª...), que é o que faz o grave aparecer no celular.
+function asymCurve(E) {
+  if (E.curves.asym) return E.curves.asym;
+  const n = 2048, cv = new Float32Array(n), b = 0.3, z = Math.tanh(b);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; cv[i] = (Math.tanh(1.6 * x + b) - z) / (1 - z); }
+  return (E.curves.asym = cv);
+}
+function bassClick(E, out, v, t, freq) {
+  if (v <= 0) return;
+  const c = E.ctx, n = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  n.buffer = E.noise; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.1;
+  g.gain.setValueAtTime(0.35 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+  n.connect(bp); bp.connect(g); g.connect(out); n.start(t, 0.05, 0.03); n.onended = () => g.disconnect();
+}
 function tanhCurve(k) { const n = 2048, c = new Float32Array(n), d = Math.tanh(k); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / d; } return c; }
 function stairCurve(bits) { const n = 4096, c = new Float32Array(n), lv = Math.pow(2, bits - 1); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.round(x * lv) / lv; } return c; }
 function pulseWave(c, d) {
@@ -2585,46 +2608,48 @@ function applyMix() {
 
 const end0 = (t, d, min) => t + Math.max(min || 0.06, d);
 const INST = {
+  // 808: seno grave limpo + camada de harmônicos (saturação assimétrica, faixa 110–1800 Hz) que o alto-falante do
+  // celular consegue tocar, clique de ataque e glide. O caráter (cauda, sujeira, glide) vem da vibe.
   '808'(E, out, p, v, t, d, from) {
-    const c = E.ctx, f = mtof(p), o = c.createOscillator(), sh = c.createWaveShaper(), g = c.createGain();
-    if (from != null) { o.frequency.setValueAtTime(mtof(from), t); o.frequency.exponentialRampToValueAtTime(f, t + 0.075); }
-    else { o.frequency.setValueAtTime(f * 2.4, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.045); }
-    sh.curve = E.curves.drive;
-    const pk = 0.62 * (0.4 + 0.6 * v), end = end0(t, d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.004); g.gain.setTargetAtTime(pk * 0.55, t + 0.01, 0.5); g.gain.setTargetAtTime(0, end, 0.035);
-    o.connect(sh); sh.connect(g); g.connect(out); o.start(t); o.stop(end + 0.25); o.onended = () => g.disconnect();
+    const c = E.ctx, f = mtof(p), B = bassChar(), o = c.createOscillator(), sub = c.createGain(), pre = c.createGain(), sh = c.createWaveShaper(), hp = c.createBiquadFilter(), hp2 = c.createBiquadFilter(), lp = c.createBiquadFilter(), hg = c.createGain(), g = c.createGain();
+    if (from != null) { o.frequency.setValueAtTime(mtof(from), t); o.frequency.exponentialRampToValueAtTime(f, t + B.glide); }
+    else { o.frequency.setValueAtTime(f * B.pitch, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.035); }
+    sub.gain.value = 1;
+    pre.gain.value = B.drive * (0.6 + 0.6 * v);
+    sh.curve = asymCurve(E); sh.oversample = '2x';
+    hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = 0.7; hp2.type = 'highpass'; hp2.frequency.value = 150; hp2.Q.value = 0.7;
+    lp.type = 'peaking'; lp.frequency.value = 700; lp.Q.value = 0.8; lp.gain.value = B.knock;
+    const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = B.lp; lp2.Q.value = 0.5;
+    hg.gain.value = B.harm;
+    const pk = 0.5 * (0.45 + 0.55 * v), end = end0(t, d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.003);
+    g.gain.setTargetAtTime(pk * B.sus, t + 0.012, B.decay); g.gain.setTargetAtTime(0, end, 0.04);
+    o.connect(sub); sub.connect(g);
+    o.connect(pre); pre.connect(sh); sh.connect(hp); hp.connect(hp2); hp2.connect(lp); lp.connect(lp2); lp2.connect(hg); hg.connect(g);
+    g.connect(out); o.start(t); o.stop(end + 0.3); o.onended = () => g.disconnect();
+    if (from == null) bassClick(E, out, v * B.click, t, 1800);
   },
-  sub(E, out, p, v, t, d) {
-    const c = E.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = mtof(p);
-    const pk = 0.7 * (0.5 + 0.5 * v), end = end0(t, d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.012); g.gain.setTargetAtTime(0, end, 0.04);
-    o.connect(g); g.connect(out); o.start(t); o.stop(end + 0.3); o.onended = () => g.disconnect();
-  },
-  dedo(E, out, p, v, t, d) {
-    const c = E.ctx, f = mtof(p), o1 = c.createOscillator(), o2 = c.createOscillator(), m1 = c.createGain(), m2 = c.createGain(), lp = c.createBiquadFilter(), g = c.createGain();
-    o1.type = 'sawtooth'; o2.type = 'triangle'; o1.frequency.value = f; o2.frequency.value = f; o2.detune.value = -6;
-    m1.gain.value = 0.35; m2.gain.value = 0.7;
-    lp.type = 'lowpass'; lp.Q.value = 1.4; lp.frequency.setValueAtTime(300 + 2200 * v, t); lp.frequency.setTargetAtTime(240, t + 0.004, 0.16);
+  // Baixo de boom bap: curto, redondo e um pouco sujo, com a palhetada de dedo no começo.
+  bbap(E, out, p, v, t, d, from) {
+    const c = E.ctx, f = mtof(p), o1 = c.createOscillator(), o2 = c.createOscillator(), m1 = c.createGain(), m2 = c.createGain(), lp = c.createBiquadFilter();
+    const pre = c.createGain(), sh = c.createWaveShaper(), hp = c.createBiquadFilter(), hp2 = c.createBiquadFilter(), hg = c.createGain(), g = c.createGain(), Q = BBAP;
+    o1.type = 'triangle'; o2.type = 'sine';
+    for (const o of [o1, o2]) {
+      if (from != null) { o.frequency.setValueAtTime(mtof(from), t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); }
+      else { o.frequency.setValueAtTime(f * 1.03, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.025); }
+    }
+    m1.gain.value = 0.55; m2.gain.value = 0.8;
+    lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(500 + 1400 * v, t); lp.frequency.setTargetAtTime(380, t + 0.005, 0.12);
+    pre.gain.value = Q.drive * (0.6 + 0.6 * v); sh.curve = asymCurve(E); sh.oversample = '2x';
+    hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = 0.7; hp2.type = 'highpass'; hp2.frequency.value = 150; hp2.Q.value = 0.7; hg.gain.value = Q.harm;
     const pk = 0.55 * (0.45 + 0.55 * v), end = end0(t, d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.004); g.gain.setTargetAtTime(pk * 0.4, t + 0.01, 0.55); g.gain.setTargetAtTime(0, end, 0.035);
-    o1.connect(m1); m1.connect(lp); o2.connect(m2); m2.connect(lp); lp.connect(g); g.connect(out);
-    o1.start(t); o2.start(t); o1.stop(end + 0.25); o2.stop(end + 0.25); o2.onended = () => g.disconnect();
-    const nz = c.createBufferSource(), nl = c.createBiquadFilter(), ng = c.createGain();
-    nz.buffer = E.noise; nl.type = 'lowpass'; nl.frequency.value = 650;
-    ng.gain.setValueAtTime(0.22 * v, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-    nz.connect(nl); nl.connect(ng); ng.connect(out); nz.start(t, 0.1, 0.05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.005);
+    g.gain.setTargetAtTime(pk * 0.3, t + 0.015, 0.28); g.gain.setTargetAtTime(0, end, 0.05);
+    o1.connect(m1); o2.connect(m2); m1.connect(lp); m2.connect(lp);
+    lp.connect(g); lp.connect(pre); pre.connect(sh); sh.connect(hp); hp.connect(hp2); hp2.connect(hg); hg.connect(g);
+    g.connect(out); o1.start(t); o2.start(t); o1.stop(end + 0.3); o2.stop(end + 0.3); o2.onended = () => g.disconnect();
+    if (from == null) bassClick(E, out, v * 0.7, t, 900);
   },
-  synth(E, out, p, v, t, d, from) {
-    const c = E.ctx, f = mtof(p), o1 = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), m = c.createGain();
-    o1.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7; m.gain.value = 0.45;
-    for (const o of [o1, o2]) { if (from != null) { o.frequency.setValueAtTime(mtof(from), t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); } else o.frequency.value = f; }
-    lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(500 + 2800 * v, t); lp.frequency.setTargetAtTime(380, t + 0.004, 0.13);
-    const pk = 0.42 * (0.45 + 0.55 * v), end = end0(t, d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.006); g.gain.setTargetAtTime(pk * 0.7, t + 0.02, 0.3); g.gain.setTargetAtTime(0, end, 0.04);
-    o1.connect(m); o2.connect(m); m.connect(lp); lp.connect(g); g.connect(out);
-    o1.start(t); o2.start(t); o1.stop(end + 0.3); o2.stop(end + 0.3); o1.onended = () => g.disconnect();
-  },
-  acustico(E, out, p, v, t, d) { ksPlay(E, out, p, v, t, d, { bright: 0.3, decay: 0.996, dur: 2.2, lp: 1500, gain: 0.95 }); },
   pluck(E, out, p, v, t, d) { ksPlay(E, out, p, v, t, d, { bright: 0.8, decay: 0.996, dur: 1.6, lp: 7000, gain: 1.25 }); },
   rhodes(E, out, p, v, t, d) {
     const c = E.ctx, f = mtof(p), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), bell = c.createOscillator(), bg = c.createGain(), g = c.createGain(), lp = c.createBiquadFilter();
@@ -2798,7 +2823,11 @@ function playEv(E, sess, e, t, snd) {
     }
     else if (e.k === 'mel') INST[snd.mel](E, sess.mel, e.p, e.v, t, e.d, e.lg);
     else if (e.k === 'bass') INST[snd.bass](E, sess.bass, e.p, e.v, t, e.d, e.g);
-    else if (e.k === 'bumbo') kick(E, sess.drums, e.v, t);
+    else if (e.k === 'bumbo') {
+      kick(E, sess.drums, e.v, t);
+      const dk = bassChar().duck * Math.min(1, e.v * 1.1), bg = sess.bass.gain;
+      if (dk > 0) { bg.setTargetAtTime(1 - dk, t, 0.003); bg.setTargetAtTime(1, t + 0.03, 0.06); }
+    }
     else if (e.k === 'caixa') snare(E, sess.drums, e.v, t);
     else if (e.k === 'chimbal') hat(E, sess.drums, e.v, t);
     else if (e.k === 'clique') clickSnd(E, sess.drums, e.p === 76, t);
@@ -3365,6 +3394,8 @@ function loadJSON(k) { try { const s = localStorage.getItem(k); return s ? JSON.
 function restore(data) {
   S = merge(clone(DEF), data.S);
   if (data.S && data.S.readBpm === undefined) S.readBpm = S.bpm;
+  if (BASS_OLD[S.bass.sound]) S.bass.sound = BASS_OLD[S.bass.sound];
+  if (!BASS_RANGE[S.bass.sound]) S.bass.sound = '808';
   if (!TABS.includes(S.tab)) S.tab = 'partes';
   for (const s of SLOTS) {
     const p = data.takes && data.takes[s];
@@ -3572,7 +3603,7 @@ async function init() {
   render();
   await loadDemo(false);
 }
-window.__cantarola = { S: () => S, R, T, P, FL, VIBES, applyVibe, setFunkTempo, tempoMul, setPlayBpm, setRead, outraIdeia, loadFlute, startRec, stopRec, REC: () => REC, AC: () => AC, heardTime, leadSlot, rbOf, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
+window.__cantarola = { S: () => S, R, T, P, FL, VIBES, BASS_CHAR, BBAP, applyVibe, setFunkTempo, tempoMul, setPlayBpm, setRead, outraIdeia, loadFlute, startRec, stopRec, REC: () => REC, AC: () => AC, heardTime, leadSlot, rbOf, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
 init().catch(e => {
   console.error(e);
   const d = document.createElement('div'); d.className = 'err';
