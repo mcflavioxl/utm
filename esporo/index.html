@@ -74,6 +74,7 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0
 .chip small{font-size:13px;color:var(--dim)}
 .chip[aria-pressed=true],.chip[aria-checked=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .chip[aria-pressed=true] small,.chip[aria-checked=true] small{color:#5b5248}
+.chip.now{border-color:var(--mag);box-shadow:inset 0 0 0 1px var(--mag)}
 .chip.fix::after{content:"";position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:var(--mag)}
 .sw{display:inline-flex;gap:3px}
 .sw i{width:13px;height:13px;border:1px solid var(--line)}
@@ -146,6 +147,11 @@ body.drag .frame{outline:3px dashed var(--mag);outline-offset:8px}
       <label class="tog"><input type="checkbox" id="autoMut"><span>Mutar sozinho durante a música</span></label>
       <div class="chips" id="layChips" aria-label="Camadas"></div>
       <p class="hint">Toque numa camada para fixar ligada ou desligada (ponto laranja). <button type="button" class="lnk" id="unfix">Soltar todas</button></p>
+      <div id="lenBox">
+        <div class="sub">Lente</div>
+        <div class="chips" id="lenChips" role="radiogroup" aria-label="Lente: efeito sobre o quadro inteiro"></div>
+        <p class="hint">A lente trata o quadro inteiro: rastro, túnel, derretimento, retícula, VHS. No Auto, ela troca sozinha nos drops (o contorno laranja mostra a atual).</p>
+      </div>
     </div>
     <div class="step">
       <h2><em>3</em>Grava</h2>
@@ -597,7 +603,7 @@ function wavBlob(buf) {
 }
 
 // ===== ESPORO.EXE · arte gerativa: genoma, camadas, pós =====
-const OPT = { palette: 'auto', treat: 'auto', fix: {}, int: 1, flash: true, monitor: true, auto: true, fmt: '9:16', q: 'leve' };
+const OPT = { palette: 'auto', lente: 'auto', treat: 'auto', fix: {}, int: 1, flash: true, monitor: true, auto: true, fmt: '9:16', q: 'leve' };
 const TXT = { title: '', artist: 'FLVXL', phrase: '', words: [] };
 const IMGS = [];
 const F = {
@@ -619,7 +625,7 @@ const V = {
   ringA: 0, spinA: 0, mushImp: 0, shake: 0, kickImp: 0, glitchT: 0, flashT: 0, lastFlash: -9,
   mutT: 0, mutN: 0, mutClock: 0, kickCount: 0, imgIdx: 0, imgRot: 0,
   wordIdx: -1, wordScale: 1, txtJ: 0, fitaX: 0,
-  sismo: [], specV: null, specCap: null, specMax: null, specBins: null, specHz: 0, wbuf: null,
+  sismo: [], rings: [], ov: null, ox: null, specV: null, specCap: null, specMax: null, specBins: null, specHz: 0, wbuf: null,
   fitC: {}, spiral: null, speck: null, lineL: null, tileMap: null,
   grain: [], paperPat: null, scanPat: null, vigG: null
 };
@@ -634,6 +640,8 @@ function setSize(fmt, q) {
   V.cv.width = W; V.cv.height = H;
   V.myc = mkCanvas(W, H); V.mx = V.myc.getContext('2d');
   V.tmp = mkCanvas(W, H); V.tx = V.tmp.getContext('2d');
+  V.ov = mkCanvas(W, H); V.ox = V.ov.getContext('2d');
+  if (GLX.ok) glResize(W, H);
 }
 
 // ---------- genoma: o esporo decide tudo ----------
@@ -655,16 +663,18 @@ function germinate(code) {
   g.pal = (OPT.palette !== 'auto' && PALS[OPT.palette]) || g.autoPal;
   g.pixel = R.chance(0.2) ? R.pick([3, 4, 5]) : 0;
   const L = { texto: true, imagem: true };
-  const dom = R.weighted([['cogumelos', 4], ['micelio', 3], ['onda', 2], ['espectro', 1.4]]);
+  const dom = R.weighted([['cogumelos', 4], ['micelio', 3], ['onda', 2], ['espectro', 1.4], ['esporada', 1.6]]);
   L[dom] = true;
   if (R.chance(dom === 'cogumelos' ? 0.6 : 0.4)) L.micelio = true;
   if (R.chance(0.72)) L.esporos = true;
   if (R.chance(0.42)) L.onda = true;
   if (R.chance(0.26)) L.espectro = true;
   if (R.chance(0.32)) L.cogumelos = true;
+  if (R.chance(0.1)) L.esporada = true;
+  L.pulsos = R.chance(0.45);
   L.fita = R.chance(0.28);
   L.hud = R.chance(0.55);
-  const extra = ['espectro', 'onda', 'cogumelos', 'micelio'].filter(k => L[k] && k !== dom);
+  const extra = ['espectro', 'onda', 'cogumelos', 'micelio', 'esporada'].filter(k => L[k] && k !== dom);
   while (extra.length > 2) L[extra.shift()] = false;
   g.dom = dom;
   g.autoL = Object.assign({}, L);
@@ -689,8 +699,19 @@ function germinate(code) {
     glitch: R.chance(0.6) ? R.range(0.4, 1) : 0.15, shake: R.range(0.3, 1), zoom: R.range(0.3, 1), streaks: R.chance(0.55), invert: R.chance(0.5)
   };
   g.fita = { ang: R.range(-0.12, 0.12), two: R.chance(0.5) };
+  g.esp = { n: R.pick([90, 120, 160]), hole: R.range(0.1, 0.2) };
+  g.pul = { snare: R.chance(0.6), sq: R.chance(0.35) };
+  g.kal = R.pick([5, 6, 8]);
+  g.autoLente = R.weighted([['viagem', 3], ['tunel', 2], ['caleido', 2], ['arrasto', 2], ['vhs', 2], ['riso', 2], ['lava', g.pal.heat ? 2.5 : 0.8], ['crt', 1.5], ['cru', 0.6]]);
+  g.lente = OPT.lente !== 'auto' && LENTES[OPT.lente] ? OPT.lente : g.autoLente;
   g.mis = R.chance(0.7);
-  // a espiral de texto pede o centro livre
+  // a esporada e a espiral de texto pedem o centro livre
+  if (g.L.esporada) {
+    if (g.txt.style === 'espiral') g.txt.style = 'carimbo';
+    if (g.mush.arr === 'anel' || g.mush.arr === 'espiral') g.mush.arr = 'chao';
+    if (g.spec.style === 'anel') g.spec.style = 'base';
+    if (g.wave.style === 'circulo') g.wave.style = 'sismo';
+  }
   if (g.txt.style === 'espiral') {
     if (g.mush.arr === 'anel' || g.mush.arr === 'espiral') g.mush.arr = 'chao';
     if (g.wave.style === 'circulo') g.wave.style = 'linha';
@@ -931,7 +952,7 @@ function visualReset(code) {
   V.N = makeNoise(makeRng('NOISE|' + code));
   V.t = 0; V.mutN = 0; V.mutClock = 0; V.mutT = 0; V.kickCount = 0; V.imgIdx = 0; V.wordIdx = -1;
   V.sp = []; V.tips = []; V.sismo = []; V.speck = null; V.tileMap = null; V.specBins = null;
-  V.glitchT = 0; V.flashT = 0;
+  V.glitchT = 0; V.flashT = 0; V.rings = []; GLX.first = true;
   V.mx.clearRect(0, 0, V.W, V.H);
   setPixel(V.g.pixel);
   relayout(); buildSprites(); buildTextures();
@@ -1187,8 +1208,8 @@ function waveDraw() {
 }
 
 // ---------- espectro 8-bit ----------
-function specDraw(dt) {
-  const g = V.g, x = V.x, W = V.W, H = V.H, S = V.S, cols = g.spec.cols, pal = g.pal, I = OPT.int;
+function specUpdate(dt) {
+  const g = V.g, cols = g.spec.cols;
   if (!V.specBins || V.specBins.length !== cols || V.specHz !== A.binHz) {
     V.specBins = []; V.specHz = A.binHz;
     V.specV = new Float32Array(cols); V.specCap = new Float32Array(cols); V.specMax = new Float32Array(cols).fill(0.2);
@@ -1212,6 +1233,9 @@ function specDraw(dt) {
     V.specV[c] += (v - V.specV[c]) * (v > V.specV[c] ? 0.65 : 0.18);
     V.specCap[c] = Math.max(V.specV[c], V.specCap[c] - dt * 0.5);
   }
+}
+function specDraw() {
+  const g = V.g, x = V.x, W = V.W, H = V.H, S = V.S, cols = g.spec.cols, pal = g.pal, I = OPT.int;
   const st = g.spec.style, mn = Math.min(W, H);
   if (st === 'anel') {
     const cx = W / 2, cy = H / 2, r0 = mn * 0.17, maxB = 9, bs = Math.max(3, Math.round(mn * 0.018)), stp = bs * 1.35;
@@ -1584,7 +1608,7 @@ function imgDraw(dt, phase) {
 }
 
 // ---------- pós: glitch, flash, pixel, grão, vinheta ----------
-function postFX(dt) {
+function postFX(dt, gl) {
   const x = V.x, W = V.W, H = V.H, S = V.S, g = V.g, p = g.post, pal = g.pal, R = V.R;
   if (A.kick && R() < 0.18 * p.glitch * OPT.int) V.glitchT = R.range(0.08, 0.2);
   if (A.section) V.glitchT = 0.35;
@@ -1598,6 +1622,11 @@ function postFX(dt) {
     }
   }
   if (OPT.flash && p.invert && A.section === 'drop' && V.t - V.lastFlash > 0.6) { V.flashT = 0.1; V.lastFlash = V.t; }
+  if (V.flashT > 0 && gl) V.flashT -= dt;
+  if (gl) {
+    if (p.streaks && R() < 0.22) { x.fillStyle = pal.ink; x.globalAlpha = 0.22; x.fillRect(0, R.range(0, H), W, R.range(0.6, 1.8) * S); x.globalAlpha = 1; }
+    return;
+  }
   if (V.flashT > 0) {
     V.flashT -= dt;
     x.globalCompositeOperation = 'difference'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
@@ -1633,6 +1662,7 @@ function mutate(reason) {
   if (g.L.espectro) kinds.push('spec');
   if (g.L.texto && TXT.title.trim()) kinds.push('texto');
   if (IMGS.length && g.L.imagem) kinds.push('img', 'img');
+  if (GLX.ok && OPT.lente === 'auto') kinds.push('lente', 'lente');
   V.mutN++;
   const k = R.pick(kinds);
   const other = (list, cur) => R.pick(list.filter(v => v !== cur));
@@ -1641,9 +1671,10 @@ function mutate(reason) {
   else if (k === 'spec') g.spec.style = other(['base', 'espelho', 'topo'], g.spec.style);
   else if (k === 'texto') { g.txt.style = other(['carimbo', 'fita', 'empilhado'], g.txt.style); relayout(); }
   else if (k === 'img') { g.img.mode = other(['centro', 'fundo', 'janela', 'fatias', 'mosaico'], g.img.mode); relayout(); }
+  else if (k === 'lente') g.lente = other(Object.keys(LENTES).filter(l => l !== 'cru'), g.lente);
   else if (k === 'micelio') { g.myc.origin = other(['centro', 'base', 'bordas', 'cogumelos'], g.myc.origin); if (g.L.micelio) mycSpawn(30, true); }
   else {
-    const free = ['esporos', 'onda', 'espectro', 'fita', 'micelio', 'cogumelos'].filter(l => OPT.fix[l] === undefined);
+    const free = ['esporos', 'onda', 'espectro', 'fita', 'micelio', 'cogumelos', 'pulsos'].filter(l => OPT.fix[l] === undefined);
     if (free.length) {
       const l = R.pick(free), on = ['cogumelos', 'micelio', 'onda', 'espectro'].filter(q => g.L[q]).length;
       if (g.L[l] && on <= 1 && ['cogumelos', 'micelio', 'onda', 'espectro'].indexOf(l) >= 0) g.L.esporos = true;
@@ -1655,7 +1686,8 @@ function mutate(reason) {
       }
     }
   }
-  if (reason === 'drop' && R.chance(0.3)) setPixel(g.pixel ? 0 : R.pick([3, 4, 5]));
+  if (reason === 'drop' && GLX.ok && OPT.lente === 'auto' && R.chance(0.5)) g.lente = other(Object.keys(LENTES).filter(l => l !== 'cru'), g.lente);
+  else if (reason === 'drop' && !GLX.ok && R.chance(0.3)) setPixel(g.pixel ? 0 : R.pick([3, 4, 5]));
   V.mutT = 1.4;
   if (typeof onMutate === 'function') onMutate();
 }
@@ -1688,23 +1720,281 @@ function frame(dt) {
   const k = V.shake * 12 * S * g.post.shake * I;
   x.translate(W / 2 + (V.R() - 0.5) * k, H / 2 + (V.R() - 0.5) * k); x.scale(z, z); x.translate(-W / 2, -H / 2);
   if (L.imagem) imgDraw(dt, 'fundo');
+  if (L.espectro || L.esporada) specUpdate(dt);
   if (L.micelio) x.drawImage(V.myc, 0, 0);
-  if (L.espectro) specDraw(dt);
+  if (L.esporada) esporadaDraw();
+  if (L.espectro) specDraw();
+  if (L.pulsos) pulsosDraw(dt);
   if (L.cogumelos) drawMush(dt);
   if (L.esporos) sporeDraw();
   if (L.onda) waveDraw();
   if (L.imagem) imgDraw(dt, 'frente');
   x.restore();
-  if (L.fita) fitaDraw(dt);
-  if (L.texto) txtDraw(dt);
-  if (L.hud) hudDraw();
-  postFX(dt);
+  if (GLX.ok) {
+    V.ox.clearRect(0, 0, W, H);
+    V.x = V.ox;
+    try { if (L.fita) fitaDraw(dt); if (L.texto) txtDraw(dt); if (L.hud) hudDraw(); } finally { V.x = x; }
+    postFX(dt, true);
+    glRender();
+  } else {
+    if (L.fita) fitaDraw(dt);
+    if (L.texto) txtDraw(dt);
+    if (L.hud) hudDraw();
+    postFX(dt, false);
+  }
+}
+
+// ===== ESPORO.EXE · LENTE: o quadro inteiro passa pela placa de vídeo =====
+const LENTES = {
+  viagem: { nome: 'Viagem', fb: 0.9, zoom: 0.012, rot: 0.004, warp: 0.8, chroma: 0.7, bloom: 0.45, grain: 0.5 },
+  tunel: { nome: 'Túnel', fb: 0.94, zoom: 0.035, rot: 0.009, warp: 0.2, chroma: 0.5, bloom: 0.55, grain: 0.4 },
+  caleido: { nome: 'Caleidoscópio', fb: 0.82, zoom: 0.01, rot: 0.006, warp: 0.35, kal: 1, chroma: 0.6, bloom: 0.5, grain: 0.4 },
+  arrasto: { nome: 'Arrasto de xerox', fb: 0.9, dy: -0.0035, warp: 0.1, chroma: 0.3, post: 0.85, grain: 0.9 },
+  vhs: { nome: 'VHS', fb: 0.45, zoom: 0.002, vhs: 1, chroma: 1, crt: 0.35, bloom: 0.3, grain: 0.7 },
+  riso: { nome: 'Riso', fb: 0.35, zoom: 0.004, half: 1, chroma: 1, grain: 0.6 },
+  lava: { nome: 'Lava', fb: 0.88, zoom: 0.006, rot: -0.002, warp: 1.6, chroma: 0.4, bloom: 0.8, heat: 1, grain: 0.4 },
+  crt: { nome: 'Fliperama', fb: 0.3, zoom: 0.003, pix: 4, crt: 1, bloom: 0.7, chroma: 0.4, grain: 0.3 },
+  cru: { nome: 'Cru', chroma: 0.45, grain: 0.5 }
+};
+const GLX = { ok: false, gl: null, out: null, A: null, B: null, buf: null, tS: null, tO: null, fb: [], ft: [], cur: 0, first: true };
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FS_COMMON = 'precision highp float;varying vec2 v;uniform vec2 uRes;uniform float uT;' +
+  'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}' +
+  'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}';
+// passo 1: rastro (feedback), derretimento, caleidoscópio, pixel
+const FS_A = FS_COMMON + `
+uniform sampler2D uScene,uPrev;uniform float uBass,uFb,uZoom,uRot,uWarp,uKal,uPix,uFirst;uniform vec2 uDrift;uniform vec3 uBg;
+void main(){
+  float asp=uRes.x/uRes.y;vec2 uv=v;
+  if(uPix>0.){vec2 g=uRes/uPix;uv=(floor(uv*g)+.5)/g;}
+  if(uKal>1.){vec2 q=(uv-.5)*vec2(asp,1.);float a=atan(q.y,q.x)+uT*.06,r=length(q),s=6.2831853/uKal;a=mod(a,s);a=abs(a-s*.5);q=vec2(cos(a),sin(a))*r;uv=q/vec2(asp,1.)+.5;}
+  vec2 w=vec2(n(uv*3.+vec2(uT*.3,0.)),n(uv*3.+vec2(7.,uT*.27)))-.5;
+  vec3 sc=texture2D(uScene,uv+w*uWarp*(.01+uBass*.045)).rgb;
+  vec2 c=(v-.5)*vec2(asp,1.);float ca=cos(uRot),sa=sin(uRot);
+  c=vec2(ca*c.x-sa*c.y,sa*c.x+ca*c.y)/(1.+uZoom);
+  vec2 pu=c/vec2(asp,1.)+.5+uDrift+w*uWarp*.003;
+  vec3 pr=uBg;
+  if(uFirst<.5&&pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.)pr=texture2D(uPrev,pu).rgb;
+  pr=mix(uBg,pr,uFb);
+  gl_FragColor=vec4(distance(sc,uBg)>=distance(pr,uBg)*.97?sc:pr,1.);
+}`;
+// passo 2: desregistro riso, VHS, brilho, mapa de calor, retícula, xerox, texto por cima, CRT, grão
+const FS_B = FS_COMMON + `
+uniform sampler2D uSrc,uOv;
+uniform float uBass,uHigh,uLevel,uKick,uFlash,uChroma,uBloom,uHalf,uPost,uVhs,uCrt,uGrain,uHeat,uVig,uDark;
+uniform vec3 uBg,uInk,uAcc,uR0,uR1,uR2,uR3,uR4;
+float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+float bay(vec2 a){return b2(.5*a)*.25+b2(a);}
+float ink(vec3 c){vec3 d=uInk-uBg;return clamp(dot(c-uBg,d)/max(dot(d,d),1e-4),0.,1.);}
+vec3 ramp(float t){t=clamp(t,0.,1.)*4.;if(t<1.)return mix(uR0,uR1,t);if(t<2.)return mix(uR1,uR2,t-1.);if(t<3.)return mix(uR2,uR3,t-2.);return mix(uR3,uR4,t-3.);}
+void main(){
+  vec2 uv=v,cc=uv-.5;
+  if(uCrt>0.)uv=.5+cc*(1.+uCrt*.14*dot(cc,cc));
+  if(uVhs>0.){float ln=floor(uv.y*uRes.y/3.);float j=h(vec2(ln,floor(uT*20.)))-.5;
+    float band=1.-smoothstep(0.,.035,abs(fract(uT*.11)-uv.y));
+    uv.x+=j*uVhs*(.0015+uHigh*.006)+band*uVhs*.03*(h(vec2(floor(uT*30.),ln))-.3);}
+  vec2 off=vec2(1.,-.6)*uChroma*(.003+uBass*.007+uKick*.012);
+  vec3 b=texture2D(uSrc,uv).rgb,s=texture2D(uSrc,uv-off).rgb,col=b;
+  col=mix(col,uAcc,clamp(ink(s)-ink(b),0.,1.)*min(uChroma,1.));
+  if(uVhs>0.){vec3 s2=texture2D(uSrc,uv+vec2(.004*uVhs,0.)).rgb;col=mix(col,max(col,s2*vec3(1.,.5,.4)),.35*uVhs);}
+  if(uBloom>0.){vec3 g=vec3(0.);
+    for(int i=0;i<12;i++){float a=float(i)*.5236+uT*.2;vec2 d=vec2(cos(a),sin(a))*(5.+uBass*12.)/uRes;
+      g+=texture2D(uSrc,uv+d).rgb+texture2D(uSrc,uv+d*2.6).rgb;}
+    float gi=ink(g/24.);
+    col+=mix(uInk,uAcc,.4)*gi*.55*uBloom*uDark*(.5+uLevel);
+    col*=1.-gi*.22*uBloom*(1.-uDark);}
+  if(uHeat>0.)col=mix(col,ramp(ink(col)),uHeat);
+  if(uPost>0.){float q=ink(col)*2.+(bay(gl_FragCoord.xy)-.5)*.95;col=mix(col,q<.5?uBg:(q<1.5?uAcc:uInk),uPost);}
+  if(uHalf>0.){float cs=max(4.,uRes.y/150.);vec2 p=gl_FragCoord.xy;
+    vec2 rp=mat2(.7071,-.7071,.7071,.7071)*p,cl=(floor(rp/cs)+.5)*cs;
+    float l=ink(texture2D(uSrc,(mat2(.7071,.7071,-.7071,.7071)*cl)/uRes).rgb);
+    float d1=1.-smoothstep(sqrt(l)*cs*.62-1.,sqrt(l)*cs*.62+.5,length(rp-cl));
+    vec2 o2=vec2(cs*.35,cs*.2),rp2=p+o2,cl2=(floor(rp2/cs)+.5)*cs;
+    float l2=ink(texture2D(uSrc,(cl2-o2)/uRes).rgb)*.8;
+    float d2=1.-smoothstep(sqrt(l2)*cs*.55-1.,sqrt(l2)*cs*.55+.5,length(rp2-cl2));
+    col=mix(col,mix(mix(uBg,uAcc,d2*.9),uInk,d1),uHalf);}
+  vec4 o=texture2D(uOv,uv);col=mix(col,o.rgb,o.a);
+  if(uCrt>0.||uVhs>0.)col*=1.-(uCrt*.28+uVhs*.14)*step(.5,fract(gl_FragCoord.y/3.));
+  if(uCrt>0.&&(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.))col=vec3(0.);
+  col+=(h(gl_FragCoord.xy+fract(uT*7.)*311.)-.5)*uGrain*.11;
+  col=mix(col,col*.3,smoothstep(.5,1.15,length(cc*vec2(uRes.x/uRes.y,1.)*1.6))*uVig*uDark);
+  col=mix(col,1.-col,uFlash);
+  gl_FragColor=vec4(col,1.);
+}`;
+
+function glInit(canvas) {
+  let gl = null;
+  try { gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); } catch (e) {}
+  if (!gl) return false;
+  const sh = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const prog = fs => {
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}, k = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < k; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  };
+  try { GLX.A = prog(FS_A); GLX.B = prog(FS_B); } catch (e) { console.warn('LENTE desligada:', e && e.message); return false; }
+  GLX.buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, GLX.buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  GLX.gl = gl; GLX.out = canvas;
+  GLX.tS = glTex(); GLX.tO = glTex();
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.ok = false; if (typeof toast === 'function') toast('A placa de vídeo reiniciou. Recarregue a página.', 6000); });
+  GLX.ok = true;
+  return true;
+}
+function glTex() {
+  const gl = GLX.gl, t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function glResize(W, H) {
+  const gl = GLX.gl;
+  GLX.out.width = W; GLX.out.height = H;
+  GLX.ft.forEach(t => gl.deleteTexture(t)); GLX.fb.forEach(f => gl.deleteFramebuffer(f));
+  GLX.ft = []; GLX.fb = [];
+  for (let i = 0; i < 2; i++) {
+    const t = glTex();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    GLX.ft.push(t); GLX.fb.push(f);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  GLX.first = true;
+}
+const rgb01 = h => hexRgb(h).map(c => c / 255);
+function lensNow() {
+  const g = V.g, L = LENTES[g.lente] || LENTES.cru, E = A.env, I = OPT.int, k = V.kickImp, q = n => L[n] || 0;
+  return {
+    fb: Math.min(0.975, q('fb') * (0.88 + A.level * 0.12)),
+    zoom: q('zoom') * (0.5 + E.bass * 1.3 * I + k * 0.8),
+    rot: q('rot') * g.mush.dir * (0.6 + E.mid * 1.2),
+    dy: q('dy') * (0.6 + A.level),
+    warp: q('warp') * I, kal: q('kal') ? g.kal : 0, pix: q('pix') ? q('pix') * V.S : 0,
+    chroma: q('chroma') * (0.7 + k * 0.8) * Math.min(1.3, I),
+    bloom: q('bloom'), half: q('half'), post: q('post'), vhs: q('vhs'), crt: q('crt'),
+    heat: q('heat'), grain: q('grain') * g.post.grain
+  };
+}
+function glRender() {
+  const gl = GLX.gl, g = V.g, W = V.W, H = V.H, E = A.env, pal = g.pal, P = lensNow();
+  const f1 = (S, nm, val) => { const l = S.u[nm]; if (l) gl.uniform1f(l, val); };
+  const f2 = (S, nm, a, b) => { const l = S.u[nm]; if (l) gl.uniform2f(l, a, b); };
+  const f3 = (S, nm, c) => { const l = S.u[nm]; if (l) gl.uniform3f(l, c[0], c[1], c[2]); };
+  const i1 = (S, nm, val) => { const l = S.u[nm]; if (l) gl.uniform1i(l, val); };
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GLX.tS);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, V.cv);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, GLX.tO);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, V.ov);
+  const src = GLX.cur, dst = 1 - src, bg = rgb01(pal.bg);
+  // passo 1
+  gl.bindFramebuffer(gl.FRAMEBUFFER, GLX.fb[dst]); gl.viewport(0, 0, W, H);
+  let S = GLX.A; gl.useProgram(S.p);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, GLX.ft[src]);
+  i1(S, 'uScene', 0); i1(S, 'uPrev', 1);
+  f2(S, 'uRes', W, H); f1(S, 'uT', V.t); f1(S, 'uBass', E.bass);
+  f1(S, 'uFb', P.fb); f1(S, 'uZoom', P.zoom); f1(S, 'uRot', P.rot); f1(S, 'uWarp', P.warp);
+  f1(S, 'uKal', P.kal); f1(S, 'uPix', P.pix); f1(S, 'uFirst', GLX.first ? 1 : 0);
+  f2(S, 'uDrift', 0, P.dy); f3(S, 'uBg', bg);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // passo 2
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  S = GLX.B; gl.useProgram(S.p);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, GLX.ft[dst]);
+  i1(S, 'uSrc', 1); i1(S, 'uOv', 2);
+  f2(S, 'uRes', W, H); f1(S, 'uT', V.t); f1(S, 'uBass', E.bass); f1(S, 'uHigh', E.high); f1(S, 'uLevel', A.level);
+  f1(S, 'uKick', V.kickImp); f1(S, 'uFlash', V.flashT > 0 ? 1 : 0);
+  f1(S, 'uChroma', P.chroma); f1(S, 'uBloom', P.bloom); f1(S, 'uHalf', P.half); f1(S, 'uPost', P.post);
+  f1(S, 'uVhs', P.vhs); f1(S, 'uCrt', P.crt); f1(S, 'uGrain', P.grain); f1(S, 'uHeat', P.heat);
+  f1(S, 'uVig', g.post.vig); f1(S, 'uDark', pal.dark ? 1 : 0);
+  f3(S, 'uBg', bg); f3(S, 'uInk', rgb01(pal.ink)); f3(S, 'uAcc', rgb01(pal.acc));
+  const R5 = pal.heat ? ['#0e0c0b', HEAT[0], HEAT[1], HEAT[3], HEAT[4]] : [pal.bg, pal.bg, pal.acc, pal.acc, pal.ink];
+  R5.forEach((c, i) => f3(S, 'uR' + i, rgb01(c)));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  GLX.cur = dst; GLX.first = false;
+}
+
+// ---------- esporada: as lamelas do chapéu vistas de baixo ----------
+function esporadaDraw() {
+  const g = V.g, x = V.x, W = V.W, H = V.H, S = V.S, pal = g.pal, I = OPT.int, E = A.env;
+  if (!V.specV) return;
+  const cols = V.specV.length, n = g.esp.n, cy = (V.band.top + H - V.band.bot) / 2;
+  const mn = Math.min(W, H - V.band.top - V.band.bot);
+  const R0 = mn * 0.45 * (1 + E.bass * 0.05 * I), r0 = R0 * g.esp.hole;
+  const line = (sel, col, lw) => {
+    x.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (!sel(i)) continue;
+      const a = (i / n) * TAU + V.ringA * 0.5, k = i / n;
+      const c = Math.floor((k < 0.5 ? k * 2 : (1 - k) * 2) * (cols - 1));
+      const v = clamp(V.specV[c] * I);
+      const rin = i % 4 === 0 ? r0 : r0 + (R0 - r0) * (i % 2 ? 0.45 : 0.25);
+      const rout = r0 + (R0 - r0) * clamp(0.55 + v * 0.45 - (i % 2 ? 0.06 : 0)) + V.N(i * 0.3, V.boil) * 2 * S;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      x.moveTo(W / 2 + ca * rin, cy + sa * rin); x.lineTo(W / 2 + ca * rout, cy + sa * rout);
+    }
+    x.strokeStyle = col; x.lineWidth = lw; x.stroke();
+  };
+  x.lineCap = 'round';
+  line(() => true, pal.ink, Math.max(1, 1.4 * S));
+  if (V.kickImp > 0.25) { const ph = V.kickCount % 5; line(i => i % 5 === ph, pal.acc, 2.4 * S); }
+  x.beginPath(); x.arc(W / 2, cy, R0 * 1.03, 0, TAU);
+  x.strokeStyle = pal.ink; x.lineWidth = 3 * S; x.stroke();
+  x.beginPath(); x.arc(W / 2, cy, r0 * 0.85, 0, TAU);
+  x.fillStyle = pal.ink; x.fill();
+  x.beginPath(); x.arc(W / 2, cy, r0 * 0.5, 0, TAU);
+  x.fillStyle = pal.bg; x.fill();
+}
+// ---------- pulsos: ondas de choque na batida ----------
+function pulsosDraw(dt) {
+  const g = V.g, x = V.x, W = V.W, H = V.H, S = V.S, pal = g.pal;
+  if (A.kick) V.rings.push({ r: 0, life: 1, acc: false });
+  if (A.snare && g.pul.snare) V.rings.push({ r: 0, life: 0.8, acc: true });
+  const sp = Math.max(W, H) * 0.6 * (0.7 + A.level) * OPT.int;
+  for (const q of V.rings) { q.r += sp * dt; q.life -= dt * 0.75; }
+  V.rings = V.rings.filter(q => q.life > 0).slice(-14);
+  const cy = (V.band.top + H - V.band.bot) / 2;
+  for (const q of V.rings) {
+    x.globalAlpha = clamp(q.life);
+    x.strokeStyle = q.acc ? pal.acc : pal.ink;
+    x.lineWidth = (1.5 + 7 * q.life) * S;
+    x.beginPath();
+    if (g.pul.sq) {
+      x.save(); x.translate(W / 2, cy); x.rotate(Math.PI / 4 + V.ringA * 0.3);
+      x.rect(-q.r * 0.7, -q.r * 0.7, q.r * 1.4, q.r * 1.4); x.restore();
+    } else {
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * TAU, rr = q.r * (1 + V.N(i * 0.35, V.boil + q.r * 0.01) * 0.03);
+        const px = W / 2 + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+        i ? x.lineTo(px, py) : x.moveTo(px, py);
+      }
+    }
+    x.stroke();
+  }
+  x.globalAlpha = 1;
 }
 
 // ===== ESPORO.EXE · app: interface, imagens, gravação, salvar =====
 let CODE = newCode(), CODE_LOCK = false, DL = null, DLp = null, uiT = 0, seeking = false, last = 0, demoBlob = null, demoP = null;
 const Rec = { mr: null, chunks: [], mime: '', ext: 'webm', active: false, end: 0, t0: 0, blob: null, url: '', wake: null, cancel: false, stream: null };
-const LAYERS = [['cogumelos', 'Cogumelos'], ['micelio', 'Micélio'], ['esporos', 'Esporos'], ['onda', 'Onda'], ['espectro', 'Espectro 8-bit'], ['fita', 'Fita'], ['hud', 'Relatório'], ['texto', 'Texto'], ['imagem', 'Imagens']];
+const LAYERS = [['cogumelos', 'Cogumelos'], ['micelio', 'Micélio'], ['esporada', 'Esporada'], ['esporos', 'Esporos'], ['pulsos', 'Pulsos'], ['onda', 'Onda'], ['espectro', 'Espectro 8-bit'], ['fita', 'Fita'], ['hud', 'Relatório'], ['texto', 'Texto'], ['imagem', 'Imagens']];
 const TREATS = [['auto', 'Auto'], ['xerox', 'Xerox'], ['riso', 'Riso'], ['pixel', 'Pixel'], ['duotom', 'Duotom'], ['original', 'Original']];
 const FMT_L = [['9:16', 'Reels e Stories'], ['4:5', 'Feed'], ['1:1', 'Quadrado'], ['16:9', 'YouTube']];
 const Q_L = [['leve', 'Leve 720p', 'gasta menos bateria'], ['alta', 'Alta 1080p', 'mais nítido, mais pesado']];
@@ -1723,7 +2013,7 @@ function toast(msg, ms) {
 }
 function saveSettings() {
   try {
-    localStorage.setItem('esporo.v1', JSON.stringify({ fmt: OPT.fmt, q: OPT.q, artist: TXT.artist, flash: OPT.flash, monitor: OPT.monitor, auto: OPT.auto, int: OPT.int, palette: OPT.palette, treat: OPT.treat }));
+    localStorage.setItem('esporo.v1', JSON.stringify({ fmt: OPT.fmt, q: OPT.q, lente: OPT.lente, artist: TXT.artist, flash: OPT.flash, monitor: OPT.monitor, auto: OPT.auto, int: OPT.int, palette: OPT.palette, treat: OPT.treat }));
   } catch (e) {}
 }
 function loadSettings() {
@@ -1740,6 +2030,7 @@ function loadSettings() {
   if (s.int >= 0.3 && s.int <= 1.6) OPT.int = s.int;
   if (s.palette === 'auto' || PALS[s.palette]) OPT.palette = s.palette;
   if (TREATS.some(t => t[0] === s.treat)) OPT.treat = s.treat;
+  if (s.lente === 'auto' || LENTES[s.lente]) OPT.lente = s.lente;
 }
 
 // ---------- chips ----------
@@ -1764,7 +2055,13 @@ function renderPal() {
     return '<button type="button" class="chip" role="radio" data-v="' + k + '" aria-checked="' + (OPT.palette === k) + '">' + n + sw + '</button>';
   }).join('');
 }
-function onMutate() { renderLayers(); }
+function renderLens() {
+  const items = [['auto', 'Auto']].concat(Object.keys(LENTES).map(k => [k, LENTES[k].nome]));
+  $('#lenChips').innerHTML = items.map(([k, n]) =>
+    '<button type="button" class="chip' + (OPT.lente === 'auto' && V.g && V.g.lente === k ? ' now' : '') + '" role="radio" data-v="' + k + '" aria-checked="' + (OPT.lente === k) + '">' + n + '</button>'
+  ).join('');
+}
+function onMutate() { renderLayers(); renderLens(); }
 
 // ---------- canvas na tela ----------
 function fitCanvas() {
@@ -1780,7 +2077,7 @@ function fitCanvas() {
 function applyFormat() {
   setSize(OPT.fmt, OPT.q);
   visualReset(CODE);
-  renderLayers();
+  renderLayers(); renderLens();
   fitCanvas();
   saveSettings();
 }
@@ -1814,7 +2111,7 @@ function useAudio(blob, fileName, title) {
   $('#dropBtn').hidden = true;
   if (!CODE_LOCK) { CODE = newCode(); $('#code').value = CODE; }
   visualReset(CODE);
-  renderLayers();
+  renderLayers(); renderLens();
   $('#out').hidden = true;
   A.el.play().catch(() => toast('Toque no play para ouvir.'));
 }
@@ -1855,7 +2152,7 @@ function germ() {
   CODE = newCode(); CODE_LOCK = false;
   $('#code').value = CODE;
   visualReset(CODE);
-  renderLayers();
+  renderLayers(); renderLens();
 }
 function setCodeFromInput() {
   const c = cleanCode($('#code').value);
@@ -1864,7 +2161,7 @@ function setCodeFromInput() {
   if (c === CODE) return;
   CODE = c; CODE_LOCK = true;
   visualReset(CODE);
-  renderLayers();
+  renderLayers(); renderLens();
   toast('Esporo ' + c + ' de volta.');
 }
 
@@ -1969,8 +2266,8 @@ async function startRec() {
   A.el.pause();
   await seekTo(st);
   visualReset(CODE);
-  renderLayers();
-  const vs = V.cv.captureStream(30);
+  renderLayers(); renderLens();
+  const vs = (GLX.ok ? GLX.out : V.cv).captureStream(30);
   const stream = new MediaStream(vs.getVideoTracks().concat(A.dest.stream.getAudioTracks()));
   Rec.mime = pickMime();
   let mr = null;
@@ -2050,7 +2347,8 @@ async function saveVideo() {
   if (inClaude()) { toast('Salvar não está disponível nesta visualização. Abra o ESPORO no site para salvar.', 6000); return; }
   try {
     const file = new File([Rec.blob], name, { type: Rec.blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'ESPORO.EXE' });
       return;
     }
@@ -2113,8 +2411,15 @@ function bind() {
     const b = e.target.closest('.chip');
     if (!b) return;
     OPT.palette = b.dataset.v; renderPal();
-    if (!Rec.active) { visualReset(CODE); renderLayers(); }
+    if (!Rec.active) { visualReset(CODE); renderLayers(); renderLens(); }
     saveSettings();
+  });
+  $('#lenChips').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    OPT.lente = b.dataset.v;
+    V.g.lente = OPT.lente === 'auto' ? V.g.autoLente : OPT.lente;
+    renderLens(); saveSettings();
   });
   $('#treatChips').addEventListener('click', e => {
     const b = e.target.closest('.chip');
@@ -2183,8 +2488,10 @@ function loop(now) {
 async function init() {
   loadSettings();
   audioInit(onAudioState);
-  V.cv = $('#cv');
+  const out = $('#cv');
+  V.cv = glInit(out) ? mkCanvas(2, 2) : out;
   V.x = V.cv.getContext('2d', { alpha: false }) || V.cv.getContext('2d');
+  if (!GLX.ok) { $('#lenBox').hidden = true; }
   setSize(OPT.fmt, OPT.q);
   $('#code').value = CODE;
   $('#tArtist').value = TXT.artist;
@@ -2204,12 +2511,12 @@ async function init() {
     } catch (e) {}
   }
   visualReset(CODE);
-  renderLayers();
+  renderLayers(); renderLens();
   requestAnimationFrame(loop);
   getDownloads();
   if (!recSupport()) $('#recHint').textContent = 'Este navegador não grava vídeo. No iPhone, abra no Safari; no computador, use Chrome ou Edge.';
   setTimeout(prepDemo, 1500);
-  if (/[?&]teste\b/.test(location.search)) window.__E = { V, A, OPT, TXT, IMGS, Rec, frame, visualReset, mutate, analyze, setCode: c => { $('#code').value = c; setCodeFromInput(); } };
+  if (/[?&]teste\b/.test(location.search)) window.__E = { GLX, LENTES, V, A, OPT, TXT, IMGS, Rec, frame, visualReset, mutate, analyze, setCode: c => { $('#code').value = c; setCodeFromInput(); } };
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();
