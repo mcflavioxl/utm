@@ -77,6 +77,7 @@ claude-header{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0
 .chip.now{border-color:var(--mag);box-shadow:inset 0 0 0 1px var(--mag)}
 .chip.fix::after{content:"";position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:var(--mag)}
 .sw{display:inline-flex;gap:3px}
+.brk{flex-basis:100%;margin-top:6px;font:400 12px/1 Silkscreen,monospace;color:var(--dim)}
 .sw i{width:13px;height:13px;border:1px solid var(--line)}
 .sw i.mix{width:45px;background:linear-gradient(90deg,#0e0c0b 33%,#f3e9d7 33% 66%,#ff5a1f 66%)}
 .lnk{min-height:44px;padding:6px 2px;border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -152,6 +153,9 @@ body.drag .frame{outline:3px dashed var(--mag);outline-offset:8px}
         <div class="chips" id="lenChips" role="radiogroup" aria-label="Lente: efeito sobre o quadro inteiro"></div>
         <p class="hint">A lente trata o quadro inteiro: rastro, túnel, derretimento, retícula, VHS. No Auto, ela troca sozinha nos drops (o contorno laranja mostra a atual).</p>
       </div>
+      <div class="sub">Cores</div>
+      <div class="chips" id="palChips" role="radiogroup" aria-label="Cores"></div>
+      <p class="hint">Quatro tintas chapadas por paleta: fundo, traço, campo e acento. A família cyber parte de Evangelion e Akira.</p>
     </div>
     <div class="step">
       <h2><em>3</em>Grava</h2>
@@ -184,8 +188,6 @@ body.drag .frame{outline:3px dashed var(--mag);outline-offset:8px}
     </details>
     <details class="more">
       <summary>Ajustes</summary>
-      <div class="sub">Paleta</div>
-      <div class="chips" id="palChips" role="radiogroup" aria-label="Paleta"></div>
       <label class="fld">Reação ao som<input id="intens" type="range" min="0.3" max="1.6" step="0.05"></label>
       <div class="sub">Qualidade</div>
       <div class="chips" id="qChips" role="radiogroup" aria-label="Qualidade"></div>
@@ -306,12 +308,21 @@ const HEAT_LUT = (() => {
 })();
 const heatAt = k => HEAT_LUT[Math.round(clamp(k) * 31)];
 const PALS = {
-  magma: { id: 'magma', nome: 'Magma', bg: '#0e0c0b', ink: '#f3e9d7', acc: '#ff5a1f', dark: true, heat: true },
-  noite: { id: 'noite', nome: 'P&B noite', bg: '#0e0c0b', ink: '#f3e9d7', acc: '#8f887d', dark: true, mono: true },
-  lava: { id: 'lava', nome: 'Lava', bg: '#0e0c0b', ink: '#fff1cf', acc: '#ff6a1f', dark: true, heat: true, hot: true },
-  papel: { id: 'papel', nome: 'Papel', bg: '#efebe2', ink: '#111111', acc: '#ff5a1f', dark: false },
-  xerox: { id: 'xerox', nome: 'Xerox P&B', bg: '#efebe2', ink: '#111111', acc: '#8a857d', dark: false, mono: true }
+  magma: { id: 'magma', nome: 'Magma', bg: '#0e0c0b', ink: '#f3e9d7', acc: '#ff5a1f', sup: '#5a1a10', dark: true, heat: true },
+  noite: { id: 'noite', nome: 'P&B noite', bg: '#0e0c0b', ink: '#f3e9d7', acc: '#8f887d', sup: '#2e2a26', dark: true, mono: true },
+  lava: { id: 'lava', nome: 'Lava', bg: '#0e0c0b', ink: '#fff1cf', acc: '#ff6a1f', sup: '#6e1a12', dark: true, heat: true, hot: true },
+  papel: { id: 'papel', nome: 'Papel', bg: '#efebe2', ink: '#111111', acc: '#ff5a1f', sup: '#d9d1c2', dark: false },
+  xerox: { id: 'xerox', nome: 'Xerox P&B', bg: '#efebe2', ink: '#111111', acc: '#8a857d', sup: '#d6d0c5', dark: false, mono: true },
+  // família cyber (Evangelion e Akira como ponto de partida): tintas chapadas, sem degradê roxo-rosa nem ciano-magenta
+  acido: { id: 'acido', nome: 'Violeta ácido', bg: '#130a1f', ink: '#b4ff2a', acc: '#ff5e1a', sup: '#4a2577', dark: true, cyber: true },
+  alerta: { id: 'alerta', nome: 'Alerta', bg: '#0a0806', ink: '#ff9a1f', acc: '#ff1f3d', sup: '#4a1408', dark: true, cyber: true },
+  capsula: { id: 'capsula', nome: 'Cápsula', bg: '#0c0b0d', ink: '#f4efe6', acc: '#e3001b', sup: '#5e0010', fld: '#e3001b', dark: true, cyber: true },
+  vermelha: { id: 'vermelha', nome: 'Cidade vermelha', bg: '#d4001a', ink: '#0e0b0c', acc: '#f6f1e7', sup: '#9c0014', fld: '#f6f1e7', dark: false, cyber: true, solid: true },
+  neonoite: { id: 'neonoite', nome: 'Neo-noite', bg: '#061018', ink: '#e9f1ee', acc: '#ff2b2b', sup: '#0d5c5e', dark: true, cyber: true },
+  fosforo: { id: 'fosforo', nome: 'Fósforo', bg: '#030a05', ink: '#4dff7c', acc: '#ff6b1a', sup: '#0e3a1c', dark: true, cyber: true }
 };
+const PAL_UTM = [['magma', 5], ['noite', 3], ['lava', 2], ['papel', 2.2], ['xerox', 1.4]];
+const PAL_CYBER = [['acido', 2.4], ['alerta', 2], ['capsula', 2.4], ['vermelha', 1.6], ['neonoite', 2.2], ['fosforo', 1.6]];
 
 // ---- áudio: análise em tempo real ----
 const BANDS = [['sub', 25, 60], ['bass', 60, 160], ['low', 160, 500], ['mid', 500, 2000], ['high', 2000, 6000], ['air', 6000, 14000]];
@@ -659,8 +670,9 @@ function makeSpecies(R) {
 function germinate(code) {
   const R = makeRng('ESPORO|' + code);
   const g = { code };
-  g.autoPal = R.weighted([[PALS.magma, 5], [PALS.noite, 3], [PALS.lava, 2], [PALS.papel, 2.2], [PALS.xerox, 1.4]]);
-  g.pal = (OPT.palette !== 'auto' && PALS[OPT.palette]) || g.autoPal;
+  const fam = OPT.palette === 'cyber' ? PAL_CYBER : OPT.palette === 'utm' ? PAL_UTM : PAL_UTM.concat(PAL_CYBER);
+  g.autoPal = PALS[R.weighted(fam)];
+  g.pal = PALS[OPT.palette] || g.autoPal;
   g.pixel = R.chance(0.2) ? R.pick([3, 4, 5]) : 0;
   const L = { texto: true, imagem: true };
   const dom = R.weighted([['cogumelos', 4], ['micelio', 3], ['onda', 2], ['espectro', 1.4], ['esporada', 1.6]]);
@@ -672,6 +684,8 @@ function germinate(code) {
   if (R.chance(0.32)) L.cogumelos = true;
   if (R.chance(0.1)) L.esporada = true;
   L.pulsos = R.chance(0.45);
+  L.campo = R.chance(g.pal.cyber ? 0.75 : 0.3);
+  L.colmeia = R.chance(g.pal.cyber ? 0.35 : 0.12);
   L.fita = R.chance(0.28);
   L.hud = R.chance(0.55);
   const extra = ['espectro', 'onda', 'cogumelos', 'micelio', 'esporada'].filter(k => L[k] && k !== dom);
@@ -702,7 +716,9 @@ function germinate(code) {
   g.esp = { n: R.pick([90, 120, 160]), hole: R.range(0.1, 0.2) };
   g.pul = { snare: R.chance(0.6), sq: R.chance(0.35) };
   g.kal = R.pick([5, 6, 8]);
-  g.autoLente = R.weighted([['viagem', 3], ['tunel', 2], ['caleido', 2], ['arrasto', 2], ['vhs', 2], ['riso', 2], ['lava', g.pal.heat ? 2.5 : 0.8], ['crt', 1.5], ['cru', 0.6]]);
+  g.campo = { style: R.weighted([['diagonal', 3], ['sol', 2], ['faixas', 2], ['alerta', 1.5], ['bloco', 2]]), a: R.range(-1, 1), side: R.sign(), n: R.pick([2, 3, 4]) };
+  g.hex = { k: R.range(0.8, 1.4) };
+  g.autoLente = R.weighted([['viagem', 3], ['tunel', 2], ['caleido', 2], ['arrasto', 2], ['vhs', 2], ['riso', 2], ['lava', g.pal.heat ? 2.5 : 0.8], ['crt', 1.5], ['lanterna', 2], ['alerta', g.pal.cyber ? 2 : 0.6], ['cru', 0.6]]);
   g.lente = OPT.lente !== 'auto' && LENTES[OPT.lente] ? OPT.lente : g.autoLente;
   g.mis = R.chance(0.7);
   // a esporada e a espiral de texto pedem o centro livre
@@ -916,7 +932,7 @@ function buildTextures() {
     V.grain.push(x.createPattern(c, 'repeat'));
   }
   V.paperPat = null;
-  if (!pal.dark) {
+  if (!pal.dark && !pal.solid) {
     const c = mkCanvas(512, 512), cx = c.getContext('2d'), R = makeRng('PAPER|' + g.code);
     cx.fillStyle = pal.bg; cx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 70; i++) {
@@ -952,7 +968,7 @@ function visualReset(code) {
   V.N = makeNoise(makeRng('NOISE|' + code));
   V.t = 0; V.mutN = 0; V.mutClock = 0; V.mutT = 0; V.kickCount = 0; V.imgIdx = 0; V.wordIdx = -1;
   V.sp = []; V.tips = []; V.sismo = []; V.speck = null; V.tileMap = null; V.specBins = null;
-  V.glitchT = 0; V.flashT = 0; V.rings = []; GLX.first = true;
+  V.glitchT = 0; V.flashT = 0; V.rings = []; V.hexRip = []; V.fieldOff = 0; GLX.first = true;
   V.mx.clearRect(0, 0, V.W, V.H);
   setPixel(V.g.pixel);
   relayout(); buildSprites(); buildTextures();
@@ -1021,7 +1037,7 @@ function mycUpdate(dt) {
     for (let i = 0; i < arr.length; i += 4) { mx.moveTo(arr[i], arr[i + 1]); mx.lineTo(arr[i + 2], arr[i + 3]); }
     mx.lineWidth = lw; mx.strokeStyle = col; mx.globalAlpha = al; mx.stroke(); mx.globalAlpha = 1;
   };
-  stroke(fine, 1.1 * S, pal.ink, 0.7);
+  stroke(fine, 1.1 * S, pal.cyber ? pal.sup : pal.ink, pal.cyber ? 1 : 0.7);
   stroke(thick, 2.1 * S, pal.hot ? HEAT[3] : pal.ink, 0.9);
   stroke(hot, 2.4 * S, pal.hot ? HEAT[4] : pal.acc, 1);
 }
@@ -1255,7 +1271,7 @@ function specDraw() {
   for (let c = 0; c < cols; c++) {
     const nb = Math.min(maxB, Math.round(V.specV[c] * maxB * I)), cb = Math.min(maxB, Math.round(V.specCap[c] * maxB * I)), px = Math.round(c * cw + gap / 2);
     for (let b = 0; b < nb; b++) {
-      x.fillStyle = b >= maxB * 0.78 ? pal.acc : pal.ink;
+      x.fillStyle = b >= maxB * 0.78 ? pal.acc : pal.cyber && b < maxB * 0.3 ? pal.sup : pal.ink;
       if (st === 'base') x.fillRect(px, Math.round(baseY - (b + 1) * stp), bs, bs);
       else if (st === 'topo') x.fillRect(px, Math.round(baseY + b * stp), bs, bs);
       else { x.fillRect(px, Math.round(baseY - (b + 1) * stp), bs, bs); x.fillRect(px, Math.round(baseY + b * stp + (stp - bs)), bs, bs); }
@@ -1663,6 +1679,7 @@ function mutate(reason) {
   if (g.L.texto && TXT.title.trim()) kinds.push('texto');
   if (IMGS.length && g.L.imagem) kinds.push('img', 'img');
   if (GLX.ok && OPT.lente === 'auto') kinds.push('lente', 'lente');
+  if (g.L.campo) kinds.push('campo');
   V.mutN++;
   const k = R.pick(kinds);
   const other = (list, cur) => R.pick(list.filter(v => v !== cur));
@@ -1671,10 +1688,11 @@ function mutate(reason) {
   else if (k === 'spec') g.spec.style = other(['base', 'espelho', 'topo'], g.spec.style);
   else if (k === 'texto') { g.txt.style = other(['carimbo', 'fita', 'empilhado'], g.txt.style); relayout(); }
   else if (k === 'img') { g.img.mode = other(['centro', 'fundo', 'janela', 'fatias', 'mosaico'], g.img.mode); relayout(); }
+  else if (k === 'campo') g.campo.style = other(['diagonal', 'sol', 'faixas', 'alerta', 'bloco'], g.campo.style);
   else if (k === 'lente') g.lente = other(Object.keys(LENTES).filter(l => l !== 'cru'), g.lente);
   else if (k === 'micelio') { g.myc.origin = other(['centro', 'base', 'bordas', 'cogumelos'], g.myc.origin); if (g.L.micelio) mycSpawn(30, true); }
   else {
-    const free = ['esporos', 'onda', 'espectro', 'fita', 'micelio', 'cogumelos', 'pulsos'].filter(l => OPT.fix[l] === undefined);
+    const free = ['esporos', 'onda', 'espectro', 'fita', 'micelio', 'cogumelos', 'pulsos', 'colmeia'].filter(l => OPT.fix[l] === undefined);
     if (free.length) {
       const l = R.pick(free), on = ['cogumelos', 'micelio', 'onda', 'espectro'].filter(q => g.L[q]).length;
       if (g.L[l] && on <= 1 && ['cogumelos', 'micelio', 'onda', 'espectro'].indexOf(l) >= 0) g.L.esporos = true;
@@ -1715,12 +1733,14 @@ function frame(dt) {
   if (L.esporos) sporeUpdate(dt);
   if (g.pal.dark || !V.paperPat) { x.fillStyle = g.pal.bg; x.fillRect(0, 0, W, H); }
   else { x.fillStyle = V.paperPat; x.fillRect(0, 0, W, H); }
+  if (L.campo && !GLX.ok) campoDraw2D();
   x.save();
   const z = 1 + (E.bass * 0.018 * g.post.zoom + V.kickImp * 0.025) * I;
   const k = V.shake * 12 * S * g.post.shake * I;
   x.translate(W / 2 + (V.R() - 0.5) * k, H / 2 + (V.R() - 0.5) * k); x.scale(z, z); x.translate(-W / 2, -H / 2);
   if (L.imagem) imgDraw(dt, 'fundo');
-  if (L.espectro || L.esporada) specUpdate(dt);
+  if (L.espectro || L.esporada || L.colmeia) specUpdate(dt);
+  if (L.colmeia) colmeiaDraw(dt);
   if (L.micelio) x.drawImage(V.myc, 0, 0);
   if (L.esporada) esporadaDraw();
   if (L.espectro) specDraw();
@@ -1754,6 +1774,8 @@ const LENTES = {
   riso: { nome: 'Riso', fb: 0.35, zoom: 0.004, half: 1, chroma: 1, grain: 0.6 },
   lava: { nome: 'Lava', fb: 0.88, zoom: 0.006, rot: -0.002, warp: 1.6, chroma: 0.4, bloom: 0.8, heat: 1, grain: 0.4 },
   crt: { nome: 'Fliperama', fb: 0.3, zoom: 0.003, pix: 4, crt: 1, bloom: 0.7, chroma: 0.4, grain: 0.3 },
+  lanterna: { nome: 'Lanterna', fb: 0.93, dx: 0.006, tint: 0.85, warp: 0.1, chroma: 0.5, bloom: 0.6, grain: 0.4 },
+  alerta: { nome: 'Alerta', fb: 0.5, zoom: 0.003, post: 0.7, crt: 0.25, chroma: 0.6, alarm: 1, grain: 0.5 },
   cru: { nome: 'Cru', chroma: 0.45, grain: 0.5 }
 };
 const GLX = { ok: false, gl: null, out: null, A: null, B: null, buf: null, tS: null, tO: null, fb: [], ft: [], cur: 0, first: true };
@@ -1763,7 +1785,7 @@ const FS_COMMON = 'precision highp float;varying vec2 v;uniform vec2 uRes;unifor
   'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}';
 // passo 1: rastro (feedback), derretimento, caleidoscópio, pixel
 const FS_A = FS_COMMON + `
-uniform sampler2D uScene,uPrev;uniform float uBass,uFb,uZoom,uRot,uWarp,uKal,uPix,uFirst;uniform vec2 uDrift;uniform vec3 uBg;
+uniform sampler2D uScene,uPrev;uniform float uBass,uFb,uZoom,uRot,uWarp,uKal,uPix,uFirst,uTint;uniform vec2 uDrift;uniform vec3 uBg,uInk,uAcc;
 void main(){
   float asp=uRes.x/uRes.y;vec2 uv=v;
   if(uPix>0.){vec2 g=uRes/uPix;uv=(floor(uv*g)+.5)/g;}
@@ -1776,13 +1798,21 @@ void main(){
   vec3 pr=uBg;
   if(uFirst<.5&&pu.x>0.&&pu.x<1.&&pu.y>0.&&pu.y<1.)pr=texture2D(uPrev,pu).rgb;
   pr=mix(uBg,pr,uFb);
+  if(uTint>0.){float k=clamp(distance(pr,uBg)/max(distance(uInk,uBg),.001),0.,1.);pr=mix(pr,mix(uBg,uAcc,k),uTint);}
   gl_FragColor=vec4(distance(sc,uBg)>=distance(pr,uBg)*.97?sc:pr,1.);
 }`;
 // passo 2: desregistro riso, VHS, brilho, mapa de calor, retícula, xerox, texto por cima, CRT, grão
 const FS_B = FS_COMMON + `
 uniform sampler2D uSrc,uOv;
-uniform float uBass,uHigh,uLevel,uKick,uFlash,uChroma,uBloom,uHalf,uPost,uVhs,uCrt,uGrain,uHeat,uVig,uDark;
-uniform vec3 uBg,uInk,uAcc,uR0,uR1,uR2,uR3,uR4;
+uniform float uBass,uHigh,uLevel,uKick,uFlash,uChroma,uBloom,uHalf,uPost,uVhs,uCrt,uGrain,uHeat,uVig,uDark,uMis2,uAlarm,uField;
+uniform vec3 uBg,uInk,uAcc,uSup,uFld,uR0,uR1,uR2,uR3,uR4;uniform vec4 uFP;
+float field(){float asp=uRes.x/uRes.y;vec2 c=(v-.5)*vec2(asp,1.);
+  if(uField<.5)return 0.;
+  if(uField<1.5)return step(uFP.y,dot(c,vec2(cos(uFP.x),sin(uFP.x))));
+  if(uField<2.5)return step(length((v-vec2(.5,uFP.y))*vec2(asp,1.)),uFP.x);
+  if(uField<3.5)return step(abs(fract(v.x*uFP.x+uFP.y)-.5),uFP.z);
+  if(uField<4.5)return step(abs(dot(c,vec2(-sin(uFP.x),cos(uFP.x)))),uFP.z)*step(.5,fract(dot(c,vec2(cos(uFP.x),sin(uFP.x)))*18.+uFP.y));
+  return uFP.y>0.?step(v.y,uFP.x):step(1.-uFP.x,v.y);}
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float bay(vec2 a){return b2(.5*a)*.25+b2(a);}
 float ink(vec3 c){vec3 d=uInk-uBg;return clamp(dot(c-uBg,d)/max(dot(d,d),1e-4),0.,1.);}
@@ -1796,6 +1826,7 @@ void main(){
   vec2 off=vec2(1.,-.6)*uChroma*(.003+uBass*.007+uKick*.012);
   vec3 b=texture2D(uSrc,uv).rgb,s=texture2D(uSrc,uv-off).rgb,col=b;
   col=mix(col,uAcc,clamp(ink(s)-ink(b),0.,1.)*min(uChroma,1.));
+  if(uMis2>0.){vec3 s3=texture2D(uSrc,uv+off*1.3).rgb;col=mix(col,uSup,clamp(ink(s3)-ink(b),0.,1.)*uMis2);}
   if(uVhs>0.){vec3 s2=texture2D(uSrc,uv+vec2(.004*uVhs,0.)).rgb;col=mix(col,max(col,s2*vec3(1.,.5,.4)),.35*uVhs);}
   if(uBloom>0.){vec3 g=vec3(0.);
     for(int i=0;i<12;i++){float a=float(i)*.5236+uT*.2;vec2 d=vec2(cos(a),sin(a))*(5.+uBass*12.)/uRes;
@@ -1804,7 +1835,7 @@ void main(){
     col+=mix(uInk,uAcc,.4)*gi*.55*uBloom*uDark*(.5+uLevel);
     col*=1.-gi*.22*uBloom*(1.-uDark);}
   if(uHeat>0.)col=mix(col,ramp(ink(col)),uHeat);
-  if(uPost>0.){float q=ink(col)*2.+(bay(gl_FragCoord.xy)-.5)*.95;col=mix(col,q<.5?uBg:(q<1.5?uAcc:uInk),uPost);}
+  if(uPost>0.){float q=ink(col)*3.+(bay(gl_FragCoord.xy)-.5)*.95;col=mix(col,q<.5?uBg:(q<1.5?uSup:(q<2.5?uAcc:uInk)),uPost);}
   if(uHalf>0.){float cs=max(4.,uRes.y/150.);vec2 p=gl_FragCoord.xy;
     vec2 rp=mat2(.7071,-.7071,.7071,.7071)*p,cl=(floor(rp/cs)+.5)*cs;
     float l=ink(texture2D(uSrc,(mat2(.7071,.7071,-.7071,.7071)*cl)/uRes).rgb);
@@ -1813,6 +1844,8 @@ void main(){
     float l2=ink(texture2D(uSrc,(cl2-o2)/uRes).rgb)*.8;
     float d2=1.-smoothstep(sqrt(l2)*cs*.55-1.,sqrt(l2)*cs*.55+.5,length(rp2-cl2));
     col=mix(col,mix(mix(uBg,uAcc,d2*.9),uInk,d1),uHalf);}
+  col=mix(col,uFld,field()*(1.-clamp(ink(col)*2.5,0.,1.)));
+  if(uAlarm>0.)col=mix(col,uAcc,smoothstep(.25,.75,length(cc*vec2(uRes.x/uRes.y,1.)*1.8))*uKick*.55*uAlarm);
   vec4 o=texture2D(uOv,uv);col=mix(col,o.rgb,o.a);
   if(uCrt>0.||uVhs>0.)col*=1.-(uCrt*.28+uVhs*.14)*step(.5,fract(gl_FragCoord.y/3.));
   if(uCrt>0.&&(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.))col=vec3(0.);
@@ -1885,7 +1918,7 @@ function lensNow() {
     fb: Math.min(0.975, q('fb') * (0.88 + A.level * 0.12)),
     zoom: q('zoom') * (0.5 + E.bass * 1.3 * I + k * 0.8),
     rot: q('rot') * g.mush.dir * (0.6 + E.mid * 1.2),
-    dy: q('dy') * (0.6 + A.level),
+    dy: q('dy') * (0.6 + A.level), dx: q('dx') * g.mush.dir * (0.6 + A.level), tint: q('tint'), alarm: q('alarm'),
     warp: q('warp') * I, kal: q('kal') ? g.kal : 0, pix: q('pix') ? q('pix') * V.S : 0,
     chroma: q('chroma') * (0.7 + k * 0.8) * Math.min(1.3, I),
     bloom: q('bloom'), half: q('half'), post: q('post'), vhs: q('vhs'), crt: q('crt'),
@@ -1912,7 +1945,7 @@ function glRender() {
   f2(S, 'uRes', W, H); f1(S, 'uT', V.t); f1(S, 'uBass', E.bass);
   f1(S, 'uFb', P.fb); f1(S, 'uZoom', P.zoom); f1(S, 'uRot', P.rot); f1(S, 'uWarp', P.warp);
   f1(S, 'uKal', P.kal); f1(S, 'uPix', P.pix); f1(S, 'uFirst', GLX.first ? 1 : 0);
-  f2(S, 'uDrift', 0, P.dy); f3(S, 'uBg', bg);
+  f2(S, 'uDrift', P.dx, P.dy); f3(S, 'uBg', bg); f1(S, 'uTint', P.tint); f3(S, 'uInk', rgb01(pal.ink)); f3(S, 'uAcc', rgb01(pal.acc));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // passo 2
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
@@ -1924,8 +1957,12 @@ function glRender() {
   f1(S, 'uChroma', P.chroma); f1(S, 'uBloom', P.bloom); f1(S, 'uHalf', P.half); f1(S, 'uPost', P.post);
   f1(S, 'uVhs', P.vhs); f1(S, 'uCrt', P.crt); f1(S, 'uGrain', P.grain); f1(S, 'uHeat', P.heat);
   f1(S, 'uVig', g.post.vig); f1(S, 'uDark', pal.dark ? 1 : 0);
-  f3(S, 'uBg', bg); f3(S, 'uInk', rgb01(pal.ink)); f3(S, 'uAcc', rgb01(pal.acc));
-  const R5 = pal.heat ? ['#0e0c0b', HEAT[0], HEAT[1], HEAT[3], HEAT[4]] : [pal.bg, pal.bg, pal.acc, pal.acc, pal.ink];
+  f3(S, 'uBg', bg); f3(S, 'uInk', rgb01(pal.ink)); f3(S, 'uAcc', rgb01(pal.acc)); f3(S, 'uSup', rgb01(pal.sup)); f3(S, 'uFld', rgb01(pal.fld || pal.sup));
+  f1(S, 'uMis2', pal.cyber ? 0.8 : 0); f1(S, 'uAlarm', P.alarm);
+  const cp = g.L.campo ? campoParams() : null;
+  f1(S, 'uField', cp ? cp.type : 0);
+  if (cp && S.u.uFP) gl.uniform4f(S.u.uFP, cp.p[0], cp.p[1], cp.p[2], cp.p[3]);
+  const R5 = pal.heat ? ['#0e0c0b', HEAT[0], HEAT[1], HEAT[3], HEAT[4]] : pal.cyber ? [pal.bg, pal.sup, pal.acc, pal.acc, pal.ink] : [pal.bg, pal.bg, pal.acc, pal.acc, pal.ink];
   R5.forEach((c, i) => f3(S, 'uR' + i, rgb01(c)));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   GLX.cur = dst; GLX.first = false;
@@ -1991,10 +2028,80 @@ function pulsosDraw(dt) {
   x.globalAlpha = 1;
 }
 
+// ---------- campo de cor: blocos chapados de tinta, como cartaz serigrafado ----------
+const CAMPOS = ['diagonal', 'sol', 'faixas', 'alerta', 'bloco'];
+function campoParams() {
+  const g = V.g, c = g.campo, E = A.env, I = OPT.int, asp = V.W / V.H, t = V.t;
+  V.fieldOff = (V.fieldOff || 0) + 0.016 * (0.3 + A.level) * I;
+  const type = CAMPOS.indexOf(c.style) + 1;
+  if (c.style === 'diagonal') return { type, p: [(c.side > 0 ? 0.55 : 2.6) + c.a * 0.3 + Math.sin(t * 0.13) * 0.12, -0.04 + c.a * 0.06 + E.bass * 0.035 * I + V.kickImp * 0.02, 0, 0] };
+  if (c.style === 'sol') return { type, p: [0.4 * Math.min(asp, 1) * (1 + E.bass * 0.06 * I + V.kickImp * 0.03), 0.56 + c.a * 0.06, 0, 0] };
+  if (c.style === 'faixas') return { type, p: [c.n, V.fieldOff * 0.25 * c.side, 0.17 + E.bass * 0.05 * I, 0] };
+  if (c.style === 'alerta') return { type, p: [0.35 * c.side + c.a * 0.15, V.fieldOff * 2.2, 0.075 + E.bass * 0.02 * I, 0] };
+  return { type, p: [0.36 + c.a * 0.06 + E.bass * 0.03 * I + V.kickImp * 0.015, c.side, 0, 0] };
+}
+function campoDraw2D() {
+  const x = V.x, W = V.W, H = V.H, cp = campoParams(), p = cp.p, D = Math.hypot(W, H);
+  x.save(); x.fillStyle = V.g.pal.fld || V.g.pal.sup;
+  if (cp.type === 1) { x.translate(W / 2, H / 2); x.rotate(-p[0]); x.fillRect(p[1] * H, -D, D * 2, D * 2); }
+  else if (cp.type === 2) { x.beginPath(); x.arc(W / 2, H * (1 - p[1]), p[0] * H, 0, TAU); x.fill(); }
+  else if (cp.type === 3) {
+    for (let k = -1; k <= p[0]; k++) {
+      const cx = ((k + 0.5 - (((p[1] % 1) + 1) % 1)) / p[0]) * W, w = ((2 * p[2]) / p[0]) * W;
+      x.fillRect(cx - w / 2, 0, w, H);
+    }
+  } else if (cp.type === 4) {
+    x.translate(W / 2, H / 2); x.rotate(-p[0]);
+    const per = H / 18, off = (((p[1] % 1) + 1) % 1) * per;
+    for (let s = -D - off; s < D; s += per) x.fillRect(s, -p[2] * H, per / 2, p[2] * H * 2);
+  } else { const h = p[0] * H; x.fillRect(0, p[1] > 0 ? H - h : 0, W, h); }
+  x.restore();
+}
+// ---------- colmeia: grade hexagonal que acende com o espectro e com a batida ----------
+function hexPath(cx, cy, r) {
+  const x = V.x;
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI / 6 + (k * Math.PI) / 3, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+    k ? x.lineTo(px, py) : x.moveTo(px, py);
+  }
+  x.closePath();
+}
+function colmeiaDraw(dt) {
+  const g = V.g, x = V.x, W = V.W, H = V.H, S = V.S, pal = g.pal, mn = Math.min(W, H);
+  const r = 24 * S * g.hex.k, hw = Math.sqrt(3) * r, vh = 1.5 * r;
+  if (!V.hexRip) V.hexRip = [];
+  if (A.kick) V.hexRip.push(0);
+  V.hexRip = V.hexRip.map(q => q + dt * Math.max(W, H) * 0.85 * OPT.int).filter(q => q < Math.hypot(W, H)).slice(-6);
+  const cx = W / 2, cy = (V.band.top + H - V.band.bot) / 2, cols = Math.ceil(W / hw) + 2, rows = Math.ceil(H / vh) + 2;
+  const nS = V.specV ? V.specV.length : 0, hot = [], warm = [];
+  x.beginPath();
+  for (let j = -1; j < rows; j++) for (let i = -1; i < cols; i++) {
+    const px = i * hw + (j & 1 ? hw / 2 : 0), py = j * vh, d = Math.hypot(px - cx, py - cy);
+    hexPath(px, py, r * 0.9);
+    let v = 0;
+    for (const q of V.hexRip) v = Math.max(v, 1 - Math.abs(d - q) / (r * 2.2));
+    if (nS) {
+      const k = ((Math.atan2(py - cy, px - cx) / TAU + 1.25) % 1), c = Math.floor((k < 0.5 ? k * 2 : (1 - k) * 2) * (nS - 1));
+      const sv = V.specV[c] * OPT.int;
+      if (sv > 0.5 && d < mn * (0.12 + sv * 0.38)) v = Math.max(v, (sv - 0.5) * 2);
+    }
+    if (v > 0.7) hot.push(px, py, v); else if (v > 0.18) warm.push(px, py, v);
+  }
+  x.strokeStyle = pal.cyber ? pal.sup : pal.ink; x.globalAlpha = pal.cyber ? 1 : 0.22;
+  x.lineWidth = Math.max(1, 1.2 * S); x.stroke(); x.globalAlpha = 1;
+  const fill = (arr, col) => {
+    if (!arr.length) return;
+    x.beginPath();
+    for (let i = 0; i < arr.length; i += 3) hexPath(arr[i], arr[i + 1], r * 0.8 * Math.min(1, arr[i + 2]));
+    x.fillStyle = col; x.fill();
+  };
+  fill(warm, pal.ink); fill(hot, pal.acc);
+}
+
 // ===== ESPORO.EXE · app: interface, imagens, gravação, salvar =====
 let CODE = newCode(), CODE_LOCK = false, DL = null, DLp = null, uiT = 0, seeking = false, last = 0, demoBlob = null, demoP = null;
 const Rec = { mr: null, chunks: [], mime: '', ext: 'webm', active: false, end: 0, t0: 0, blob: null, url: '', wake: null, cancel: false, stream: null };
-const LAYERS = [['cogumelos', 'Cogumelos'], ['micelio', 'Micélio'], ['esporada', 'Esporada'], ['esporos', 'Esporos'], ['pulsos', 'Pulsos'], ['onda', 'Onda'], ['espectro', 'Espectro 8-bit'], ['fita', 'Fita'], ['hud', 'Relatório'], ['texto', 'Texto'], ['imagem', 'Imagens']];
+const LAYERS = [['cogumelos', 'Cogumelos'], ['micelio', 'Micélio'], ['esporada', 'Esporada'], ['esporos', 'Esporos'], ['pulsos', 'Pulsos'], ['campo', 'Campo de cor'], ['colmeia', 'Colmeia'], ['onda', 'Onda'], ['espectro', 'Espectro 8-bit'], ['fita', 'Fita'], ['hud', 'Relatório'], ['texto', 'Texto'], ['imagem', 'Imagens']];
 const TREATS = [['auto', 'Auto'], ['xerox', 'Xerox'], ['riso', 'Riso'], ['pixel', 'Pixel'], ['duotom', 'Duotom'], ['original', 'Original']];
 const FMT_L = [['9:16', 'Reels e Stories'], ['4:5', 'Feed'], ['1:1', 'Quadrado'], ['16:9', 'YouTube']];
 const Q_L = [['leve', 'Leve 720p', 'gasta menos bateria'], ['alta', 'Alta 1080p', 'mais nítido, mais pesado']];
@@ -2028,7 +2135,7 @@ function loadSettings() {
   if (typeof s.artist === 'string') TXT.artist = s.artist.slice(0, 40);
   ['flash', 'monitor', 'auto'].forEach(k => { if (typeof s[k] === 'boolean') OPT[k] = s[k]; });
   if (s.int >= 0.3 && s.int <= 1.6) OPT.int = s.int;
-  if (s.palette === 'auto' || PALS[s.palette]) OPT.palette = s.palette;
+  if (['auto', 'utm', 'cyber'].indexOf(s.palette) >= 0 || PALS[s.palette]) OPT.palette = s.palette;
   if (TREATS.some(t => t[0] === s.treat)) OPT.treat = s.treat;
   if (s.lente === 'auto' || LENTES[s.lente]) OPT.lente = s.lente;
 }
@@ -2048,12 +2155,13 @@ function renderFmt() { radioChips('#fmtChips', FMT_L.map(f => Object.assign([f[0
 function renderQ() { radioChips('#qChips', Q_L.map(q => Object.assign([q[0]], { label: q[1], sub: q[2] })), OPT.q); }
 function renderTreat() { radioChips('#treatChips', TREATS, OPT.treat); }
 function renderPal() {
-  const items = [['auto', 'Auto']].concat(Object.keys(PALS).map(k => [k, PALS[k].nome]));
-  $('#palChips').innerHTML = items.map(([k, n]) => {
-    const p = PALS[k];
-    const sw = p ? '<span class="sw"><i style="background:' + p.bg + '"></i><i style="background:' + p.ink + '"></i><i style="background:' + p.acc + '"></i></span>' : '<span class="sw"><i class="mix"></i></span>';
-    return '<button type="button" class="chip" role="radio" data-v="' + k + '" aria-checked="' + (OPT.palette === k) + '">' + n + sw + '</button>';
-  }).join('');
+  const sw = p => '<span class="sw">' + [p.bg, p.ink, p.fld || p.sup, p.acc].map(c => '<i style="background:' + c + '"></i>').join('') + '</span>';
+  const items = [['auto', 'Auto', '<span class="sw"><i class="mix"></i></span>'], ['utm', 'Só UTM', sw(PALS.magma)], ['cyber', 'Só cyber', sw(PALS.acido)]]
+    .concat(Object.keys(PALS).map(k => [k, PALS[k].nome, sw(PALS[k])]));
+  $('#palChips').innerHTML = items.map(([k, n, s], i) =>
+    (i === 3 ? '<span class="brk">UTM</span>' : i === 3 + PAL_UTM.length ? '<span class="brk">cyber</span>' : '') +
+    '<button type="button" class="chip' + (OPT.palette.length < 6 && V.g && V.g.pal.id === k ? ' now' : '') + '" role="radio" data-v="' + k + '" aria-checked="' + (OPT.palette === k) + '">' + n + s + '</button>'
+  ).join('');
 }
 function renderLens() {
   const items = [['auto', 'Auto']].concat(Object.keys(LENTES).map(k => [k, LENTES[k].nome]));
@@ -2061,7 +2169,7 @@ function renderLens() {
     '<button type="button" class="chip' + (OPT.lente === 'auto' && V.g && V.g.lente === k ? ' now' : '') + '" role="radio" data-v="' + k + '" aria-checked="' + (OPT.lente === k) + '">' + n + '</button>'
   ).join('');
 }
-function onMutate() { renderLayers(); renderLens(); }
+function onMutate() { renderLayers(); renderLens(); renderPal(); }
 
 // ---------- canvas na tela ----------
 function fitCanvas() {
@@ -2077,7 +2185,7 @@ function fitCanvas() {
 function applyFormat() {
   setSize(OPT.fmt, OPT.q);
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
   fitCanvas();
   saveSettings();
 }
@@ -2111,7 +2219,7 @@ function useAudio(blob, fileName, title) {
   $('#dropBtn').hidden = true;
   if (!CODE_LOCK) { CODE = newCode(); $('#code').value = CODE; }
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
   $('#out').hidden = true;
   A.el.play().catch(() => toast('Toque no play para ouvir.'));
 }
@@ -2152,7 +2260,7 @@ function germ() {
   CODE = newCode(); CODE_LOCK = false;
   $('#code').value = CODE;
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
 }
 function setCodeFromInput() {
   const c = cleanCode($('#code').value);
@@ -2161,7 +2269,7 @@ function setCodeFromInput() {
   if (c === CODE) return;
   CODE = c; CODE_LOCK = true;
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
   toast('Esporo ' + c + ' de volta.');
 }
 
@@ -2266,7 +2374,7 @@ async function startRec() {
   A.el.pause();
   await seekTo(st);
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
   const vs = (GLX.ok ? GLX.out : V.cv).captureStream(30);
   const stream = new MediaStream(vs.getVideoTracks().concat(A.dest.stream.getAudioTracks()));
   Rec.mime = pickMime();
@@ -2411,7 +2519,7 @@ function bind() {
     const b = e.target.closest('.chip');
     if (!b) return;
     OPT.palette = b.dataset.v; renderPal();
-    if (!Rec.active) { visualReset(CODE); renderLayers(); renderLens(); }
+    if (!Rec.active) { visualReset(CODE); renderLayers(); renderLens(); renderPal(); }
     saveSettings();
   });
   $('#lenChips').addEventListener('click', e => {
@@ -2511,7 +2619,7 @@ async function init() {
     } catch (e) {}
   }
   visualReset(CODE);
-  renderLayers(); renderLens();
+  renderLayers(); renderLens(); renderPal();
   requestAnimationFrame(loop);
   getDownloads();
   if (!recSupport()) $('#recHint').textContent = 'Este navegador não grava vídeo. No iPhone, abra no Safari; no computador, use Chrome ou Edge.';
