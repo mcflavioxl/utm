@@ -198,6 +198,7 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
     <button class="btn" id="clearBtn" type="button">Apagar take</button>
   </div>
   <div class="recopts" id="recOpts" hidden></div>
+  <div class="row feel"><label class="lab" for="r-feel">Máquina ↔ Você <output id="v-feel"></output></label><input id="r-feel" type="range" min="0" max="1" step="0.05" data-k="feel" aria-describedby="feelDesc"><p class="desc" id="feelDesc">Quanto do seu jeito de cantar vai pro beat: o balanço do tempo, o volume de cada nota e, na flauta, os seus deslizes e o seu vibrato. Na ponta Máquina, tudo na grade e a flauta com a interpretação dela.</p></div>
   <div class="tuner" id="tuner" aria-live="off"><span id="tNote">—</span><small id="tInfo">afinador</small></div>
   <p class="hint" id="hint"></p>
   <div class="drop" id="drop">Ou arraste um arquivo de áudio pra cá (m4a, mp3, wav, ogg). Até 45 segundos.</div>
@@ -229,6 +230,7 @@ h1::before{content:attr(data-t);position:absolute;left:0;top:0;color:var(--acc);
 .panel{padding:16px 0 8px;display:grid;gap:20px}
 @media (min-width:900px){.panel{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.panel .full{grid-column:1/-1}}
 .row{display:grid;gap:8px;align-content:start}
+.row.feel{margin-top:14px}
 .lab{font:700 15px/1.2 'Archivo Narrow',sans-serif;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
 .lab output{font:400 13px/1.2 Silkscreen,monospace;color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -305,7 +307,7 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
   <div class="row"><span class="lab">Afinação</span><div class="chips"><button class="chip" id="tuneBtn" type="button" aria-pressed="true">Corrigir minha afinação</button><button class="chip" id="snapBtn" type="button" aria-pressed="true">Forçar escala</button></div><p class="desc" id="tuneDesc"></p></div>
   <div class="row"><label class="lab" for="r-gate">Sensibilidade <output id="v-gateDb"></output></label><input id="r-gate" type="range" min="-48" max="-14" step="1" data-k="gateDb"><p class="desc">Mais pra esquerda pega notas fracas; mais pra direita ignora ruído.</p></div>
   <div class="row"><label class="lab" for="r-min">Nota mais curta <output id="v-minNote"></output></label><input id="r-min" type="range" min="40" max="180" step="5" data-k="minNote"></div>
-  <div class="row"><span class="lab">Força da quantização</span><div class="chips" data-k="qStrength"><button class="chip" data-v="1">Total</button><button class="chip" data-v="0.75">75%</button><button class="chip" data-v="0.5">Metade</button></div></div>
+
   <h3>Mix</h3>
   <div class="row"><label class="lab" for="r-vm">Melodia <output id="v-mix.mel"></output></label><input id="r-vm" type="range" min="0" max="1" step="0.01" data-k="mix.mel"></div>
   <div class="row"><label class="lab" for="r-vb">Baixo <output id="v-mix.bass"></output></label><input id="r-vb" type="range" min="0" max="1" step="0.01" data-k="mix.bass"></div>
@@ -649,6 +651,28 @@ function analyzeFrames(frames, o) {
     i = j;
   }
   res.voiced = nv / N;
+  // Deslize não é nota: um pedaço curto (até 150 ms), colado no vizinho sem ataque de volume entre eles e com a altura
+  // escorregando de forma contínua em direção a ele, é o "arrasto" da voz entrando na nota (ou caindo no fim). Junta.
+  const glides = (pc, dir) => {
+    const L = pc.b - pc.a; if (L < 3) return false;
+    const a = median(Array.from(mc.subarray(pc.a, pc.a + 2))), b = median(Array.from(mc.subarray(pc.b - 2, pc.b)));
+    let ok = 0; for (let k = pc.a + 1; k < pc.b; k++) if ((mc[k] - mc[k - 1]) * dir >= 0) ok++;
+    return (b - a) * dir >= 0.5 && ok / (L - 1) >= 0.7;
+  };
+  const maxG = Math.round(0.15 / hop);
+  for (let k = 0; k < pieces.length - 1; k++) {
+    const n = pieces[k], nx = pieces[k + 1];
+    if (nx.a === n.b && !nx.es && n.b - n.a <= maxG && Math.abs(nx.p - n.p) <= 3 && nx.p !== n.p && glides(n, Math.sign(nx.p - n.p))) {
+      nx.a = n.a; nx.es = n.es; pieces.splice(k, 1); k--;
+    }
+  }
+  for (let k = 1; k < pieces.length; k++) {
+    const pv = pieces[k - 1], n = pieces[k], nx = pieces[k + 1];
+    const endsRun = !nx || nx.a !== n.b;
+    if (n.a === pv.b && !n.es && endsRun && n.b - n.a <= maxG && Math.abs(pv.p - n.p) <= 4 && pv.p !== n.p && glides(n, Math.sign(n.p - pv.p))) {
+      pv.b = n.b; pieces.splice(k, 1); k--;
+    }
+  }
   const notes = pieces.map(pc => {
     const len = pc.b - pc.a, c0 = pc.a + Math.floor(len * 0.2), c1 = Math.max(c0 + 1, pc.b - Math.floor(len * 0.2));
     const md = median(Array.from(mc.subarray(c0, c1)));
@@ -680,6 +704,49 @@ function analyzeFrames(frames, o) {
   }));
   for (let k = 0; k < N; k++) if (v[k]) res.contour.push([frames[k][0], Math.round(mc[k] * 100) / 100]);
   return res;
+}
+
+/* Expressão de uma nota cantarolada, a 100 pontos por segundo: desvio de altura em semitons em torno do centro da nota
+   (o centro sai, então afinação e desafinação fixas não passam; ficam deslize, vibrato e queda), volume em dB relativo
+   à mediana da nota, se há vibrato (4 a 8 Hz, pelo menos ~10 cents RMS) e o volume mediano da nota em dB. */
+function noteExpression(contour, frames, t0, t1) {
+  const dt = 0.01, n = Math.max(2, Math.round((t1 - t0) / dt) + 1);
+  const at = (arr, x, col) => { // interpolação linear numa lista ordenada [[t, valor], ...]
+    let lo = 0, hi = arr.length - 1; if (hi < 0) return null;
+    if (x <= arr[0][0]) return arr[0][col]; if (x >= arr[hi][0]) return arr[hi][col];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m][0] <= x) lo = m; else hi = m; }
+    const f = (x - arr[lo][0]) / (arr[hi][0] - arr[lo][0]); return arr[lo][col] + f * (arr[hi][col] - arr[lo][col]);
+  };
+  const seg = contour.filter(c => c[0] >= t0 - 0.02 && c[0] <= t1 + 0.02);
+  const mid = seg.filter(c => c[0] >= t0 + 0.2 * (t1 - t0) && c[0] <= t1 - 0.2 * (t1 - t0));
+  const center = median((mid.length >= 3 ? mid : seg).map(c => c[1]));
+  const dev = new Float32Array(n), env = new Float32Array(n);
+  const fr = frames.filter(f => f[0] >= t0 - 0.02 && f[0] <= t1 + 0.02).map(f => [f[0], 20 * Math.log10(f[3] + 1e-6)]);
+  const dbs = fr.map(f => f[1]), db = dbs.length ? median(dbs) : -60;
+  for (let i = 0; i < n; i++) {
+    const x = t0 + i * dt, c = seg.length ? at(seg, x, 1) : center;
+    dev[i] = clamp(c - center, -2.5, 2.5);
+    env[i] = fr.length ? clamp(at(fr, x, 1) - db, -9, 5) : 0;
+  }
+  // suaviza o volume (~30 ms) e tira os tiques do contorno (mediana de 3)
+  const sm = Float32Array.from(env); for (let i = 1; i < n - 1; i++) sm[i] = (env[i - 1] + env[i] + env[i + 1]) / 3;
+  const dm = Float32Array.from(dev); for (let i = 1; i < n - 1; i++) { const q = [dev[i - 1], dev[i], dev[i + 1]].sort((u, v) => u - v); dm[i] = q[1]; }
+  // vibrato: na parte sustentada, tira a tendência (média móvel de 0,3 s) e procura periodicidade de 4 a 8 Hz
+  let vib = false, vibCents = 0;
+  const a0 = Math.round(0.15 / dt), a1 = n - Math.round(0.05 / dt);
+  if (a1 - a0 >= 25) {
+    const w = 15, r = [];
+    for (let i = a0; i < a1; i++) { let s = 0, c = 0; for (let j = Math.max(a0, i - w); j <= Math.min(a1 - 1, i + w); j++) { s += dm[j]; c++; } r.push(dm[i] - s / c); }
+    const rms = Math.sqrt(r.reduce((u, v) => u + v * v, 0) / r.length);
+    let best = 0;
+    for (let lag = 12; lag <= 25 && lag < r.length / 2; lag++) {
+      let num = 0, d1 = 0, d2 = 0; for (let i = 0; i + lag < r.length; i++) { num += r[i] * r[i + lag]; d1 += r[i] * r[i]; d2 += r[i + lag] * r[i + lag]; }
+      best = Math.max(best, num / Math.sqrt(d1 * d2 + 1e-12));
+    }
+    vibCents = Math.round(rms * 100);
+    vib = best >= 0.4 && rms >= 0.07;
+  }
+  return { dev: dm, env: sm, vib, vibCents, db };
 }
 
 /* ---------- 3. Tempo, alinhamento e quantização ---------- */
@@ -724,16 +791,26 @@ function bestPhase(notes, bpm, grid, t0) {
   return best;
 }
 
+// keep (0..1): quanto do balanço de quem cantou fica. Tira primeiro a deriva de andamento (reta ajustada aos desvios),
+// guarda só o desvio local de cada ataque, limitado a maxMs, e põe keep dele de volta sobre a grade.
 function quantize(notes, o) {
-  const tps = o.bpm / 60 * PPQ, g = o.grid, k = o.strength === undefined ? 1 : o.strength;
-  const out = [];
-  for (const n of notes) {
-    const s = (n.t0 - o.t0) * tps, e = (n.t1 - o.t0) * tps;
-    const qs = Math.round(s / g) * g;
-    let qe = Math.round(e / g) * g; if (qe <= qs) qe = qs + g;
-    const S = Math.round(s + (qs - s) * k), E = Math.round(e + (qe - e) * k);
-    out.push({ s: S + (o.shift || 0), d: Math.max(Math.round(g / 2), E - S), p: n.p, pf: n.pf, v: n.v });
+  const tps = o.bpm / 60 * PPQ, g = o.grid, k = o.strength === undefined ? 1 : o.strength, keep = o.keep || 0;
+  const pos = notes.map(n => { const s = (n.t0 - o.t0) * tps, e = (n.t1 - o.t0) * tps; return { s, e, qs: Math.round(s / g) * g }; });
+  let a = 0, b = 0;
+  if (keep > 0 && pos.length >= 3) {
+    const X = pos.map(x => x.qs), Y = pos.map(x => x.s - x.qs), mx = X.reduce((u, v) => u + v, 0) / X.length, my = Y.reduce((u, v) => u + v, 0) / Y.length;
+    let sxx = 0, sxy = 0; for (let i = 0; i < X.length; i++) { sxx += (X[i] - mx) ** 2; sxy += (X[i] - mx) * (Y[i] - my); }
+    b = sxx > 0 ? sxy / sxx : 0; a = my - b * mx;
   }
+  const lim = (o.maxMs === undefined ? 45 : o.maxMs) / 1000 * tps;
+  const out = [];
+  notes.forEach((n, i) => {
+    const { s, e, qs } = pos[i];
+    let qe = Math.round(e / g) * g; if (qe <= qs) qe = qs + g;
+    let S = Math.round(s + (qs - s) * k), E = Math.round(e + (qe - e) * k);
+    if (keep > 0) { const r = clamp(s - qs - (a + b * qs), -lim, lim); S = Math.round(qs + keep * r); E = Math.max(S + Math.round(g / 2), qe); }
+    out.push({ s: S + (o.shift || 0), d: Math.max(Math.round(g / 2), E - S), p: n.p, pf: n.pf, v: n.v, t0: n.t0, t1: n.t1 });
+  });
   out.sort((a, b) => a.s - b.s);
   const res = [];
   for (const n of out) {
@@ -1679,7 +1756,7 @@ function schedule(o) {
       const legato = pv && !n.v2 && !pv.v2 && pv.s + pv.d >= n.s - 2 ? pv.pp : null;
       const e = { t: sw(n.s) / tps, d: Math.max(0.03, n.d / tps), k: kind, p, v: n.v / 127, g: n.g ? legato : null, lg: legato };
       if (n.art) { const o12 = 12 * (tr.oct || 0); Object.assign(e, { art: n.art, vd: n.vd, os: n.os, oe: n.oe, ofall: n.ofall, br: n.br,
-        ogp: n.ogp != null ? n.ogp + o12 : null, otp: n.otp != null ? n.otp + o12 : null }); }
+        ogp: n.ogp != null ? n.ogp + o12 : null, otp: n.otp != null ? n.otp + o12 : null, xk: n.t0 != null ? n.t0 : null }); }
       ev.push(e);
       if (!n.v2) pv = { s: n.s, d: n.d, pp: p };
     }
@@ -1734,8 +1811,10 @@ function flutePerform(notes, o) {
       o2.vd = dd >= st.vibMin ? 0.22 + 0.1 * R() : -1;
       // dinâmica: arco da frase (mais forte no pico), tempo forte, altura, duração e um pouco do que veio do cantarolado
       const pos = n.s % BAR, metric = pos % (2 * PPQ) === 0 ? 0.08 : pos % PPQ === 0 ? 0.04 : pos % (PPQ / 2) === 0 ? 0 : -0.05;
-      let v = 0.62 + 0.2 * (0.5 - Math.abs(x - xp)) + metric + 0.006 * (n.p - medP) + (dur >= 0.5 ? 0.04 : 0)
-        + 0.5 * (n.v / 127 - meanV) + (R() - 0.5) * 0.07;
+      // own: quanto da dinâmica é da própria flauta; na ponta "Você" ela cede lugar à dinâmica da voz
+      const own = o.own === undefined ? 1 : o.own;
+      let v = 0.62 + own * (0.2 * (0.5 - Math.abs(x - xp)) + metric + 0.006 * (n.p - medP) + (dur >= 0.5 ? 0.04 : 0) + (R() - 0.5) * 0.07)
+        + (o.vw === undefined ? 0.5 : o.vw) * (n.v / 127 - meanV);
       o2.v = clamp(Math.round(clamp(v, 0.25, 1) * 127), 30, 127);
       // enfeites (um no começo, um no fim, no máximo)
       const first = k === 0, last = k === idx.length - 1 || gapAfter(i) >= PPQ;
@@ -1866,7 +1945,8 @@ function synthHum(notes, bpm, o) {
   o = o || {};
   const sr = o.sr || 16000, tps = bpm / 60 * PPQ, lead = o.lead === undefined ? 0.5 : o.lead;
   const det = o.detune === undefined ? -0.3 : o.detune, r = rng(o.seed || 7), jt = o.jitter || 0;
-  const ns = notes.map(n => ({ a: lead + n.s / tps + (jt ? (r() - 0.5) * 2 * jt : 0), p: n.p + det, dur: n.d / tps, lv: 0.78 + r() * 0.22 }));
+  const ns = notes.map(n => ({ a: lead + n.s / tps + (n.late || 0) + (jt ? (r() - 0.5) * 2 * jt : 0), p: n.p + det, dur: n.d / tps,
+    lv: n.lv !== undefined ? n.lv : 0.78 + r() * 0.22, vib: n.vib !== undefined ? n.vib : 0.15, scoop: n.scoop !== undefined ? n.scoop : 0.7 }));
   for (const n of ns) n.b = n.a + n.dur;
   let endT = 0; for (const n of ns) endT = Math.max(endT, n.b);
   const N = Math.ceil((endT + 0.7) * sr), y = new Float32Array(N);
@@ -1893,8 +1973,8 @@ function synthHum(notes, bpm, o) {
     }
     let pm = n.p;
     if (legIn && ta < 0.05) pm = pv.p + (n.p - pv.p) * (0.5 + 0.5 * Math.sin(Math.PI * (ta / 0.05 - 0.5)));
-    else if (!legIn) pm = n.p - 0.7 * Math.exp(-ta / 0.03);
-    if (ta > 0.18) pm += 0.15 * Math.min(1, (ta - 0.18) / 0.15) * Math.sin(2 * Math.PI * 5.3 * ta);
+    else if (!legIn) pm = n.p - n.scoop * Math.exp(-ta / (n.scoop > 0.7 ? 0.06 : 0.03));
+    if (ta > 0.18) pm += n.vib * Math.min(1, (ta - 0.18) / 0.15) * Math.sin(2 * Math.PI * 5.3 * ta);
     jit += (r() - 0.5) * 0.004; jit *= 0.999; pm += jit;
     const f = mtof(pm);
     if (i % 64 === 0 || Math.abs(f - lastF) > 5) {
@@ -1920,7 +2000,7 @@ const API = {
   detectKey, scaleSet, snapPitch,
   candidates, inferChords, chordName, roman, chordPcs,
   BASS_STYLES, MEL_STYLES, VARIATIONS, genBass, genMelody, vary, nearestPitch, stepScale, monoClean,
-  DRUMS, drumNotes, swingTick, schedule, flutePerform, FL_STYLE,
+  DRUMS, drumNotes, swingTick, schedule, flutePerform, FL_STYLE, noteExpression,
   midiFile, wavFile, zipParts, crc32, id3Tag, keyId3,
   DEMO, synthHum,
 };
@@ -1968,7 +2048,7 @@ const VIBES = {
 };
 const DEF = {
   v: 2, bpm: 90, readBpm: 90, readRaw: 0, readEst: true, tempoFrom: 'melodia', swing: 56, grid: 24, cpb: 1, sev: false, borrow: true, harmBold: 0.5, harmSeed: 0,
-  barsMode: 'auto', key: { root: 9, mode: 'menor' }, keyAuto: true, snap: true, autoTune: true, gateDb: -30, minNote: 70, qStrength: 1, shift: 0,
+  barsMode: 'auto', key: { root: 9, mode: 'menor' }, keyAuto: true, snap: true, autoTune: true, gateDb: -30, minNote: 70, qStrength: 1, feel: 0.5, shift: 0,
   target: 'melodia', tab: 'partes', vibe: 'boombap', funk150: false,
   mel: { src: 'hum', variation: 'original', style: 'motivo', sound: 'flauta', oct: 1, prevOct: 1, seed: 1, bold: 0.4, density: 0.5, orn: 0.5 },
   bass: { src: 'gen', style: 'boombap', sound: '808', oct: 0, seed: 1, bold: 0.45, density: 0.55 },
@@ -2055,7 +2135,7 @@ function readTakes() {
   for (const s of SLOTS) {
     const tk = T[s]; if (!tk) continue;
     const r = C.analyzeFrames(tk.frames, { gateDb: S.gateDb, autoTune: S.autoTune, minNoteMs: S.minNote });
-    tk.raw = r.notes; tk.contour = r.contour; tk.tuning = r.tuning; tk.voiced = r.voiced;
+    tk.raw = r.notes; tk.contour = r.contour; tk.tuning = r.tuning; tk.voiced = r.voiced; tk.xc = new Map();
   }
 }
 function placeTakes() {
@@ -2065,7 +2145,7 @@ function placeTakes() {
     const tk = T[s], base = tk.clickZero != null ? tk.clickZero : tk.raw[0].t0;
     const rb = rbOf(s);
     tk.t0 = base + C.bestPhase(tk.raw, rb, S.grid, base);
-    tk.q = C.quantize(tk.raw, { bpm: rb, t0: tk.t0, grid: S.grid, strength: S.qStrength, shift: S.shift * S.grid });
+    tk.q = C.quantize(tk.raw, { bpm: rb, t0: tk.t0, grid: S.grid, strength: 1, keep: 0.6 * S.feel, shift: S.shift * S.grid });
     need = Math.max(need, C.chooseBars(tk.q.filter(n => n.s >= 0)));
   }
   for (const s of SLOTS) if (T[s] && !slots.includes(s)) T[s].q = [];
@@ -2166,6 +2246,18 @@ function outraIdeia() {
   const vr = C.VARIATIONS.find(x => x[0] === S.mel.variation), bs = C.BASS_STYLES.find(x => x[0] === S.bass.style);
   toast(`Outra ideia: ${bassSrc() === 'gen' ? 'baixo ' + bs[1].toLowerCase() + ' novo' : 'baixo cantarolado'} · melodia ${melSrc() === 'hum' ? vr[1].toLowerCase() : 'gerada nova'}. Desfazer volta.`);
 }
+// Expressão de cada nota cantarolada da melodia (desvio de altura, volume, vibrato), guardada no take e achada pelo
+// instante em que a nota foi cantada — as notas só levam esse instante, pra desfazer e sessão salva continuarem leves.
+function xpOf(t0) {
+  const tk = T.melodia; if (!tk || !tk.raw || !tk.contour || t0 == null) return null;
+  if (!tk.xc) tk.xc = new Map();
+  const key = Math.round(t0 * 1000);
+  if (!tk.xc.has(key)) {
+    const raw = tk.raw.find(n => Math.abs(n.t0 - t0) < 1e-6);
+    tk.xc.set(key, raw ? C.noteExpression(tk.contour, tk.frames, raw.t0, raw.t1) : null);
+  }
+  return tk.xc.get(key);
+}
 function keyStage(autoOct) {
   const all = [...(T.melodia && T.melodia.q || []), ...(T.baixo && T.baixo.q || [])];
   R.keyRank = all.length ? C.detectKey(all) : [];
@@ -2173,6 +2265,9 @@ function keyStage(autoOct) {
   const pcs = C.scaleSet(S.key.root, S.key.mode);
   const fix = n => ({ ...n, p: S.snap ? C.snapPitch(n.p, n.pf, pcs) : n.p });
   R.hum.melodia = T.melodia && T.melodia.q ? T.melodia.q.map(fix) : [];
+  // intensidade de cada nota pelo volume mediano da voz nela (3 pontos de intensidade por dB, em torno de 100)
+  const xs = R.hum.melodia.map(n => xpOf(n.t0)), dbs = xs.filter(Boolean).map(x => x.db);
+  if (dbs.length >= 2) { const md = C.median(dbs); R.hum.melodia.forEach((n, i) => { if (xs[i]) n.v = clamp(Math.round(100 + (xs[i].db - md) * 3), 35, 127); }); }
   R.hum.baixo = T.baixo && T.baixo.q ? T.baixo.q.map(fix) : [];
   if (autoOct === 'melodia' && R.hum.melodia.length) S.mel.oct = clamp(Math.round((67 - C.median(R.hum.melodia.map(n => n.p))) / 12), -1, 2);
   if (autoOct === 'baixo') S.bass.oct = 0;
@@ -2390,6 +2485,7 @@ function fmtK(k) {
   if (k === 'swing') return v + '%';
   if (k === 'gateDb') return v + ' dB';
   if (k === 'minNote') return v + ' ms';
+  if (k === 'feel') return v < 0.03 ? 'máquina' : Math.round(v * 100) + '% você';
   return Math.round(v * 100) + '%';
 }
 function renderPanels() {
@@ -2605,6 +2701,8 @@ function crackleBuffer(c) {
   }
   return b;
 }
+// Só para testes: desliga o compressor do master para medir a dinâmica de uma trilha sozinha.
+const DEBUG = { noComp: false };
 function makeEngine(ctx, withCrackle) {
   const E = { ctx, ks: {} }, sr = ctx.sampleRate;
   const nb = ctx.createBuffer(1, sr, sr), nd = nb.getChannelData(0), r = C.rng(9);
@@ -2620,6 +2718,7 @@ function makeEngine(ctx, withCrackle) {
   E.crush = ctx.createWaveShaper();
   E.lp = ctx.createBiquadFilter(); E.lp.type = 'lowpass'; E.lp.Q.value = 0.4;
   E.comp = ctx.createDynamicsCompressor(); E.comp.threshold.value = -12; E.comp.ratio.value = 3; E.comp.attack.value = 0.008; E.comp.release.value = 0.2; E.comp.knee.value = 8;
+  if (DEBUG.noComp) { E.comp.ratio.value = 1; E.comp.threshold.value = 0; }
   E.out = ctx.createGain(); E.out.gain.value = 0.85;
   E.bus.connect(E.wob); E.wob.connect(E.sat); E.sat.connect(E.crush); E.crush.connect(E.lp); E.lp.connect(E.comp); E.comp.connect(E.out); E.out.connect(ctx.destination);
   E.tr = {};
@@ -2804,13 +2903,26 @@ function flNote(E, out, o) {
   const s = c.createBufferSource(), x1 = c.createGain(), lp = c.createBiquadFilter(), g = c.createGain();
   s.buffer = buf;
   lp.type = 'lowpass'; lp.frequency.value = 2600 + 9000 * o.v; lp.Q.value = 0.3; // mais forte = mais brilho, como na flauta de verdade
-  const pr = s.playbackRate;
-  if (legato) { pr.setValueAtTime(Math.pow(2, (o.from - m) / 12), o.t); pr.exponentialRampToValueAtTime(rate, o.t + 0.05); }
+  const pr = s.playbackRate, X = o.X;
+  // curva da voz: tempo da gravação → tempo tocado pela razão de andamento; depois do fim da nota cantada, volta a zero
+  const xcurve = (base, f) => {
+    const n = Math.max(8, Math.min(400, Math.ceil(o.d / 0.01) + 1)), out = new Float32Array(n), src = f === 'dev' ? X.dev : X.env;
+    for (let k = 0; k < n; k++) {
+      const tv = k / (n - 1) * o.d * o.r / 0.01, i = Math.floor(tv), fr = tv - i, last = src.length - 1;
+      let x = i >= last ? src[last] * Math.max(0, 1 - (tv - last) * 0.01 / 0.1) : src[i] * (1 - fr) + src[i + 1] * fr;
+      out[k] = f === 'dev' ? base * Math.pow(2, x * o.xa / 12) : Math.pow(10, x * o.xe / 20);
+    }
+    return out;
+  };
+  if (X) pr.setValueCurveAtTime(xcurve(rate, 'dev'), o.t, Math.max(0.02, o.d));
+  else if (legato) { pr.setValueAtTime(Math.pow(2, (o.from - m) / 12), o.t); pr.exponentialRampToValueAtTime(rate, o.t + 0.05); }
   else if (o.scoop) { pr.setValueAtTime(rate * Math.pow(2, -1.5 / 12), o.t); pr.exponentialRampToValueAtTime(rate, o.t + 0.09); }
   else pr.setValueAtTime(rate, o.t);
   const off = buf.lead + (legato ? 0.13 : 0), avail = (buf.duration - off) / rate - 0.05;
+  const xg = c.createGain(); if (X && o.xe > 0) xg.gain.setValueCurveAtTime(xcurve(1, 'env'), o.t, Math.max(0.02, o.d));
   const end = o.t + Math.max(0.05, o.d), stopAt = Math.min(end + (o.kind === 'stac' && !lowStac ? 0.25 : 0.15), o.t + avail);
-  const pk = 0.62 * (0.35 + 0.65 * o.v);
+  // curva de intensidade em dB: do pianinho (0,4) ao forte (1) são ~11 dB, como uma flauta de verdade bem tocada
+  const pk = 0.88 * Math.pow(10, 0.9 * (o.v - 1));
   g.gain.setValueAtTime(0, o.t);
   if (o.kind === 'stac' && !lowStac) { g.gain.linearRampToValueAtTime(pk, o.t + 0.004); g.gain.setTargetAtTime(0, Math.max(o.t + 0.03, end), 0.04); }
   else {
@@ -2821,18 +2933,20 @@ function flNote(E, out, o) {
   const bend = (param, r) => {
     if (o.fall && o.d > 0.25) { const ft = Math.max(o.t + 0.1, end - 0.16); param.setValueAtTime(r, ft); param.exponentialRampToValueAtTime(r * Math.pow(2, -o.fall / 12), end); }
   };
-  bend(pr, rate);
+  if (!X) bend(pr, rate);
   if (o.trill != null && o.d > 0.6) {
     const r2 = Math.pow(2, (o.trill - m) / 12), t0 = o.t + o.d * 0.55; let k = 0;
     for (let x = t0; x < end - 0.08; x += 0.075, k++) pr.setValueAtTime(k % 2 ? rate : r2, x);
     pr.setValueAtTime(rate, Math.max(t0, end - 0.08));
   }
-  s.connect(x1); x1.connect(lp); lp.connect(g); g.connect(out);
+  s.connect(x1); x1.connect(lp); lp.connect(xg); xg.connect(g); g.connect(out);
   s.start(o.t, off); s.stop(stopAt + 0.05); s.onended = () => g.disconnect();
   // vibrato que entra depois: cruza (potência igual) da gravação sem vibrato para a com vibrato
-  if (o.vd >= 0 && o.kind !== 'stac' && o.trill == null && o.d > o.vd + 0.2) {
+  // se a voz já tem vibrato, a flauta usa o da voz e não liga o vibrato dela
+  if (o.vd >= 0 && o.kind !== 'stac' && o.trill == null && o.d > o.vd + 0.2 && !(X && X.vib)) {
     const mv = flKey(man.vib, o.p), vb = FL.bufs[man.vib[mv][0]], vr = Math.pow(2, (o.p - mv) / 12);
-    const s2 = c.createBufferSource(), x2 = c.createGain(); s2.buffer = vb; s2.playbackRate.setValueAtTime(vr, o.t); bend(s2.playbackRate, vr);
+    const s2 = c.createBufferSource(), x2 = c.createGain(); s2.buffer = vb;
+    if (X) s2.playbackRate.setValueCurveAtTime(xcurve(vr, 'dev'), o.t, Math.max(0.02, o.d)); else { s2.playbackRate.setValueAtTime(vr, o.t); bend(s2.playbackRate, vr); }
     const xs = o.t + o.vd, n = 32, up = new Float32Array(n), down = new Float32Array(n);
     for (let k = 0; k < n; k++) { const a = k / (n - 1) * Math.PI / 2; up[k] = Math.sin(a); down[k] = Math.cos(a); }
     x1.gain.setValueAtTime(1, xs); x1.gain.setValueCurveAtTime(down, xs, 0.3);
@@ -2843,7 +2957,7 @@ function flNote(E, out, o) {
   }
 }
 function fluteEv(E, sess, e, t) {
-  const out = fluteBus(E, sess), p = flFix(e.p);
+  const out = fluteBus(E, sess), p = flFix(e.p), X = S.feel > 0.02 && e.xk != null ? xpOf(e.xk) : null;
   t = Math.max(0, t - (sess.flLat || 0));
   if (!FL.ok) return INST.flauta(E, out, p, e.v, t, e.d);
   if (e.br) flBreath(E, out, t, e.v);
@@ -2855,8 +2969,11 @@ function fluteEv(E, sess, e, t) {
   FL.stats[kind]++;
   if (e.os === 'scoop') FL.stats.scoop++;
   if (e.oe) FL.stats[e.oe]++;
-  flNote(E, out, { p, v: e.v, t, d: e.d, kind, from, vd: e.vd == null ? (e.d >= 0.4 ? 0.25 : -1) : e.vd, scoop: e.os === 'scoop',
-    fall: e.oe === 'fall' ? e.ofall : 0, trill: e.oe === 'trill' && e.otp != null ? flFix(e.otp) : null });
+  const xa = Math.min(1, 1.4 * S.feel), useX = X && kind !== 'stac' && e.d >= 0.12;
+  if (useX) FL.stats.voz = (FL.stats.voz || 0) + 1;
+  flNote(E, out, { p, v: e.v, t, d: e.d, kind, from, vd: e.vd == null ? (e.d >= 0.4 ? 0.25 : -1) : e.vd,
+    scoop: !useX && e.os === 'scoop', fall: !useX && e.oe === 'fall' ? e.ofall : 0, trill: !useX && e.oe === 'trill' && e.otp != null ? flFix(e.otp) : null,
+    X: useX ? X : null, xa, xe: S.feel, r: S.bpm / rbOf('melodia') });
 }
 function kick(E, out, v, t) {
   const c = E.ctx, o = c.createOscillator(), g = c.createGain();
@@ -2936,7 +3053,11 @@ function playEv(E, sess, e, t, snd) {
 
 /* ---------- agenda em tempo real ---------- */
 const P = { playing: false, start: 0, loopDur: 2, ev: [], idx: 0, loop: 0, vLoop: -1, timer: 0, sess: null, exclude: null };
-function perfMel() { return C.flutePerform(R.mel, { bpm: S.bpm, vibe: S.vibe, seed: S.mel.seed, orn: S.mel.orn, keyRoot: S.key.root, mode: S.key.mode }); }
+function perfMel() {
+  const voz = melSrc() === 'hum' && S.mel.variation === 'original';
+  const notes = voz && S.feel > 0.02 ? R.mel : R.mel.map(({ t0, t1, ...n }) => n);
+  return C.flutePerform(notes, { bpm: S.bpm, vibe: S.vibe, seed: S.mel.seed, orn: S.mel.orn, keyRoot: S.key.root, mode: S.key.mode, vw: voz ? 0.25 + S.feel : 0.5, own: voz ? 1 - 0.7 * S.feel : 1 });
+}
 function schedOpts() { return { bpm: S.bpm, swing: S.swing, nBars: R.nBars, mel: { notes: perfMel(), oct: S.mel.oct }, bass: { notes: R.bass, oct: S.bass.oct }, drums: S.drums }; }
 function rebuildSched() {
   const sc = C.schedule(schedOpts());
@@ -3570,7 +3691,8 @@ function bind() {
     });
     inp.addEventListener('change', () => {
       const k = inp.dataset.k; armed = false;
-      if (k.startsWith('bass.')) { snap(); update(GEN, { which: { bass: true } }); }
+      if (k === 'feel') { snap(); update(PLACE); }
+      else if (k.startsWith('bass.')) { snap(); update(GEN, { which: { bass: true } }); }
       else if (k.startsWith('mel.')) { snap(); update(GEN, { which: { mel: true } }); }
       else if (k === 'swing') update(SCHED);
       else saveSoon();
@@ -3702,7 +3824,7 @@ async function init() {
   render();
   await loadDemo(false);
 }
-window.__cantarola = { S: () => S, R, T, P, FL, VIBES, BASS_CHAR, BBAP, applyVibe, setFunkTempo, tempoMul, setPlayBpm, setRead, outraIdeia, loadFlute, startRec, stopRec, REC: () => REC, AC: () => AC, heardTime, leadSlot, rbOf, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
+window.__cantarola = { S: () => S, R, T, P, FL, VIBES, BASS_CHAR, BBAP, DEBUG, applyVibe, setFunkTempo, tempoMul, setPlayBpm, setRead, outraIdeia, loadFlute, startRec, stopRec, REC: () => REC, AC: () => AC, heardTime, leadSlot, rbOf, update, exportZip, exportMp3, encodeMp3, play, stopPlay, handleFile, loadDemo, cycleChord, onRollTap, editAct, undo, renderPart, schedOpts, midiTracks, readme, baseName };
 init().catch(e => {
   console.error(e);
   const d = document.createElement('div'); d.className = 'err';
