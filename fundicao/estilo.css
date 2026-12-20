@@ -170,3 +170,17 @@ input[type=file] { margin: 6px 0; max-width: 100%; }
 
 .rodape { max-width: 1180px; margin: 0 auto; padding: 8px 16px 28px; color: var(--cinza); font-size: 13px; }
 .rodape p { margin: 4px 0; }
+
+/* CUNHO: troca entre cartaz e cartela de adesivos */
+.modos { display: flex; gap: 8px; max-width: 1180px; margin: 12px auto 0; padding: 0 16px; }
+.modos button { background: none; border: 1.5px solid var(--linha); color: var(--cinza); border-radius: var(--raio); padding: 9px 16px; min-height: 44px;
+  font: 400 17px/1 Anton, sans-serif; letter-spacing: 0.06em; cursor: pointer; }
+.modos button[aria-selected="true"] { color: var(--basalto); background: var(--osso); border-color: var(--osso); }
+.modos button:focus-visible, .abasc button:focus-visible, .lista-frases li:focus-visible { outline: 2px solid var(--magma); outline-offset: 2px; }
+.abasc { display: grid; grid-template-columns: repeat(2, 1fr); margin: 0 -14px 14px; border-bottom: 1px solid var(--linha); position: sticky; top: 0; background: var(--rocha); z-index: 2; }
+.abasc button { background: none; border: 0; padding: 14px 4px 12px; font: 400 16px Anton, sans-serif; letter-spacing: 0.06em; color: var(--cinza); cursor: pointer; border-bottom: 3px solid transparent; }
+.abasc button[aria-selected="true"] { color: var(--osso); border-bottom-color: var(--magma); }
+.marcas { align-items: center; }
+.marcas .conta { font-size: 14px; color: var(--cinza); margin-right: auto; }
+#listaCunho li[aria-checked="false"] .t { color: var(--cinza); }
+
