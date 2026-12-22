@@ -23,3 +23,7 @@ O painel do GoatCounter mostra cada zine como uma campanha.
 ## FUNDIÇÃO.EXE · gerador de cartazes
 Na pasta `fundicao/`: o app que gera cartazes do EP sozinho. Ele junta uma frase (versos do EP, frases novas ou geradas na hora) e gravuras em domínio público, em doze estéticas e quatro famílias de cor (magma, cores, cyberpunk e cianotipia), e entrega PNG 300 dpi e PDF, A4 ou A3, e PNG no tamanho exato do post, do story e do quadrado, em cor e em P&B. Também tira o "molde" de uma foto de referência: lê as cores, a textura e a composição, diz o nome do estilo de design (Bauhaus, construtivismo, suíço, lambe-lambe, punk…) e repete a composição no cartaz.
 Endereço: https://mcflavioxl.github.io/utm/fundicao/ · instruções em `fundicao/LEIA-ME.md`.
+
+## DOBRA.EXE · gerador de zines
+Na pasta `dobra/`: monta o zine de uma folha A4 (8 páginas dobradas e pôster no verso) do EP e de quatro obras da coleção retroativa, em P&B, e entrega PDF e PNG.
+Endereço: https://mcflavioxl.github.io/utm/dobra/ · instruções em `dobra/LEIA-ME.md`.
