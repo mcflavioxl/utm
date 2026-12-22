@@ -140,6 +140,22 @@ Notas honestas:
 - Judd: a cópia digitalizada é a 6ª edição; o ano no crédito (1881) é o da primeira. Hamilton: 1774 é a edição digitalizada.
 - Three Good Giants credita Doré e Robida juntos, sem dizer quem fez cada gravura.
 
+## CUNHO: cartelas de adesivos
+Na barra de cima, **CUNHO · ADESIVOS** troca o cartaz pela cartela de adesivos. O cunho é a matriz que estampa moeda e medalha; aqui ele estampa verso.
+- **Folha**: A4 para papel adesivo de jato de tinta, com 20 a 24 peças. Cada peça tem a linha de corte cinza e 3 mm de margem de segurança para dentro dela.
+- **Formas**: as quatro da Cartela 1 da coleção retroativa, e nada de bolinha:
+  - **carimbo**: borracha gasta, que falha onde a mão apertou menos;
+  - **selo serrilhado**: gravura do acervo em talho-doce, verso na tabuleta e o número da faixa do EP como valor;
+  - **faixa**: pano de passeata com letra de estêncil pintada uma a uma (às vezes o pano é pintado e a letra fica vazada);
+  - **etiqueta**: ficha de arquivo, com a faixa, o BPM e o EP no rodapé.
+- **Versos**: marque na aba VERSOS (de início vêm marcados os versos do EP). Dá para juntar frases novas e versos seus, um por linha. A cartela escolhe para cada peça um trecho que caiba: o verso inteiro, um par de linhas seguidas ou uma linha só, sempre como está na letra.
+- **Tintas**: preto + magma (o magma é a segunda tinta, um pouco fora de registro, como na risografia) ou só preto.
+- **Saídas**:
+  - **PDF com linha de corte**: a arte e a linha de corte em vetor cinza;
+  - **PNG 300 dpi**: com a linha de corte na imagem;
+  - **SVG de corte**: só os contornos, em mm, para plotter (Silhouette, Cricut) ou meio-corte na gráfica, com a serrilha de verdade no selo.
+- **Semente**: a mesma semente refaz a mesma cartela. CUNHAR OUTRA CARTELA sorteia outra montagem.
+
 ## O que sai
 - **PNG do cartaz**: 300 dpi, papel branco ou creme. A4 tem 2480 × 3508 px e A3 tem 3508 × 4961 px. No celular, o A3 sai em 260 dpi para caber na memória.
 - **PNG de rede**: 1080 × 1350 (post), 1080 × 1920 (story) ou 1080 × 1080 (quadrado), em cor RGB ou em cinza no P&B.
@@ -151,10 +167,11 @@ Notas honestas:
 ## Arquivos
 ```
 index.html, estilo.css, app.js      interface
+cunho.js                            interface da aba CUNHO (cartela de adesivos)
 motor/        folha (tintas, luz, cianotipia, muro do story e composição), paletas (as cores), molde (lê a foto de referência), tipo (texto em contorno),
               tratamentos (retículas, xerox, pixel), comum (formatos, cabeçalho, rodapé, QR, créditos),
               estilos_a/estilos_b/estilos_c/estilos_d (as treze estéticas), esqueleto (lê a composição da foto), compositor (escolhe gravura, estética e cor),
-              exporta (PNG e PDF)
+              exporta (PNG e PDF, com linha de corte em vetor), cunho (a cartela de adesivos: montagem, as quatro formas, corte e SVG)
 dados/        frases.js (banco), gerador.js (frases novas), acervo.js (fichas das gravuras)
 acervo/       gravuras tratadas em cinza (+ miniaturas em acervo/mini)
 fontes/       Anton, Archivo Narrow, Big Shoulders, IBM Plex Mono, Silkscreen, Pixelify Sans (OFL)

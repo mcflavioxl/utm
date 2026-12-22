@@ -80,6 +80,10 @@ export function pdf(comp, vetores, { folha = 'A4', pb = false, acento = MAGMA, t
   };
   let cs = `q ${n3(k)} 0 0 ${n3(-k)} 0 ${n3(Hpt)} cm\nq 210 0 0 -297 0 297 cm /Im0 Do Q\n/GS1 gs\n`;
   for (const it of vetores) {
+    if (it.corte) {   // linha de corte (cartela de adesivos): traço cinza, não é tinta
+      cs += `q 0.55 G ${n3(it.esp ?? 0.2)} w 0 J 0 j\n` + caminhoPDF(it.cmds) + 'S Q\n';
+      continue;
+    }
     cs += cor(it);
     if (it.cmds) cs += caminhoPDF(it.cmds);
     if (it.rets) for (const [x, y, w, h] of it.rets) cs += `${n3(x)} ${n3(y)} ${n3(w)} ${n3(h)} re\n`;

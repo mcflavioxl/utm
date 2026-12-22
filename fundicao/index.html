@@ -23,7 +23,12 @@
   <p>cartazes do <em>Underground Tipo Magma</em> · verso + gravura em domínio público, em magma, em cores, em neon ou em cianotipia, para imprimir e para a rede</p>
 </header>
 
-<main class="palco">
+<nav class="modos" role="tablist" aria-label="O que fundir">
+  <button role="tab" data-modo="cartaz" aria-selected="true">CARTAZ</button>
+  <button role="tab" data-modo="cunho" aria-selected="false">CUNHO · ADESIVOS</button>
+</nav>
+
+<main class="palco" id="palcoCartaz">
   <section class="previa" aria-label="Cartaz">
     <div class="formatos" id="optFormato" role="group" aria-label="Formato"></div>
     <div class="folha" id="folha">
@@ -118,6 +123,62 @@
   </section>
 </main>
 
+<main class="palco" id="palcoCunho" hidden>
+  <section class="previa" aria-label="Cartela de adesivos">
+    <div class="folha" id="folhaCunho">
+      <canvas id="telaCunho" width="420" height="594" aria-label="Prévia da cartela de adesivos"></canvas>
+      <div class="fundindo" id="fundindoCunho" hidden><span>cunhando…</span></div>
+    </div>
+    <div class="vista filtros" role="group" aria-label="Tintas"><button id="btCunhoCor" aria-pressed="true">preto + magma</button><button id="btCunhoPB" aria-pressed="false">só preto (P&amp;B)</button></div>
+    <p class="legenda" id="legendaCunho"></p>
+    <div class="acoes">
+      <button class="bt grande" id="btCunhoSortear" title="Outra montagem, outros versos nas peças">CUNHAR OUTRA CARTELA</button>
+      <button class="bt magma" id="btCunhoPDF">PDF COM LINHA DE CORTE</button>
+      <button class="bt" id="btCunhoPNG">PNG 300 DPI</button>
+      <button class="bt" id="btCunhoSVG" title="Só o contorno das peças, em mm, para plotter ou meio-corte na gráfica">SVG DE CORTE</button>
+    </div>
+    <p class="estado" id="estadoCunho" aria-live="polite"></p>
+  </section>
+
+  <section class="painel">
+    <nav class="abasc" role="tablist">
+      <button role="tab" data-aba="versos" aria-selected="true">VERSOS</button>
+      <button role="tab" data-aba="pecas">PEÇAS</button>
+    </nav>
+    <div class="abac" id="abac-versos">
+      <p class="nota">Toque nos versos para marcar ou desmarcar. A cartela sorteia entre os marcados e escolhe a peça que cabe em cada um: inteiro, em par de linhas ou numa linha só, sempre como está na letra.</p>
+      <div class="filtros" id="fonteCunho">
+        <button data-f="ep" aria-pressed="true">versos do EP</button>
+        <button data-f="nova">frases novas</button>
+        <button data-f="todas">todas</button>
+      </div>
+      <div class="linha-bts marcas">
+        <span class="conta" id="contaCunho"></span>
+        <button class="bt pequeno" id="btCunhoTodos">MARCAR ESTES</button>
+        <button class="bt pequeno" id="btCunhoNenhum">LIMPAR</button>
+      </div>
+      <ul class="lista-frases" id="listaCunho"></ul>
+      <label class="rotulo" for="txCunho">Versos seus <small>um por linha; use / para quebrar</small></label>
+      <textarea id="txCunho" rows="4" spellcheck="false" placeholder="ex.: a vida é quântica / busque as referências"></textarea>
+      <button class="bt pequeno" id="btCunhoMeus">USAR MEUS VERSOS</button>
+    </div>
+    <div class="abac" id="abac-pecas" hidden>
+      <label class="rotulo">Formas na cartela <small>pelo menos uma</small></label>
+      <div class="filtros" id="formasCunho">
+        <button data-f="carimbo" aria-pressed="true">carimbo</button>
+        <button data-f="selo" aria-pressed="true">selo serrilhado</button>
+        <button data-f="faixa" aria-pressed="true">faixa</button>
+        <button data-f="etiqueta" aria-pressed="true">etiqueta</button>
+      </div>
+      <label class="rotulo" for="inCunhoAss">Assinatura nas peças</label>
+      <input id="inCunhoAss" type="text" placeholder="FLVXL">
+      <div class="linha-bts"><button class="bt pequeno" id="btCunhoAss">APLICAR</button></div>
+      <p class="nota">A cartela sai em A4 para papel adesivo de jato de tinta, com 20 a 24 peças. Cada uma tem a linha de corte cinza e 3 mm de margem para dentro dela. No selo, a gravura sai em talho-doce; no carimbo, a borracha falha onde a mão apertou menos. Em <b>preto + magma</b> o magma entra como segunda tinta, levemente fora de registro, como na risografia.</p>
+      <p class="nota">Para cortar na máquina (Silhouette, Cricut) ou pedir meio-corte na gráfica, use o <b>SVG de corte</b>: tem as mesmas peças em milímetros, e o selo vem com a serrilha de verdade.</p>
+    </div>
+  </section>
+</main>
+
 <div class="veu" id="veuPropostas" hidden>
   <div class="caixa larga" role="dialog" aria-label="Propostas">
     <div class="caixa-topo"><h2>6 PROPOSTAS</h2><button class="x" data-fecha>fechar</button></div>
@@ -193,6 +254,7 @@
 </footer>
 
 <script type="module" src="app.js"></script>
+<script type="module" src="cunho.js"></script>
 <script src="../contador.js" defer></script>
 </body>
 </html>
