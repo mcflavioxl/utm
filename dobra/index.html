@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOBRA.EXE · zine de uma folha</title>
+<meta name="description" content="Gerador de zine de uma folha (8 páginas em A4 e pôster no verso) de obras do FLVXL (o EP UNDERGROUND TIPO MAGMA e obras da coleção retroativa), com gravuras de domínio público, QRs dos jogos e impressão em preto e branco.">
+<meta name="theme-color" content="#0e0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DOBRA.EXE">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="raiz"></div>
+<div id="falha" hidden role="alert">
+  <h2>DOBRA.EXE não subiu</h2>
+  <p>Este app usa módulos ES e não abre direto do arquivo (<code>file://</code>). Sirva a pasta por http: no terminal, rode <code>python3 -m http.server</code> dentro da pasta e abra <code>http://localhost:8000</code>; ou publique a pasta no GitHub Pages.</p>
+  <p>Se você já está num endereço http(s), recarregue a página; se continuar, a mensagem abaixo diz o que faltou.</p>
+  <p class="detalhe"><code></code></p>
+</div>
+<noscript><p style="padding:24px;color:#f3e9d7;background:#0e0c0b">O DOBRA.EXE precisa de JavaScript ligado.</p></noscript>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  // se o módulo principal não subir (arquivo aberto sem servidor, ou erro de rede), mostra a explicação
+  (function () {
+    var f = document.getElementById('falha');
+    if (location.protocol === 'file:') { f.hidden = false; return; }
+    setTimeout(function () { if (!window.__dobraPronto) f.hidden = false; }, 9000);
+  })();
+</script>
+<script type="module" src="app/app.js"></script>
+<script src="../contador.js" defer></script>
+</body>
+</html>
