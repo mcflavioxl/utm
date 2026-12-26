@@ -1,6 +1,6 @@
 # UNDERGROUND TIPO MAGMA · os jogos
 
-Jogos de navegador de FLVXL (Coletivo Muntu): oito do EP, cada pasta é um jogo com a faixa que ele toca, e na lona também os jogos das parcerias Trocas e Sinapses e Fugees Carioca (hospedados no Claude).
+Jogos de navegador de FLVXL (Coletivo Muntu): oito do EP e mais Trocas e Sinapses (parceria com Fabio Emecê), cada pasta é um jogo com a faixa que ele toca. Os jogos de Fugees Carioca ainda estão hospedados no Claude e entram na lona por link.
 
 Endereço: https://mcflavioxl.github.io/utm/
 

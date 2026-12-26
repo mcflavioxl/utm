@@ -34,8 +34,8 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button, a');
     if (!b) return;
-    if (b.id === 'shareBtn') marco('card');
-    if (b.id === 'startBtn' || b.id === 'bStart') marco('inicio');
+    if (b.id === 'shareBtn' || b.id === 'bSave') marco('card');
+    if (b.id === 'startBtn' || b.id === 'bStart' || b.id === 'bPlay') marco('inicio');
     if (/instagram\.com/.test(b.getAttribute('href') || '')) marco('instagram');
   }, true);
 })();
